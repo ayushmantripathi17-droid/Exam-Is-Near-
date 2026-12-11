@@ -39,7 +39,87 @@
         "destination": "/rankJEE.html"
       },
       {
-        "source": "**",
+        "source": "/landing",
+        "destination": "/landing.html"
+      },
+      {
+        "source": "/privacy",
+        "destination": "/privacy.html"
+      },
+      {
+        "source": "/terms",
+        "destination": "/terms.html"
+      },
+      {
+        "source": "/finance",
+        "destination": "/finance.html"
+      },
+      {
+        "source": "/console",
+        "destination": "/console.html"
+      },
+      {
+        "source": "/admin",
+        "destination": "/admin.html"
+      },
+      {
+        "source": "/dashboard",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/subjects",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/alarms",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/files",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/pomodoro",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/flashcards",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/quiz",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/analytics",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/ai",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/sync",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/log",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/about",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/profile",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/neetjee",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/rank",
         "destination": "/index.html"
       }
     ],
@@ -187,9 +267,40 @@
             "value": "no-cache"
           }
         ]
+      },
+      {
+        "source": "/data/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=300"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
+          }
+        ]
       }
     ],
     "cleanUrls": false,
-    "trailingSlash": false
+    "trailingSlash": false,
+    "predeploy": [
+      "npm run build"
+    ]
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080
+    },
+    "auth": {
+      "port": 9099
+    },
+    "hosting": {
+      "port": 5000
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    }
   }
 }

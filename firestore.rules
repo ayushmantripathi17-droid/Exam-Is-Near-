@@ -5,7 +5,9 @@ service cloud.firestore {
     // ── Admin check: email-based (Firebase Auth verified server-side) ──
     // This is enforced by Firebase Auth token — cannot be spoofed from client
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == "ayushmantripathi17@gmail.com";
+      return request.auth != null
+          && request.auth.token.email == "ayushmantripathi17@gmail.com"
+          && request.auth.token.email_verified == true;
     }
 
     // ── Authenticated user helper ──
@@ -47,12 +49,72 @@ service cloud.firestore {
     match /webhookEvents/{docId}   { allow read: if isAdmin(); allow write: if false; }
     match /paymentFailures/{docId} { allow read: if isAdmin(); allow write: if false; }
 
-    // ── User study data ──
-    match /users/{uid} {
-      allow read, write: if isOwner(uid) || isAdmin();
+    // ── User profile doc ──
+    // The app only ever writes displayName / nameSetAt / nameSetManually from the browser.
+    // Admin-managed fields on this doc (pro, banned, bannedAt, bannedBy, banReason) can only be
+    // changed by the admin or the server, so a user can no longer un-ban or "grant" themselves.
+    function isValidProfile(d) {
+      return (!('displayName' in d) || (d.displayName is string && d.displayName.size() <= 100))
+          && (!('nameSetAt' in d) || d.nameSetAt is number)
+          && (!('nameSetManually' in d) || d.nameSetManually is bool);
     }
-    match /users/{uid}/{document=**} {
-      allow read, write: if isOwner(uid) || isAdmin();
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+                    && request.resource.data.keys().hasOnly(['displayName', 'nameSetAt', 'nameSetManually'])
+                    && isValidProfile(request.resource.data);
+      allow update: if isOwner(uid)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'nameSetAt', 'nameSetManually'])
+                    && isValidProfile(request.resource.data);
+      allow write: if isAdmin();
+    }
+    // NOTE: the old `users/{uid}/{document=**}` wildcard is gone. It let the owner write to every
+    // subcollection, including users/{uid}/pro, which is meant to be admin-only (rules are OR'ed).
+
+    // ── Daily AI usage counters — written only by the server (api/_lib/quota.js) ──
+    match /usage/{docId} {
+      allow read:  if (isSignedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow write: if false;
+    }
+
+    // ── Push tokens for the daily study reminder — owner only; the server reads them ──
+    match /fcm_tokens/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+                            && request.resource.data.keys().hasOnly(['token', 'updatedAt'])
+                            && request.resource.data.token is string
+                            && request.resource.data.token.size() <= 4096
+                            && request.resource.data.updatedAt is number;
+    }
+
+    // ── Feedback and question reports — signed-in users create, only admin reads ──
+    function isValidNote(d) {
+      return d.uid == request.auth.uid
+          && d.message is string && d.message.size() >= 3 && d.message.size() <= 2000
+          && d.keys().hasOnly(['uid', 'message', 'category', 'course', 'questionId', 'subjectId', 'createdAt', 'appVersion']);
+    }
+    match /feedback/{docId} {
+      allow create: if isSignedIn() && isValidNote(request.resource.data);
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+    match /question_reports/{docId} {
+      allow create: if isSignedIn() && isValidNote(request.resource.data);
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    // ── Mock test history — owner creates and reads their own; never edited afterwards ──
+    match /mock_attempts/{docId} {
+      allow create: if isSignedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['uid', 'course', 'testId', 'score', 'maxScore', 'subjectMarks', 'durationSec', 'createdAt'])
+                    && request.resource.data.score is number
+                    && request.resource.data.maxScore is number
+                    && request.resource.data.score <= request.resource.data.maxScore;
+      allow read: if (isSignedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     // ── Coupons — NO client reads ever; validation is server-side only ──
@@ -73,18 +135,6 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // ── Quick links shown in app (admin-managed) ──
-    match /links/{docId} {
-      allow read:  if true;
-      allow write: if isAdmin();
-    }
-
-    // ── Quiz question banks ──
-    match /quiz-banks/{bankId} {
-      allow read:  if true;
-      allow write: if isAdmin();
-    }
-
     // ── Shared files — FIX: was allow write: if request.auth != null (any user!)
     // Now only admin can write shared files; all signed-in users can read
     match /shared-files/{docId} {
@@ -94,10 +144,7 @@ service cloud.firestore {
 
     // ── Admin-managed public collections ──
     match /admin-notes/{docId}    { allow read: if true;        allow write: if isAdmin(); }
-    match /admin-links/{docId}    { allow read: if true;        allow write: if isAdmin(); }
-    match /admin-youtube/{docId}  { allow read: if true;        allow write: if isAdmin(); }
     match /youtube-links/{docId}  { allow read: if true;        allow write: if isAdmin(); }
-    match /themes/{docId}         { allow read: if true;        allow write: if isAdmin(); }
     match /announcements/{docId}  { allow read: if true;        allow write: if isAdmin(); }
     // ── Legal updates cache (bare act amendments + legal news) for NFSU AI tutor ──
     // Written only by the refreshLegalUpdates Cloud Function (Admin SDK) or admin panel.
@@ -106,15 +153,16 @@ service cloud.firestore {
     // FIX: was allow read: if true (maintenance flag + config values were public)
     match /config/{docId}         { allow read: if isSignedIn(); allow write: if isAdmin(); }
 
-    // ── User files ──
-    match /user-files/{uid}/{document=**} {
-      allow read, write: if isOwner(uid) || isAdmin();
+    // ── User files (metadata + Drive links; the app writes user-files/{uid}/files/{id}) ──
+    function isValidUserFile(d) {
+      return d.keys().size() <= 40
+          && (!('name' in d) || (d.name is string && d.name.size() <= 500))
+          && (!('url' in d) || (d.url is string && d.url.size() <= 2000))
+          && (!('data' in d) || !(d.data is string) || d.data.size() <= 50000);
     }
-
-    // ── Course files — public read (shown to unsigned users too); only admin writes ──
-    match /course-files/{fileId} {
-      allow read:  if true;
-      allow write: if isAdmin();
+    match /user-files/{uid}/files/{fileId} {
+      allow read, delete: if isOwner(uid) || isAdmin();
+      allow create, update: if (isOwner(uid) && isValidUserFile(request.resource.data)) || isAdmin();
     }
 
     // ── Admin roles — team access management ──
@@ -127,7 +175,8 @@ service cloud.firestore {
     // Now restricted: team members can only read their own doc (by email-derived docId).
     match /adminRoles/{docId} {
       allow read:  if isAdmin()
-                   || (isSignedIn() && docId == request.auth.token.email.replace('\\.', '_'));
+                   || (isSignedIn() && request.auth.token.email_verified == true
+                       && docId == request.auth.token.email.replace('\\.', '_'));
       allow write: if isAdmin();
     }
 

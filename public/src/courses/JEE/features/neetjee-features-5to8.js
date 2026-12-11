@@ -1,6 +1,8 @@
 import { CourseRuntime } from "../../../core/course-runtime.js";
 import { njSave, njState } from "../../../shared/exam-hub-state.js";
 import { esc, showToast } from "../../../utils/helpers.js";
+import { saveMockAttempt, loadMockAttempts } from "../../../shared/cloud-extras.js";
+import { shuffleQuestion, scoreMock } from "../../../shared/mock-rules.mjs";
 import { JEE_PERCENTILE_DATA, getJeeCollege, getJeePercentile } from "../rank-data.js";
 
 // ══════════════════════════════════════════════════════════════
@@ -147,15 +149,17 @@ const MOCK_QUESTIONS = {
     {q:'The matrix [[1,0],[0,1]] is called:',opts:['Identity matrix','Zero matrix','Diagonal matrix','Singular matrix'],ans:0,sub:'Maths'},
     {q:'Le Chatelier\'s principle deals with:',opts:['Equilibrium shift','Reaction rate','Activation energy','Entropy'],ans:0,sub:'Chemistry'},
     {q:'The dimensional formula of power is:',opts:['[ML²T⁻³]','[MLT⁻²]','[ML²T⁻²]','[M⁰L⁰T⁻¹]'],ans:0,sub:'Physics'},
-    {q:'If f(x)=x²+3x, then f\'(2) is:',opts:['7','4','5','8'],ans:1,sub:'Maths'}, // ans=1 means B=4? Actually f'(x)=2x+3, f'(2)=7, so ans:0
+    {q:'If f(x)=x²+3x, then f\'(2) is:',opts:['7','4','5','8'],ans:0,sub:'Maths'}, // f'(x)=2x+3, so f'(2)=7
   ],
 };
 
 let mockTimerInterval = null;
 
 function startMock(exam){
+  try{ window.trackEvent && window.trackEvent('mock_start',{exam}); }catch(_){}
   njState.mockExam = exam;
-  njState.mockQs = MOCK_QUESTIONS[exam] || MOCK_QUESTIONS.neet;
+  njState.mockQs = (MOCK_QUESTIONS[exam] || MOCK_QUESTIONS.neet).map((q, i) => shuffleQuestion(q, i, exam));
+  njState.mockStartedAt = Date.now();
   njState.mockCurrent = 0;
   njState.mockAnswers = {};
   njState.mockDone = false;
@@ -178,6 +182,16 @@ function startMock(exam){
 
 function submitMock(){
   if(mockTimerInterval) clearInterval(mockTimerInterval);
+  if(njState.mockDone) return; // the timer and the Submit button can both fire
+  try{
+    const r = scoreMock(njState.mockQs, njState.mockAnswers);
+    saveMockAttempt({
+      course: njState.mockExam, testId: njState.mockExam,
+      score: r.score, maxScore: r.maxScore, subjectMarks: r.bySubject,
+      durationSec: njState.mockStartedAt ? (Date.now() - njState.mockStartedAt) / 1000 : undefined,
+    });
+  }catch(e){ console.warn('[mock] could not save attempt', e); }
+  try{ window.trackEvent && window.trackEvent('mock_submit',{exam:njState.mockExam}); }catch(_){}
   njState.mockDone=true;
   njState.mockActive=false;
   CourseRuntime.switchView('neetjee');
@@ -189,8 +203,21 @@ function selectMockAnswer(idx){
   CourseRuntime.switchView('neetjee');
 }
 
+async function loadMockHistoryPanel(){
+  const [neet, jee] = await Promise.all([loadMockAttempts('neet', 5), loadMockAttempts('jee', 5)]);
+  const box = document.getElementById('mock-history');
+  const rows = [...neet.map(a => ({...a, label: 'NEET'})), ...jee.map(a => ({...a, label: 'JEE'}))]
+    .sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+  if(!box || !rows.length) return;
+  box.innerHTML = `<div style="font-size:12px;font-weight:700;color:#ccc;margin-bottom:8px;letter-spacing:0.5px">YOUR RECENT MOCK TESTS</div>` +
+    rows.map(a => `<div class="stat-box" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:6px">
+      <span style="font-size:12px;color:#888">${a.label} · ${new Date(a.createdAt).toLocaleDateString()}</span>
+      <span style="font-size:14px;font-weight:800;color:#FFE66D;font-family:'JetBrains Mono',monospace">${a.score}/${a.maxScore}</span></div>`).join('');
+}
+
 function renderMock(){
   if(!njState.mockActive && !njState.mockDone){
+    setTimeout(loadMockHistoryPanel, 0); // fills #mock-history once this screen is on the page
     // Start screen
     return `<div>
       <div class="exam-section-hdr">
@@ -212,6 +239,7 @@ function renderMock(){
           <button class="btn-gold" style="margin-top:14px;width:100%;background:linear-gradient(135deg,#4ECDC4,#06D6A0);color:#08080f">Start →</button>
         </div>
       </div>
+      <div id="mock-history" style="margin-top:16px"></div>
     </div>`;
   }
 
@@ -248,7 +276,8 @@ function renderMock(){
         return `<div class="mock-q-card" style="border-color:${isCorrect?'#06D6A033':isSkip?'#1e1e2e':'#FF6B3333'}">
           <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:10px">
             <span style="font-size:16px">${isCorrect?'✅':isSkip?'⏭️':'❌'}</span>
-            <div style="font-size:13px;color:#ccc;line-height:1.6">${i+1}. ${esc(q.q)}</div>
+            <div style="font-size:13px;color:#ccc;line-height:1.6;flex:1">${i+1}. ${esc(q.q)}</div>
+             <button onclick="openQuestionReport('${q.qid}','${q.sub}')" aria-label="Report this question" title="Report a problem with this question" style="background:none;border:0;color:#555;font-size:12px;cursor:pointer">⚑</button>
           </div>
           ${q.opts.map((o,oi)=>`<div class="mock-opt ${oi===q.ans?'correct-reveal':userAns===oi&&!isCorrect?'wrong-reveal':''}">
             <div class="mock-opt-letter" style="${oi===q.ans?'background:#06D6A0;border-color:#06D6A0;color:#fff':userAns===oi&&!isCorrect?'background:#FF6B35;border-color:#FF6B35;color:#fff':''}">${['A','B','C','D'][oi]}</div>

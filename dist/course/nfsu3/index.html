@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- THEME INIT — runs before first paint to avoid a flash of the wrong theme. -->
+<script>(function(){try{
+  var t = localStorage.getItem('eis_theme');
+  if(!t){ t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }
+  document.documentElement.setAttribute('data-theme', t);
+}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<!-- SECURITY FIX #13: Content Security Policy — enforced via firebase.json's
+     hosting > headers rule (HTTP response header) only. A duplicate <meta>
+     CSP used to live here too; having two separate policies meant the browser
+     enforced BOTH simultaneously, and neither one alone matched what the app
+     actually needed (e.g. frame-src was missing 'self' in one of them,
+     silently blocking Firebase Auth's own same-origin iframe). One source
+     of truth now — edit the policy in firebase.json, not here. -->
+<meta name="csp-managed-in" content="firebase.json hosting.headers"/>
+<title>NFSU B.Sc. LL.B. Sem III — Exam Is Near</title>
+
+<!-- SEO Meta Tags -->
+<meta name="description" content="Study companion for NFSU B.Sc. LL.B. Semester III. Covers IPC, Constitutional Law, Contract Law, Family Law, Web Programming and OS Concepts."/>
+<meta name="keywords" content="JEE preparation app, NEET study app, CBSE Class 10 study app, CBSE Class 12 study app, UPSC preparation free, CLAT prep app, CUET study app, free AI tutor India, JEE Main mock test, NEET mock test, flashcards for JEE, Pomodoro timer for students, rank predictor JEE, rank predictor NEET, syllabus tracker, study analytics, exam preparation India, ArkSetu, Exam Is Near"/>
+<meta name="author" content="ArkSetu"/>
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"/>
+<meta name="googlebot" content="index, follow"/>
+<meta name="geo.region" content="IN"/>
+<meta name="geo.placename" content="India"/>
+<link rel="canonical" href="https://exam-is-near.web.app/course/nfsu3"/>
+<link rel="sitemap" type="application/xml" href="https://exam-is-near.web.app/sitemap.xml"/>
+
+<!-- Open Graph — rich previews on WhatsApp, LinkedIn, Twitter -->
+<meta property="og:title" content="NFSU B.Sc. LL.B. Sem III — Exam Is Near"/>
+<meta property="og:description" content="Study companion for NFSU B.Sc. LL.B. Semester III. Covers IPC, Constitutional Law, Contract Law, Family Law, Web Programming and OS Concepts."/>
+<meta property="og:url" content="https://exam-is-near.web.app/course/nfsu3"/>
+<meta property="og:type" content="website"/>
+<meta property="og:locale" content="en_IN"/>
+<meta property="og:site_name" content="ArkSetu"/>
+<meta property="og:image" content="https://exam-is-near.web.app/og-image.png"/>
+<meta property="og:image:width" content="512"/>
+<meta property="og:image:height" content="512"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:alt" content="ArkSetu — Exam Is Near logo"/>
+<!-- Fallback wide og:image for link previews on WhatsApp / LinkedIn -->
+<meta property="og:image" content="https://exam-is-near.web.app/og-image.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="ArkSetu — Exam Is Near logo"/>
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="NFSU B.Sc. LL.B. Sem III — Exam Is Near"/>
+<meta name="twitter:description" content="Study companion for NFSU B.Sc. LL.B. Semester III. Covers IPC, Constitutional Law, Contract Law, Family Law, Web Programming and OS Concepts."/>
+<meta name="twitter:image" content="https://exam-is-near.web.app/og-image.png"/>
+<meta name="twitter:site" content="@ExamIsNear"/>
+<meta name="twitter:creator" content="@ExamIsNear"/>
+
+<!-- Preload critical resources for faster LCP (Core Web Vitals) -->
+<link rel="dns-prefetch" href="https://fonts.googleapis.com"/>
+<link rel="dns-prefetch" href="https://apis.google.com"/>
+<link rel="dns-prefetch" href="https://api.anthropic.com"/>
+
+<meta name="theme-color" content="#08080f"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Exam Is Near"/>
+<link rel="manifest" href="/assets/manifest-BUvRDW2B.json"/>
+
+<!-- App Icons — Google uses the 16x16 or 32x32 favicon.png at root for search results -->
+<!-- IMPORTANT: favicon.ico must physically exist at /favicon.ico in public/ folder -->
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/logo-H6F9zfJg.png"/>
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/logo-H6F9zfJg.png"/>
+<link rel="icon" type="image/x-icon" href="/assets/favicon-Bj5P7H8M.ico"/>
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32-D49r8EBE.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192-CULZ77Ia.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-CBYnL6x-.png"/>
+<!-- Brand: ArkSetu -->
+<meta name="application-name" content="ArkSetu — Exam Is Near"/>
+<meta name="publisher" content="ArkSetu"/>
+<meta name="brand" content="ArkSetu"/>
+
+<!-- Professional Typography — Inter + JetBrains Mono -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<!-- SECURITY: DOMPurify is bundled via npm (see src/utils/sanitize.js); no CDN script. -->
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7615978175642990" crossorigin="anonymous"></script>
+
+<!-- The pure-helpers module-script + its old timing workaround are gone -
+     genId/today/esc/showToast/isCrawlerUA/sanitizeForFirestore are exposed
+     on window by main.js now (see /src/main.js), same as every other
+     function needed by onclick="..." handlers in the HTML below. -->
+
+<!-- SW registration + PWA install-prompt handling moved to /src/main.js -->
+
+<!-- Structured Data (Schema.org) — enables rich results in Google -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "ArkSetu — Exam Is Near",
+  "alternateName": ["Exam Is Near", "Exam Is Near by ArkSetu", "ArkSetu", "ArkSetu Study App"],
+  "url": "https://exam-is-near.web.app",
+  "description": "India's free AI-powered study app for JEE Main, JEE Advanced, NEET UG, CBSE Class 10 & 12, UPSC, CLAT, and CUET. AI tutor, Pomodoro timer, flashcards, mock tests, syllabus tracker, rank predictor, and study analytics — all in one installable PWA.",
+  "applicationCategory": "EducationApplication",
+  "applicationSubCategory": "Exam Preparation",
+  "operatingSystem": "Web, Android, iOS",
+  "browserRequirements": "Requires JavaScript. Works on Chrome, Firefox, Safari.",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "countryOfOrigin": {"@type": "Country", "name": "India"},
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "student",
+    "geographicArea": {"@type": "Country", "name": "India"}
+  },
+  "about": [
+    {"@type": "Thing", "name": "JEE Main Preparation"},
+    {"@type": "Thing", "name": "JEE Advanced Preparation"},
+    {"@type": "Thing", "name": "NEET UG Preparation"},
+    {"@type": "Thing", "name": "UPSC Civil Services Preparation"},
+    {"@type": "Thing", "name": "CBSE Class 10 Board Exams"},
+    {"@type": "Thing", "name": "CBSE Class 12 Board Exams"},
+    {"@type": "Thing", "name": "CLAT Preparation"},
+    {"@type": "Thing", "name": "CUET Preparation"}
+  ],
+  "featureList": [
+    "Pomodoro Timer for Students",
+    "AI Tutor (Claude-powered)",
+    "Flashcards with Spaced Repetition",
+    "Mock Tests and Practice Mode",
+    "Syllabus Tracker",
+    "JEE Rank Predictor",
+    "NEET Rank Predictor",
+    "Study Analytics and Progress Tracking",
+    "Cloud Sync",
+    "Offline PWA Support",
+    "Study Alarm",
+    "PDF Notes Upload"
+  ],
+  "author": {
+    "@type": "Organization",
+    "name": "ArkSetu",
+    "alternateName": "Exam Is Near",
+    "url": "https://exam-is-near.web.app",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://exam-is-near.web.app/assets/images/logo.png",
+      "width": 192,
+      "height": 192
+    },
+    "contactPoint": {"@type": "ContactPoint", "email": "arksetu.help@gmail.com", "contactType": "customer support"},
+    "sameAs": ["https://x.com/ExamIsNear", "https://www.instagram.com/exam_is_near_by_arksetu", "https://exam-is-near.web.app"]
+  },
+  "image": "https://exam-is-near.web.app/assets/images/logo.png",
+  "thumbnailUrl": "https://exam-is-near.web.app/assets/images/logo.png",
+  "publisher": {
+    "@type": "Organization",
+    "name": "ArkSetu",
+    "logo": {"@type": "ImageObject", "url": "https://exam-is-near.web.app/assets/images/logo.png"}
+  },
+  "offers": [
+    {
+      "@type": "Offer",
+      "name": "Free Plan",
+      "price": "0",
+      "priceCurrency": "INR",
+      "availability": "https://schema.org/InStock"
+    },
+    {
+      "@type": "Offer",
+      "name": "Pro Monthly",
+      "price": "149",
+      "priceCurrency": "INR",
+      "availability": "https://schema.org/InStock"
+    },
+    {
+      "@type": "Offer",
+      "name": "Pro Yearly",
+      "price": "999",
+      "priceCurrency": "INR",
+      "availability": "https://schema.org/InStock"
+    }
+  ],
+  "keywords": "JEE preparation app, NEET study app, CBSE Class 10 app, CBSE Class 12 app, UPSC free app, CLAT prep, CUET preparation, free AI tutor India, JEE Main mock test, NEET mock test, flashcards JEE NEET, Pomodoro timer students, JEE rank predictor, NEET rank predictor, syllabus tracker India, study analytics, exam preparation India, ArkSetu, Exam Is Near"
+}
+</script>
+
+<!-- ArkSetu brand entity — helps Google associate "ArkSetu" with this site -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "ArkSetu",
+  "alternateName": ["Exam Is Near", "ArkSetu Exam Is Near"],
+  "url": "https://exam-is-near.web.app",
+  "logo": {
+    "@type": "ImageObject",
+    "url": "https://exam-is-near.web.app/assets/images/logo.png",
+    "width": 192,
+    "height": 192
+  },
+  "description": "ArkSetu builds Exam Is Near, India's free AI-powered study app for JEE, NEET, CBSE and UPSC aspirants.",
+  "foundingDate": "2024",
+  "areaServed": {"@type": "Country", "name": "India"},
+  "email": "arksetu.help@gmail.com",
+  "sameAs": ["https://x.com/ExamIsNear", "https://www.instagram.com/exam_is_near_by_arksetu", "https://exam-is-near.web.app"]
+}
+</script>
+
+<!-- SoftwareApplication schema — enables Google Play-style rich result with logo/rating -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Exam Is Near by ArkSetu",
+  "operatingSystem": "Web, Android, iOS",
+  "applicationCategory": "EducationApplication",
+  "url": "https://exam-is-near.web.app",
+  "image": "https://exam-is-near.web.app/assets/images/logo.png",
+  "screenshot": "https://exam-is-near.web.app/assets/images/logo.png",
+  "description": "ArkSetu's free AI study app for JEE, NEET, CBSE & UPSC. Includes AI tutor, rank predictor, flashcards, Pomodoro timer, mock tests and analytics.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "INR"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "ArkSetu",
+    "url": "https://exam-is-near.web.app"
+  },
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "4.8",
+    "ratingCount": "120",
+    "bestRating": "5"
+  }
+}
+</script>
+
+  <script type="module" crossorigin src="/assets/index-BfQHVTYu.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
+  <link rel="modulepreload" crossorigin href="/assets/helpers-BtAdplBI.js">
+  <link rel="modulepreload" crossorigin href="/assets/pwa-install-N-ViV04q.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-pZ9ZHk2B.css">
+</head>
+<body>
+<a class="skip-link" href="#app">Skip to main content</a>
+<h1 class="sr-only">Exam Is Near: free AI study companion for NFSU law, NEET, JEE and CBSE students</h1>
+<noscript><div style="padding:24px;font-family:sans-serif;text-align:center">Exam Is Near needs JavaScript to run. Please enable JavaScript in your browser, or read about the app on our <a href="/landing">landing page</a>.</div></noscript>
+<button class="theme-toggle" id="theme-toggle-btn" onclick="window.__toggleTheme()" aria-label="Toggle light/dark theme" title="Toggle theme">🌙</button>
+
+<!-- ── SPLASH SCREEN: full-screen animated logo, hides after app loads ── -->
+<style>@keyframes spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}@keyframes splashLogoIn{0%{opacity:0;transform:scale(.7)}60%{transform:scale(1.08)}to{opacity:1;transform:scale(1)}}@keyframes splashTextIn{0%{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}@keyframes splashPillIn{0%{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}#static-landing{z-index:99999;text-align:center;background:#f5f7ff;flex-direction:column;justify-content:center;align-items:center;padding:40px 24px;font-family:Inter,Segoe UI,system-ui,sans-serif;transition:opacity .5s;display:flex;position:fixed;inset:0;overflow:hidden}#static-landing.hidden{opacity:0;pointer-events:none}#splash-logo{filter:drop-shadow(0 4px 24px #ff620033)drop-shadow(0 8px 48px #1b3d8833);border-radius:28%;width:min(160px,40vw);height:min(160px,40vw);margin-bottom:28px;animation:.7s cubic-bezier(.34,1.56,.64,1) forwards splashLogoIn}#splash-brand{margin-bottom:32px;animation:.6s .4s both splashTextIn}#splash-brand .brand-name{letter-spacing:-1px;background:linear-gradient(135deg,#1b3d88,#2a5fd4);-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;margin-bottom:4px;font-size:clamp(2rem,9vw,3.4rem);font-weight:900}#splash-brand .brand-sub{color:#ff6200;letter-spacing:1px;font-size:clamp(.9rem,4vw,1.2rem);font-weight:600}.splash-pills{flex-wrap:wrap;justify-content:center;gap:8px;max-width:400px;margin-bottom:36px;animation:.6s .7s both splashPillIn;display:flex}.splash-pill{color:#fff;border:none;border-radius:20px;padding:7px 15px;font-size:12px;font-weight:700}.splash-pill.orange{background:#ff6200}.splash-pill.blue{background:#1b3d88}.splash-pill.green{background:#00a878}.splash-pill.gold{background:#e6a817}.splash-pill.pink{background:#e91e8c}.splash-pill.purple{background:#7c3aed}.splash-pill.teal{background:#0097a7}.splash-pill.red{background:#e53935}#splash-loader{color:#bbb;letter-spacing:2px;text-transform:uppercase;align-items:center;gap:8px;font-size:11px;animation:.5s 1s both splashPillIn;display:flex}</style>
+
+<script>window._splashStart = Date.now();</script>
+<div id="static-landing">
+  <!-- light radial bg -->
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,#FF620012,transparent),radial-gradient(ellipse 60% 50% at 80% 100%,#1B3D8810,transparent);pointer-events:none"></div>
+
+  <!-- logo -->
+  <img id="splash-logo" src="/assets/icon-512-mIXrUFPZ.png" alt="Exam Is Near" onerror="this.src='/icon-192.png'"/>
+
+  <!-- brand -->
+  <div id="splash-brand">
+    <div class="brand-name">ArkSetu</div>
+    <div class="brand-sub">Exam Is Near</div>
+  </div>
+
+  <!-- feature pills — solid bright colours, white text -->
+  <div class="splash-pills">
+    <span class="splash-pill orange">🍅 Pomodoro</span>
+    <span class="splash-pill blue">🤖 AI Tutor</span>
+    <span class="splash-pill gold">🃏 Flashcards</span>
+    <span class="splash-pill green">🧠 Practice Mode</span>
+    <span class="splash-pill pink">🎯 Rank Predictor</span>
+    <span class="splash-pill purple">📊 Analytics</span>
+    <span class="splash-pill teal">📚 Syllabus</span>
+    <span class="splash-pill red">📲 Works Offline</span>
+  </div>
+
+  <!-- spinner -->
+  <div id="splash-loader">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="animation:spin 1s linear infinite">
+      <circle cx="8" cy="8" r="6" stroke="#ddd" stroke-width="2"/>
+      <path d="M8 2 A6 6 0 0 1 14 8" stroke="#FF6200" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    Loading
+  </div>
+</div>
+
+<!-- SEO hidden block (unchanged) -->
+
+<!-- SEO content block for search engine crawlers (hidden visually) -->
+<div style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap" aria-hidden="true">
+  <h2>Exam Is Near — Free AI-Powered Study App for JEE, NEET &amp; UPSC by ArkSetu</h2>
+  <p>Exam Is Near is a free AI-powered study companion built by ArkSetu for students preparing for JEE Mains, JEE Advanced, NEET UG, UPSC, CBSE Class 10, CBSE Class 12, and NFSU exams. Study smarter with our all-in-one Progressive Web App — no download required, works offline.</p>
+  <h2>Features</h2>
+  <ul>
+    <li>Pomodoro study timer with session tracking and custom alarms</li>
+    <li>AI Tutor powered by Claude AI for instant doubt solving</li>
+    <li>Flashcards with spaced repetition (SRS) for long-term retention</li>
+    <li>Practice mode for self-testing with instant feedback</li>
+    <li>Syllabus tracker with chapter-wise progress analytics</li>
+    <li>JEE rank predictor and NEET rank predictor from marks</li>
+    <li>Chapter-wise weightage analysis for JEE and NEET</li>
+    <li>OMR sheet practice for NEET and JEE exam simulation</li>
+    <li>Study material file manager with Google Drive sync</li>
+    <li>Mood and energy log with daily study analytics</li>
+    <li>Works offline as a PWA — installable on Android and iOS</li>
+    <li>Free to use — no sign-up required to start</li>
+  </ul>
+  <h2>Who is it for?</h2>
+  <p>Exam Is Near is designed for JEE aspirants, NEET aspirants, UPSC candidates, CBSE students (Class 10 and Class 12), and NFSU students across India. Whether you are preparing for board exams or competitive entrance exams, this free study app helps you stay on track.</p>
+  <h2>About ArkSetu</h2>
+  <p>ArkSetu is an Indian ed-tech developer building free, accessible tools for students. Exam Is Near is hosted at exam-is-near.web.app and is completely free to use.</p>
+</div>
+<div id="app">
+  <div class="header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <img src="/assets/logo-H6F9zfJg.png" alt="Exam Is Near Logo"
+           style="width:42px;height:42px;object-fit:contain;flex-shrink:0;
+                  filter:drop-shadow(0 0 8px rgba(255,230,109,0.4))"/>
+      <div>
+        <div class="header-sub" id="app-subtitle">by ArkSetu · Study Smart</div>
+        <div class="header-title" id="app-title">Exam Is Near by ArkSetu</div>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <div class="clock-display" id="live-clock">00:00:00</div>
+      <div class="date-display" id="live-date"></div>
+      <div id="sync-badge" style="margin-top:3px"><span style="color:#555;font-size:11px;cursor:pointer" onclick="googleSignIn()">🔐 Sign in with Google</span></div>
+      <div id="drive-badge" style="margin-top:2px"></div>
+      <div id="user-badge" style="margin-top:4px"></div>
+      <button id="pwa-install-btn" onclick="installPWA()" style="display:none;margin-top:4px;background:linear-gradient(135deg,#06D6A0,#059669);border:none;color:#fff;padding:5px 12px;border-radius:12px;font-size:10px;font-family:inherit;cursor:pointer;font-weight:bold">📲 Install App</button>
+    </div>
+    <div class="nav-bar">
+      <button class="nav-pill active" onclick="switchView('dashboard')">📊 Overview</button>
+      <button class="nav-pill" onclick="switchView('subjects')">📚 Study</button>
+      <button class="nav-pill" onclick="switchView('alarms')">⏰ Alarms</button>
+      <button class="nav-pill" onclick="switchView('files')">📁 Study Material</button>
+      <button class="nav-pill" onclick="switchView('pomodoro')">🍅 Pomodoro</button>
+      <button class="nav-pill" onclick="switchView('flashcards')">🃏 Flashcards</button>
+      <button class="nav-pill" onclick="switchView('quiz')">🧠 Practice</button>
+      <button class="nav-pill" onclick="showCourseSelector()" style="font-size:10px;padding:6px 10px" title="Switch Course">🎯 Course</button>
+      <button class="nav-pill" onclick="switchView('analytics')">📈 Analytics</button>
+      <button class="nav-pill" onclick="switchView('ai')">🤖 AI Assistant</button>
+      <button class="nav-pill" onclick="switchView('sync')">🔄 Sync</button>
+      <button class="nav-pill" onclick="switchView('log')">📝 Log</button>
+      <button class="nav-pill" onclick="switchView('about')">ℹ️ About</button>
+      <button class="nav-pill" onclick="switchView('profile')">👤 Profile</button>
+      <button class="nav-pill" onclick="openAccountCenter()">💬 Feedback &amp; Data</button>
+      <button class="nav-pill" id="neetjee-nav-pill" onclick="switchView('neetjee')" style="display:none">🎯 NEET/JEE</button>
+    </div>
+    <button class="nav-hamburger" onclick="openNavDrawer()" title="Menu">☰</button>
+  </div>
+  <div class="container" id="main-content"></div>
+</div>
+
+<!-- Announcement Banner -->
+<div id="announce-banner" style="display:none;background:linear-gradient(90deg,#FFE66D22,#FF6B3522);border-bottom:1px solid #FFE66D33;padding:8px 20px;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:65px;z-index:199">
+  <div id="announce-banner-text" style="font-size:12px;color:#FFE66D;flex:1"></div>
+  <button onclick="document.getElementById('announce-banner').style.display='none'" style="background:none;border:none;color:#666;cursor:pointer;font-size:16px;flex-shrink:0">✕</button>
+</div>
+
+<!-- File Preview Overlay -->
+<div class="preview-overlay" id="preview-overlay">
+  <div class="preview-box">
+    <div class="preview-header">
+      <div>
+        <div id="preview-name" style="font-weight:bold;font-size:14px"></div>
+        <div id="preview-meta" style="font-size:11px;color:#555;margin-top:2px"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-ghost" id="preview-download" style="font-size:12px">⬇ Download</button>
+        <button class="icon-btn" onclick="closePreview()" style="font-size:20px;color:#888">✕</button>
+      </div>
+    </div>
+    <div class="preview-body" id="preview-body"></div>
+  </div>
+</div>
+
+<!-- Hidden file input -->
+<input type="file" id="file-input" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.xlsx,.xls,.csv,.txt,.docx,.pptx,.mp4,.mp3" style="display:none" onchange="handleFileSelect(this.files)"/>
+<!-- Hidden folder input -->
+<input type="file" id="folder-input" webkitdirectory mozdirectory multiple style="display:none" onchange="handleFolderSelect(this.files)"/>
+<!-- Admin-specific file/folder inputs -->
+
+<!-- Toast notification (was missing from HTML) -->
+<div class="toast" id="toast"></div>
+
+<!-- Maintenance Mode Overlay -->
+<div id="maintenance-overlay" style="display:none;position:fixed;inset:0;background:#08080fee;z-index:99999;align-items:center;justify-content:center;flex-direction:column;text-align:center;backdrop-filter:blur(8px)">
+  <div style="font-size:60px;margin-bottom:20px">🔧</div>
+  <div style="font-size:24px;font-weight:bold;color:#FFE66D;margin-bottom:10px">Site Under Maintenance</div>
+  <div id="maintenance-msg" style="font-size:14px;color:#888;max-width:340px;line-height:1.8">We'll be back shortly.</div>
+</div>
+
+<!-- Announcement Popup -->
+<div id="announce-popup" style="display:none;position:fixed;inset:0;background:#00000099;z-index:9995;align-items:center;justify-content:center;backdrop-filter:blur(4px)">
+  <div style="background:#0f0f18;border:1px solid #FFE66D44;border-radius:16px;padding:28px;max-width:420px;width:92%;animation:fadeInUp 0.3s ease">
+    <div style="font-size:28px;margin-bottom:10px">📢</div>
+    <div id="announce-popup-title" style="font-size:17px;font-weight:bold;color:#FFE66D;margin-bottom:10px"></div>
+    <div id="announce-popup-body" style="font-size:13px;color:#aaa;line-height:1.8;margin-bottom:20px"></div>
+    <button class="btn-gold" onclick="document.getElementById('announce-popup').style.display='none'" style="width:100%;padding:12px">Got it ✓</button>
+  </div>
+</div>
+
+<!-- Alarm Overlay -->
+<div class="alarm-overlay" id="alarm-overlay">
+  <div class="alarm-box">
+    <div class="alarm-icon" id="alarm-icon">⏰</div>
+    <div style="font-size:22px;font-weight:bold;color:#FF6B35;margin:16px 0 8px" id="alarm-title">Time to Study!</div>
+    <div style="font-size:14px;color:#888;margin-bottom:24px" id="alarm-msg">Your study alarm is ringing</div>
+    <button class="btn-gold" onclick="dismissAlarm()" style="width:100%;padding:14px;font-size:15px">✅ Dismiss</button>
+  </div>
+</div>
+
+<!-- PRO UPGRADE MODAL -->
+<div class="pro-upgrade-modal" id="pro-upgrade-modal">
+  <div class="pro-modal-box">
+    <button class="pro-close-btn" onclick="closeProModal()" aria-label="Close">✕</button>
+
+    <div class="pm-header">
+      <div class="pm-wordmark">Exam Is Near Pro</div>
+      <div class="pm-title">Upgrade to <span>Pro</span></div>
+      <div class="pm-subtitle">Study smarter. Zero limits. Zero ads.</div>
+
+      <div class="pm-trial" onclick="initiateTrialPayment()">
+        <div class="pm-trial-icon">🎁</div>
+        <div>
+          <div class="pm-trial-label">Try Pro FREE for 7 days</div>
+          <div class="pm-trial-sub">No payment needed · Cancel anytime</div>
+        </div>
+        <button class="pm-trial-cta" onclick="event.stopPropagation();initiateTrialPayment()">Start free →</button>
+      </div>
+
+      <div class="pm-plans">
+        <div class="pm-plan">
+          <div class="pm-plan-badge free">Free</div>
+          <div class="pm-price free-color">₹0<span>/mo</span></div>
+          <div class="pm-price-sub">Basic access</div>
+        </div>
+        <div class="pm-plan featured" onclick="initiateProPayment()">
+          <div class="pm-popular">Popular</div>
+          <div class="pm-plan-badge pro">Pro ✦</div>
+          <div class="pm-price pro-color">₹149<span>/mo</span></div>
+          <div class="pm-price-sub">≈ ₹5/day</div>
+        </div>
+        <div class="pm-plan" onclick="initiateYearlyPayment()">
+          <div class="pm-save">Save 44%</div>
+          <div class="pm-plan-badge annual">Annual ✦</div>
+          <div class="pm-price annual-color">₹999<span>/yr</span></div>
+          <div class="pm-price-sub">≈ ₹83/mo</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pm-body">
+      <div class="pm-features-title">Everything in Pro</div>
+
+      <div class="pm-feature">
+        <div class="pm-check">✦</div>
+        <div class="pm-feature-text">
+          <div class="pm-feature-name">Unlimited AI Flashcards &amp; Practice</div>
+          <div class="pm-feature-desc">Generate unlimited cards and practice sets from any topic</div>
+        </div>
+        <div class="pm-feature-badges">
+          <div class="pm-feature-tag">Unlimited</div>
+          <div class="pm-feature-free">Free: max 50</div>
+        </div>
+      </div>
+
+      <div class="pm-feature">
+        <div class="pm-check">✦</div>
+        <div class="pm-feature-text">
+          <div class="pm-feature-name">Priority AI Tutor</div>
+          <div class="pm-feature-desc">Faster responses, longer context, deeper explanations</div>
+        </div>
+        <div class="pm-feature-badges">
+          <div class="pm-feature-tag">Priority</div>
+          <div class="pm-feature-free">Free: standard</div>
+        </div>
+      </div>
+
+      <div class="pm-feature">
+        <div class="pm-check">✦</div>
+        <div class="pm-feature-text">
+          <div class="pm-feature-name">Ad-Free Experience</div>
+          <div class="pm-feature-desc">Zero interruptions — pure focus, always</div>
+        </div>
+        <div class="pm-feature-badges">
+          <div class="pm-feature-tag">No ads</div>
+          <div class="pm-feature-free">Free: ads shown</div>
+        </div>
+      </div>
+
+      <div class="pm-feature">
+        <div class="pm-check">✦</div>
+        <div class="pm-feature-text">
+          <div class="pm-feature-name">Cloud Backup &amp; Sync</div>
+          <div class="pm-feature-desc">Notes and PDFs auto-backed up with 500 MB storage</div>
+        </div>
+        <div class="pm-feature-badges">
+          <div class="pm-feature-tag">500 MB</div>
+          <div class="pm-feature-free">Free: local only</div>
+        </div>
+      </div>
+
+      <div class="pm-feature">
+        <div class="pm-check">✦</div>
+        <div class="pm-feature-text">
+          <div class="pm-feature-name">Export Progress as PDF</div>
+          <div class="pm-feature-desc">Download your full study report any time</div>
+        </div>
+        <div class="pm-feature-badges">
+          <div class="pm-feature-tag">Available</div>
+          <div class="pm-feature-free">Free: ✕</div>
+        </div>
+      </div>
+
+      <div class="pm-feature">
+        <div class="pm-check">✦</div>
+        <div class="pm-feature-text">
+          <div class="pm-feature-name">Advanced Analytics</div>
+          <div class="pm-feature-desc">Weekly reports, streak awards, subject-level insights</div>
+        </div>
+        <div class="pm-feature-badges">
+          <div class="pm-feature-tag">Full access</div>
+          <div class="pm-feature-free">Free: basic</div>
+        </div>
+      </div>
+
+      <div class="pm-feature">
+        <div class="pm-check">✦</div>
+        <div class="pm-feature-text">
+          <div class="pm-feature-name">Early Feature Access</div>
+          <div class="pm-feature-desc">New features before anyone else — shape the roadmap</div>
+        </div>
+        <div class="pm-feature-badges">
+          <div class="pm-feature-tag">Included</div>
+          <div class="pm-feature-free">Free: ✕</div>
+        </div>
+      </div>
+
+      <div class="pm-divider"></div>
+
+      <!-- Coupon code -->
+      <div style="display:flex;gap:8px;margin-bottom:6px">
+        <input id="pm-coupon-input" type="text" placeholder="Have a coupon code?" autocomplete="off"
+          style="flex:1;min-width:0;background:var(--surface-2);border:1px solid var(--surface-3);border-radius:10px;padding:11px 14px;color:var(--text-3,#ccc);font-size:13px;font-family:'Inter',inherit;text-transform:uppercase;letter-spacing:0.5px"/>
+        <button id="pm-coupon-btn" onclick="applyCouponCode()"
+          style="flex-shrink:0;background:var(--surface-2);border:1px solid var(--surface-3);border-radius:10px;padding:0 18px;color:#FFE66D;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',inherit">Apply</button>
+      </div>
+      <div id="pm-coupon-msg" style="font-size:11px;min-height:16px;margin-bottom:16px"></div>
+
+      <div class="pm-testimonial">
+        <div class="pm-testimonial-text">"Exam Is Near Pro helped me track my prep properly. The AI flashcards alone are worth it!"</div>
+        <div class="pm-testimonial-author">
+          <div class="pm-testimonial-avatar">R</div>
+          <div class="pm-testimonial-name">Rahul S. · Pro member</div>
+        </div>
+      </div>
+
+      <button id="pm-monthly-btn" onclick="initiateProPayment()" class="pm-cta-primary"><span id="pm-monthly-label">⭐ Get Pro — ₹149/month →</span></button>
+      <button onclick="initiateYearlyPayment()" class="pm-cta-secondary"><span id="pm-annual-label">🏆 Annual Plan — ₹999/year &nbsp;·&nbsp; Save ₹792</span></button>
+
+      <div class="pm-trust">
+        <div class="pm-trust-item">🔒 Secure via Razorpay</div>
+        <div class="pm-trust-item">💳 UPI · Cards · NetBanking</div>
+        <div class="pm-trust-item">↩ Cancel anytime</div>
+      </div>
+
+      <div class="pm-security-note">
+        <div class="icon">🛡️</div>
+        <div class="text"><strong>Server-verified</strong> — your Pro status is checked securely and can't be tampered with locally.</div>
+      </div>
+
+      <button onclick="closeProModal()" style="display:block;width:100%;background:none;border:none;color:var(--surface-3);font-size:12px;cursor:pointer;padding:14px 0 2px;font-family:'Inter',inherit;text-align:center">Maybe later — keep Free plan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Nav Drawer -->
+<div id="mobile-nav-drawer" class="nav-drawer">
+  <div class="nav-drawer-header">
+    <div style="display:flex;align-items:center;gap:8px">
+      <img alt="" src="/assets/logo-H6F9zfJg.png" style="width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(255,230,109,0.4))"/>
+      <span style="font-size:15px;font-weight:bold;color:#FFE66D">Exam Is Near by ArkSetu</span>
+    </div>
+    <button onclick="closeNavDrawer()" style="background:none;border:none;color:#666;font-size:20px;cursor:pointer">✕</button>
+  </div>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('dashboard')">📊 Overview</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('subjects')">📚 Study Subjects</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('alarms')">⏰ Alarms &amp; Timer</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('files')">📁 Study Material</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('pomodoro')">🍅 Pomodoro</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('flashcards')">🃏 Flashcards</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('quiz')">🧠 Practice Mode</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('analytics')">📈 Analytics</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('ai')">🤖 AI Assistant</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('sync')">🔄 Sync &amp; Account</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('log')">📝 Study Log</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('about')">ℹ️ About</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('profile')">👤 Profile</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();openAccountCenter()">💬 Feedback &amp; Data</button>
+  <div style="margin-top:8px;border-top:1px solid #1e1e2e;padding-top:10px">
+    <button class="nav-drawer-pill" onclick="closeNavDrawer();showCourseSelector()">🎯 Switch Course</button>
+    <button id="mobile-neetjee-btn" class="nav-drawer-pill" onclick="closeNavDrawer();switchView('neetjee')" style="display:none">🩺 NEET/JEE Hub</button>
+  </div>
+</div>
+
+<!-- MODULE MIGRATION (2026-07-08): split from one 8700-line inline script into
+     ordered classic <script src> files. These share the SAME global scope as
+     one big inline script would (classic scripts on one page share a global
+     lexical environment), so behavior is byte-for-byte identical to before —
+     verified via reconstruction diff at split time. Order below MUST be
+     preserved exactly; see AUDIT.md.
+     BUGFIX (2026-08-09): all now load with `defer` — see the long comment
+     on the helpers <script type="module"> tag near the top of <head> for why.
+
+     PHASE-2 WIRING (2026-08-12): the 4 flat /js/courses/<course>/data.js
+     files + /js/courses/registry.js are replaced below by the split
+     courses/{JEE,NEET,CBSE,NFSU}/ tree (see RESTRUCTURING_NOTES.md) plus
+     the new courses/subjects-bridge.js (rebuilds the SUBJECTS_* aggregate
+     arrays the split retired) and core/course-selector.js (replaces
+     registry.js as the course-switching engine).
+
+     The per-course /features/ and /ui/ files were duplicated byte-for-byte
+     into all 4 course folders in phase 1 (not yet trimmed per-course), so
+     they still declare identical top-level `let`/`const` names — loading
+     more than one course's copies on the same page throws immediately
+     ("already been declared"). So unlike the syllabus/manifest files
+     (uniquely named, safe to load for all 4 courses at once — needed so
+     the course-selector popup can show every course), the feature/ui
+     files are injected for ONLY the active course, keyed off
+     localStorage.activeCourse, written via document.write so they still
+     land in the correct position in the single shared defer queue. -->
+<!-- All classic <script defer src="/js/..."> tags, the course-family
+     document.write() injector, the PWA-install-prompt inline script, and
+     the theme-toggle inline script have been replaced by the real ES
+     module build below. See MIGRATION_NOTES.md for the full mapping. -->
+</body>
+</html>
