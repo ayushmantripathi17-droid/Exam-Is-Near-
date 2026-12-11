@@ -10,6 +10,7 @@
 const admin = require("./_lib/firebaseAdmin");
 const { handleCORS } = require("./_lib/cors");
 const { verifyToken } = require("./_lib/auth");
+const { dayKey } = require("./_lib/quotaRules");
 
 const db = admin.firestore();
 const SUPER = (process.env.ADMIN_EMAIL || "ayushmantripathi17@gmail.com").toLowerCase();
@@ -17,8 +18,9 @@ const DAY = 86400000;
 const PLAN_DAYS = { monthly: 32, annual: 366 };
 
 // role -> allowed actions. "content" role has no user-data access by design.
-const READ = ["whoami", "stats", "listUsers", "getUser", "audit"];
-const CONTENT = ["whoami", "getContent", "setAnnouncement", "clearAnnouncement", "saveExamDate", "deleteExamDate", "saveMaterial", "deleteMaterial"];
+const NOTES = ["inbox", "resolveNote"]; // feedback + question reports
+const READ = ["whoami", "stats", "listUsers", "getUser", "audit", ...NOTES];
+const CONTENT = ["whoami", ...NOTES, "getContent", "setAnnouncement", "clearAnnouncement", "saveExamDate", "deleteExamDate", "saveMaterial", "deleteMaterial"];
 const ADMIN = [...READ, ...CONTENT, "setBan", "grantPro", "revokePro", "resetStudy", "setMaintenance", "payments", "logs", "listCoupons"];
 const PERMS = {
   content: CONTENT,
@@ -75,7 +77,21 @@ const actions = {
     }
     const pro = (await db.collection("proUsers").get()).docs.map((d) => d.data());
     const live = pro.filter((p) => p.isPro === true && p.expiresAt > Date.now());
+    // Cheap aggregate counts (1 read per 1000 docs counted); a failure here must not break the page.
+    const count = async (q) => { try { return (await q.count().get()).data().count; } catch (_) { return null; } };
+    // New docs have no `resolved` field (clients cannot set it), so open = total - resolved.
+    const open = async (col) => {
+      const [all, done] = await Promise.all([count(col), count(col.where("resolved", "==", true))]);
+      return all === null || done === null ? null : all - done;
+    };
+    const [openFeedback, openReports, aiUsersToday, fraud7d] = await Promise.all([
+      open(db.collection("feedback")),
+      open(db.collection("question_reports")),
+      count(db.collection("usage").where("day", "==", dayKey())),
+      count(db.collection("fraudAttempts").where("at", ">", Date.now() - 7 * DAY)),
+    ]);
     return {
+      openFeedback, openReports, aiUsersToday, fraud7d,
       total, disabled, newThisWeek: week, truncated: !!token,
       activePro: live.length, paidPro: live.filter((p) => !p.grantedManually && p.amountPaid > 0).length,
       revenue: pro.reduce((s, p) => s + (p.amountPaid || 0), 0),
@@ -243,6 +259,35 @@ const actions = {
 
   // ── Content. Writes to app_config/*, which is what the app actually reads (the old
   //    admin panel wrote config/maintenance + announcements/current, which nothing read). ──
+  // ── Inbox: feedback + question reports sent from the app (account-center.js) ──
+  // Docs are created by users with no `resolved` field, so "open" = anything not resolved.
+  async inbox(p) {
+    const kind = p.kind === "question_reports" ? "question_reports" : "feedback";
+    const snap = await db.collection(kind).orderBy("createdAt", "desc").limit(100).get();
+    const entries = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((e) => p.showResolved === true || e.resolved !== true);
+    const uids = [...new Set(entries.map((e) => e.uid).filter(Boolean))].slice(0, 100);
+    const recs = uids.length ? await admin.auth().getUsers(uids.map((uid) => ({ uid }))).catch(() => ({ users: [] })) : { users: [] };
+    const email = Object.fromEntries(recs.users.map((u) => [u.uid, u.email || ""]));
+    return {
+      kind,
+      entries: entries.map((e) => ({
+        id: e.id, uid: e.uid || "", email: email[e.uid] || "", message: String(e.message || "").slice(0, 2000),
+        category: e.category || "", course: e.course || "", questionId: e.questionId || "", subjectId: e.subjectId || "",
+        createdAt: e.createdAt || 0, appVersion: e.appVersion || "", resolved: e.resolved === true, note: e.resolveNote || "",
+      })),
+    };
+  },
+  async resolveNote(p, by) {
+    const kind = p.kind === "question_reports" ? "question_reports" : "feedback";
+    if (typeof p.id !== "string" || !p.id || p.id.length > 128) throw fail(400, "Valid id required.");
+    const ref = db.collection(kind).doc(p.id);
+    if (!(await ref.get()).exists) throw fail(404, "Not found.");
+    const resolved = p.resolved !== false;
+    await ref.update({ resolved, resolvedAt: resolved ? Date.now() : null, resolvedBy: resolved ? by.email : null, resolveNote: String(p.note || "").slice(0, 300) });
+    await audit(by, resolved ? "resolve_" + kind : "reopen_" + kind, null, p.id);
+    return { id: p.id, resolved };
+  },
+
   async getContent() {
     const [a, m, ex, mat] = await Promise.all([
       db.collection("app_config").doc("announcement").get(), db.collection("app_config").doc("maintenance").get(),
@@ -330,3 +375,7 @@ module.exports = async (req, res) => {
     res.status(e.code >= 400 && e.code < 500 ? e.code : 500).json({ error: { message: e.message } });
   }
 };
+
+// Exposed for test/adminPerms.test.js (role -> allowed actions) — not used at runtime.
+module.exports._PERMS = PERMS;
+module.exports._actions = Object.keys(actions);

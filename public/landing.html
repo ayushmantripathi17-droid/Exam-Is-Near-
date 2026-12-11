@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<link rel="canonical" href="https://exam-is-near.web.app/landing"/>
 <title>Exam Is Near — Free AI Study App for JEE, NEET, CBSE | ArkSetu</title>
 <meta name="description" content="Free AI-powered study app with Pomodoro timer, smart flashcards, quiz mode, and AI tutor. Built for JEE, NEET, CBSE, CLAT, CUET, and every competitive exam. Start free today."/>
 <meta name="keywords" content="study app India, JEE study tracker, NEET preparation, CLAT prep, CUET, AI flashcards, pomodoro timer, exam preparation"/>
@@ -54,7 +55,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:200;background:#08080fcc;backdro
 .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:120px 24px 80px;position:relative;overflow:hidden}
 .hero::before{content:'';position:absolute;top:10%;left:50%;transform:translateX(-50%);width:600px;height:600px;background:radial-gradient(circle,#FFE66D06 0%,transparent 70%);pointer-events:none}
 .hero-eyebrow{display:inline-flex;align-items:center;gap:8px;background:#FFE66D0d;border:1px solid #FFE66D22;border-radius:20px;padding:6px 16px;font-size:11px;font-weight:700;color:#FFE66D88;letter-spacing:1px;text-transform:uppercase;margin-bottom:24px}
-.hero-title{font-size:clamp(36px,7vw,68px);font-weight:900;line-height:1.1;letter-spacing:-1.5px;margin-bottom:20px;max-width:820px}
+.hero-title{margin-top:0;font-size:clamp(36px,7vw,68px);font-weight:900;line-height:1.1;letter-spacing:-1.5px;margin-bottom:20px;max-width:820px}
 .hero-title .grad{background:linear-gradient(90deg,#FFE66D,#ffb700,#ff6b35);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
 .hero-sub{font-size:clamp(15px,2.5vw,18px);color:#666;line-height:1.7;max-width:580px;margin:0 auto 36px}
 .hero-ctas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:48px}
@@ -215,6 +216,8 @@ footer{border-top:1px solid #141420;padding:28px 24px;text-align:center}
 </script>
 </head>
 <body>
+<a href="#features" class="skip-link" style="position:absolute;left:-9999px;top:0;background:#fff;color:#000;padding:8px 12px;z-index:9999" onfocus="this.style.left='8px'" onblur="this.style.left='-9999px'">Skip to content</a>
+<noscript><p style="margin:0;padding:12px;background:#fff3cd;color:#000;text-align:center">Exam Is Near needs JavaScript to run the study app. Please enable JavaScript and reload.</p></noscript>
 
 <!-- ── NAV ── -->
 <nav>
@@ -228,6 +231,73 @@ footer{border-top:1px solid #141420;padding:28px 24px;text-align:center}
 </nav>
 
 <!-- ── HERO ── -->
+<header class="hero">
+  <div class="hero-eyebrow">Free AI study app · NFSU · NEET · JEE · CBSE</div>
+  <h1 class="hero-title">Plan, practise and revise<br><span class="grad">with an AI study partner</span></h1>
+  <p class="hero-sub">Syllabus tracker, Pomodoro timer, flashcards, quizzes and an AI tutor for NFSU law, NEET, JEE and CBSE. Free to start, and it installs on your phone like an app.</p>
+  <div class="hero-ctas">
+    <a href="/" class="cta-primary">Start studying free →</a>
+    <a href="#features" class="cta-secondary">See features</a>
+  </div>
+</header>
+
+<!-- ── FEATURES ── -->
+<section class="section" id="features">
+  <div class="section-label">Features</div>
+  <h2 class="section-title">Everything you need to get exam-ready</h2>
+  <div class="features-grid">
+    <div class="feature-card"><div class="feature-icon">📚</div><div class="feature-name">Syllabus tracker</div><div class="feature-desc">Track every subject and topic, set exam dates and see your progress and days left at a glance.</div></div>
+    <div class="feature-card"><div class="feature-icon">⏱️</div><div class="feature-name">Pomodoro timer</div><div class="feature-desc">Focus sessions with breaks, study hours per subject and a daily goal to keep you consistent.</div></div>
+    <div class="feature-card"><div class="feature-icon">🃏</div><div class="feature-name">Flashcards</div><div class="feature-desc">Build decks and revise on a schedule so what you learn actually sticks.</div></div>
+    <div class="feature-card"><div class="feature-icon">📝</div><div class="feature-name">Quizzes and mock tests</div><div class="feature-desc">Practise with quizzes and mock tests, then review your mistakes.</div></div>
+    <div class="feature-card"><div class="feature-icon">🤖</div><div class="feature-name">AI study assistant</div><div class="feature-desc">Ask doubts and get clear explanations. Free users get a few messages a day; Pro gets far more.</div><span class="feature-badge pro">Free + Pro</span></div>
+    <div class="feature-card"><div class="feature-icon">📈</div><div class="feature-name">NEET and JEE rank predictor</div><div class="feature-desc">Estimate your rank from your expected score. <a href="/neet/rank" style="color:#FFE66D">NEET</a> · <a href="/jee/rank" style="color:#FFE66D">JEE</a></div></div>
+  </div>
+</section>
+
+<!-- ── PRICING ── -->
+<section class="section" id="pricing">
+  <div class="section-label">Pricing</div>
+  <h2 class="section-title">Start free. Upgrade when you want more.</h2>
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div class="price-label">Free</div>
+      <div class="price-amount free-color">₹0</div>
+      <div class="price-sub">No time limit</div>
+      <ul class="price-features">
+        <li><span class="dot yes"></span>Syllabus tracker and Pomodoro timer</li>
+        <li><span class="dot yes"></span>Basic flashcards and quizzes</li>
+        <li><span class="dot yes"></span>A few AI messages every day</li>
+        <li><span class="dot yes"></span>Save up to 5 files on your device</li>
+      </ul>
+      <a href="/" class="price-btn free-btn">Start free</a>
+    </div>
+    <div class="price-card">
+      <div class="price-label">Pro Monthly</div>
+      <div class="price-amount pro-color">₹149<span>/month</span></div>
+      <div class="price-sub">7-day free trial, no payment details needed</div>
+      <ul class="price-features">
+        <li><span class="dot yes"></span>Much higher daily AI limits</li>
+        <li><span class="dot yes"></span>Google Drive file storage</li>
+        <li><span class="dot yes"></span>Cloud sync across devices</li>
+        <li><span class="dot yes"></span>No ads</li>
+      </ul>
+      <a href="/" class="price-btn pro-btn">Start 7-day free trial</a>
+    </div>
+    <div class="price-card featured">
+      <div class="price-popular">Best value</div>
+      <div class="price-label">Pro Annual</div>
+      <div class="price-amount annual-color">₹999<span>/year</span></div>
+      <div class="price-sub">About 44% less than paying monthly</div>
+      <ul class="price-features">
+        <li><span class="dot yes"></span>Everything in Pro Monthly</li>
+        <li><span class="dot yes"></span>One payment for the whole year</li>
+      </ul>
+      <a href="/" class="price-btn annual-btn">Get Pro Annual</a>
+    </div>
+  </div>
+</section>
+
 
 
 <!-- ── FAQ ── -->
@@ -281,7 +351,7 @@ footer{border-top:1px solid #141420;padding:28px 24px;text-align:center}
     <a href="privacy.html" class="footer-link">Privacy Policy</a>
     <a href="mailto:arksetu@gmail.com" class="footer-link">Contact</a>
   </div>
-  <div class="footer-copy">© 2025 ArkSetu · Exam Is Near · exam-is-near.web.app · Made with ❤ in India</div>
+  <div class="footer-copy">© 2026 ArkSetu · Exam Is Near · exam-is-near.web.app · Made with ❤ in India</div>
 </footer>
 
 <script>

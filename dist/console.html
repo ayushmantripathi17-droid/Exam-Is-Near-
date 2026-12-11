@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ArkSetu Console</title>
+<style>:root{--bg:#f5f6f8;--card:#fff;--tx:#1c2030;--mu:#6b7280;--bd:#e3e6ec;--ac:#4f46e5;--ok:#16a34a;--bad:#dc2626;--warn:#d97706}@media (prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c2e;--tx:#e8eaf2;--mu:#98a0b8;--bd:#272c45;--ac:#8b85ff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}*{box-sizing:border-box}body{background:var(--bg);color:var(--tx);margin:0;font:14px system-ui,sans-serif}header{background:var(--card);border-bottom:1px solid var(--bd);flex-wrap:wrap;align-items:center;gap:12px;padding:12px 20px;display:flex}header h1{flex:1;margin:0;font-size:16px}nav{gap:4px;display:flex}button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:7px 12px}button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}button.bad{color:var(--bad);border-color:var(--bad)}button:disabled{opacity:.5;cursor:default}main{max-width:1100px;margin:0 auto;padding:20px}.hide{display:none!important}.grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;display:grid}.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}.stat b{margin-top:4px;font-size:26px;display:block}.mu{color:var(--mu);font-size:12px}.bc{flex-direction:column;flex:1;justify-content:flex-end;align-items:center;gap:4px;min-width:36px;display:flex}.bv{background:var(--ac);border-radius:4px 4px 0 0;width:70%;min-height:2px}#pay-chart{align-items:flex-end;gap:6px;height:170px;display:flex}.row{flex-wrap:wrap;gap:8px;margin-bottom:10px;display:flex}h3{margin:18px 0 8px}.bar{gap:8px;margin-bottom:12px;display:flex}input{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;flex:1;min-width:0;padding:8px 10px}.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap;padding:9px 10px}th{text-transform:uppercase;color:var(--mu);font-size:11px}tr[data-uid]{cursor:pointer}tr[data-uid]:hover{background:var(--bg)}.note{margin-bottom:10px}.note p{white-space:pre-wrap;word-break:break-word;margin:6px 0}.note .row{align-items:center;margin:6px 0 0}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}.tag{border:1px solid;border-radius:99px;padding:2px 7px;font-size:11px}.ok{color:var(--ok)}.bd{color:var(--bad)}.wn{color:var(--warn)}#detail{background:var(--card);border-left:1px solid var(--bd);width:min(420px,100%);padding:20px;position:fixed;inset:0 0 0 auto;overflow:auto;box-shadow:-8px 0 24px #0003}#detail dl{grid-template-columns:110px 1fr;gap:6px;margin:14px 0;display:grid}dt{color:var(--mu)}dd{word-break:break-all;margin:0}.acts{flex-wrap:wrap;gap:8px;display:flex}#login{text-align:center;max-width:340px;margin:18vh auto}#toast{background:var(--tx);color:var(--bg);border-radius:8px;padding:10px 16px;position:fixed;bottom:20px;left:50%;transform:translate(-50%)}</style>
+  <script type="module" crossorigin src="/assets/console-gvdbiF-5.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
+</head>
+<body>
+<div id="login" class="card"><h1>ArkSetu Console</h1><p class="mu">Admin &amp; team members only.</p><button class="pri" id="signin">Sign in with Google</button><p id="lerr" class="bd"></p></div>
+
+<div id="app" class="hide">
+<header><h1>⚡ ArkSetu Console</h1>
+<nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav>
+<span class="mu" id="who"></span><button id="signout">Sign out</button></header>
+<main id="main">
+<section id="t-overview"><div class="grid" id="stats"></div></section>
+<section id="t-users" class="hide">
+<div class="bar"><input id="q" placeholder="Search by exact email or UID, press Enter (empty = list all)"><button id="go" class="pri">Search</button></div>
+<div class="card wrap"><table><thead><tr><th>User</th><th>Status</th><th>Plan</th><th>Joined</th><th>Last login</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p><button id="more" class="hide">Load more</button></p>
+</section>
+<section id="t-payments" class="hide"><div class="card"><b>Revenue by month (₹, from Pro activations)</b><div id="pay-chart"></div></div>
+<h3>Logs <select id="lk"><option value="payments">Payments</option><option value="paymentFailures">Failures</option><option value="fraudAttempts">Fraud attempts</option><option value="webhookEvents">Webhooks</option><option value="pendingOrders">Orders</option></select></h3>
+<div class="card wrap"><table><tbody id="lrows"></tbody></table></div></section>
+<section id="t-coupons" class="hide"><div class="card row" id="cform"><input id="c-code" placeholder="CODE"><select id="c-type"><option value="percent">% off</option><option value="flat">₹ flat</option></select><input id="c-val" type="number" placeholder="Value"><input id="c-uses" type="number" placeholder="Uses (100)"><input id="c-exp" type="date"><button class="pri" data-co="add">Create</button></div>
+<div class="card wrap"><table><thead><tr><th>Code</th><th>Discount</th><th>Uses left</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody id="crows"></tbody></table></div></section>
+<section id="t-content" class="hide">
+<div class="card"><b>Announcement</b><div class="row" style="margin-top:8px"><input id="a-b" placeholder="Banner text (top of app)"><input id="a-t" placeholder="Popup title (optional)"><input id="a-p" placeholder="Popup message"></div><button class="pri" data-ct="ann">Publish</button> <button data-ct="annx">Clear</button> <span class="mu" id="a-s"></span></div>
+<div class="card" style="margin-top:12px" id="mcard"><b>Maintenance mode</b><div class="row" style="margin-top:8px"><input id="m-msg" placeholder="Message shown to users"></div><button class="bad" data-ct="mon">Turn ON</button> <button data-ct="moff">Turn OFF</button> <span class="mu" id="m-s"></span></div>
+<div class="card" style="margin-top:12px"><b>Exam dates</b><div class="row" style="margin-top:8px"><input id="e-c" placeholder="Course (e.g. NEET)"><input id="e-i" placeholder="Subject id"><input id="e-n" placeholder="Subject name"><input id="e-d" placeholder="Date (e.g. 12 Dec 2026)"><button class="pri" data-ct="exam">Save</button></div><div class="wrap"><table><tbody id="erows"></tbody></table></div></div>
+<div class="card" style="margin-top:12px"><b>Study materials</b><div class="row" style="margin-top:8px"><input id="s-c" placeholder="Course"><input id="s-s" placeholder="Subject"><input id="s-t" placeholder="Title"><input id="s-u" placeholder="https:// link (Drive etc.)"><select id="s-y"><option>pdf</option><option>video</option><option>notes</option><option>link</option></select><label><input type="checkbox" id="s-p" style="flex:none"> Pro only</label><button class="pri" data-ct="mat">Add</button></div><div class="wrap"><table><tbody id="mrows"></tbody></table></div></div>
+</section>
+<section id="t-inbox" class="hide">
+<div class="bar"><select id="ik" aria-label="Inbox type"><option value="feedback">Feedback</option><option value="question_reports">Question reports</option></select>
+<label class="mu" style="display:flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="i-all" style="flex:none"> Show resolved</label></div>
+<div id="irows"></div></section>
+<section id="t-audit" class="hide"><div class="card wrap"><table><thead><tr><th>When</th><th>Action</th><th>Target</th><th>Details</th><th>By</th></tr></thead><tbody id="arows"></tbody></table></div></section>
+</main>
+<aside id="detail" class="hide"></aside>
+</div>
+<div id="toast" class="hide" role="status" aria-live="polite"></div>
+
+</body>
+</html>
