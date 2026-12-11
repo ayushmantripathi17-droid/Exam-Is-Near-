@@ -20,6 +20,10 @@
 // for correctness, unlike the original <script defer> tag order.
 // ══════════════════════════════════════════════════════════════
 
+import { initMonitoring } from "./config/monitoring.js";
+import { initA11y } from "./utils/a11y.js";
+initMonitoring();
+initA11y();
 import "./ads/ads-display.js";
 import "./core/app-state.js";
 import "./core/course-selector.js";
@@ -97,6 +101,9 @@ import "./courses/subjects-bridge.js";
 import "./shared/app-constants.js";
 import "./shared/exam-hub-state.js";
 import "./shared/groq.js";
+import "./shared/account-center.js";
+import "./shared/analytics.js";
+import "./shared/push.js";
 import "./shared/pro-footer-bar.js";
 import "./utils/constants.js";
 import "./utils/helpers.js";

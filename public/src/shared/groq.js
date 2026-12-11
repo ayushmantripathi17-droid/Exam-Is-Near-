@@ -1,14 +1,16 @@
 import { CourseRuntime } from "../core/course-runtime.js";
 import { AppStateShared } from "../core/app-state.js";
 import { showToast } from "../utils/helpers.js";
+import { API_BASE } from "../config/app-config.js";
 import { CBSE12_STREAMS, CourseSelectorShared, getSubjects } from "../core/course-selector.js";
+import { friendlyAiError, friendlyNetworkError } from "../utils/errors.js";
 
 // GEMINI AI STUDY ASSISTANT
 // ══════════════════════════════════════════════════════════════
 // SECURITY: API key removed from frontend. All AI calls go through
 // the Firebase Cloud Function proxy (functions/index.js → groqProxy).
 // The key lives only in Firebase Secret Manager.
-const GROQ_PROXY_URL = "https://exam-is-near.vercel.app/api/groq-proxy";
+const GROQ_PROXY_URL = `${API_BASE}/groq-proxy`;
 // Model IDs must match ALLOWED_GROQ_MODELS in functions/index.js exactly,
 // or the proxy silently falls back to claude-sonnet-4-6 for everyone.
 const GROQ_MODEL_PRO  = "claude-sonnet-4-6";         // Pro users — best quality
@@ -116,11 +118,12 @@ async function askAI(prompt, isJson = false, systemOverride = null) {
     });
     if (!res.ok){
       const err = await res.text().catch(()=>"");
-      return "⚠️ AI Error " + res.status + (err?": "+err.slice(0,120):"");
+      console.warn("[AI] request failed", res.status, err.slice(0,200));
+      return "⚠️ " + friendlyAiError(res.status, err);
     }
     const data = await res.json();
     return data.choices[0]?.message?.content || "No response.";
-  } catch (e) { return "⚠️ Network error: " + e.message; }
+  } catch (e) { console.warn("[AI] network error", e); return "⚠️ " + friendlyNetworkError(); }
 }
 
 function setQuickPrompt(index){

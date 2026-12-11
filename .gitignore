@@ -37,3 +37,9 @@ Thumbs.db
 
 # User data exports — never commit real user data
 users.json
+
+# Local Vercel link (project ids), never commit
+.vercel/
+
+# Firestore backups contain personal data: never commit
+backups/

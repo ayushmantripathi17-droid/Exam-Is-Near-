@@ -5,12 +5,12 @@ const { handleCORS } = require("./_lib/cors");
 const { verifyToken } = require("./_lib/auth");
 const Razorpay = require("razorpay");
 const { logEvent } = require("./_lib/paylog");
+const { sendWelcome } = require("./_lib/welcome");
 const {
   PLAN_PRICE,
   validateCoupon,
   computeFinalAmount,
-  activateProInDB,
-  consumeCoupon,
+  redeemCoupon,
   getUserMeta,
   rzpErrMsg,
 } = require("./_lib/billing");
@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
 
   if (couponCode) {
     try {
-      couponResult = await validateCoupon(couponCode, plan);
+      couponResult = await validateCoupon(couponCode, plan, decoded.uid);
       finalPaise = computeFinalAmount(basePaise, couponResult);
     } catch (e) {
       res.status(400).json({ error: { message: e.message } });
@@ -51,16 +51,12 @@ module.exports = async (req, res) => {
   if (finalPaise === 0) {
     const { displayName, email } = await getUserMeta(decoded.uid, decoded.email);
     try {
-      const expiresAt = await activateProInDB(decoded.uid, {
-        plan,
-        amountPaidRupees: 0,
-        couponCode: couponCode || null,
-        orderId: null,
-        paymentId: null,
-        displayName,
-        email,
+      // Atomic: re-checks limits, records this user's redemption and grants Pro in one transaction.
+      const { expiresAt, wasActive } = await redeemCoupon({
+        couponRef: couponResult.couponRef, uid: decoded.uid, plan, strict: true,
+        grant: { plan, couponCode, displayName, email },
       });
-      if (couponResult) await consumeCoupon(couponResult.couponRef, decoded.uid, plan, couponResult.adminOnly);
+      if (!wasActive) await sendWelcome({ email, displayName, plan, expiresAt });
       res.status(200).json({
         result: {
           zeroCost: true,
@@ -72,7 +68,7 @@ module.exports = async (req, res) => {
         },
       });
     } catch (e) {
-      res.status(500).json({ error: { message: "Free activation failed: " + e.message } });
+      res.status(400).json({ error: { message: "Free activation failed: " + e.message } });
     }
     return;
   }

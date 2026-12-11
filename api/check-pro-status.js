@@ -28,6 +28,7 @@ module.exports = async (req, res) => {
       result: {
         isPro,
         expiresAt: data.expiresAt || 0,
+        paymentId: data.paymentId || null,
         planType: isPro ? data.planType || data.plan || "monthly" : null,
         plan: isPro ? data.plan || data.planType || "monthly" : null,
       },

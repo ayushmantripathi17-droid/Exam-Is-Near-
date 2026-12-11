@@ -1,4 +1,5 @@
 import { CourseRuntime } from "./course-runtime.js";
+import { FIREBASE_CONFIG } from "../config/app-config.js";
 import { esc, genId, isCrawlerUA, sanitizeForFirestore, showToast, today } from "../utils/helpers.js";
 import { AppStateShared, state } from "./app-state.js";
 import { CourseSelectorShared, getSubjects, switchCourse } from "./course-selector.js";
@@ -117,16 +118,7 @@ async function getStorageEstimate(){
   return {used:0,quota:25*1024*1024*1024};
 }
 
-// ── Firebase config (hardcoded) ──
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAzd_5MxraedOo_3OuczMdNOvtOk-JRQBo",
-  authDomain: "exam-is-near.web.app",
-  projectId: "exam-is-near",
-  storageBucket: "exam-is-near.firebasestorage.app",
-  messagingSenderId: "568104262716",
-  appId: "1:568104262716:web:5cfb621349b5e234be7739",
-  measurementId: "G-11ZEWC8D9Q"
-};
+// Firebase web config now lives in config/app-config.js
 
 // isCrawlerUA now provided by src/utils/helpers.js via the module shim
 // near the top of <head> (exposed on window). See AUDIT.md.
@@ -138,10 +130,10 @@ async function initFirebase(){
   // (claude.ai preview, strict CSP, offline) the fetch fails with a network
   // error. That is NOT a sync error -- stay "offline" silently.
   try{
-    const {initializeApp,getApps}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
-    const {getFirestore}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-    const {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut,onAuthStateChanged}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
-    const {getStorage}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js");
+    const {initializeApp,getApps}=await import("firebase/app");
+    const {getFirestore}=await import("firebase/firestore");
+    const {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut,onAuthStateChanged}=await import("firebase/auth");
+    // Firebase Storage is not used (free plan): files live on Google Drive or on the device.
 
     let app;
     if(getApps().length===0) app=initializeApp(FIREBASE_CONFIG);
@@ -149,7 +141,7 @@ async function initFirebase(){
 
     AppStateShared.db=getFirestore(app);
     AppStateShared.auth=getAuth(app);
-    AppStateShared.storage=getStorage(app);
+    AppStateShared.storage=null;
 
     // Handle redirect sign-in result (fires after page reload from signInWithRedirect)
     try{
@@ -175,6 +167,7 @@ async function initFirebase(){
       if(user){
         AppStateShared.currentUser=user;
         AppStateShared.syncUserId=user.uid;
+        if(!AppStateShared._loginTracked){ AppStateShared._loginTracked=true; try{ window.trackEvent && window.trackEvent("login",{method:"google"}); }catch(_){} }
         localStorage.setItem("st_userId", user.uid);
         AppStateShared.syncStatus="connecting";
         updateSyncBadge();
@@ -219,7 +212,7 @@ async function googleSignIn(){
     if(!AppStateShared.auth){showToast("⚠️ Firebase not ready. Check internet connection.","alarm");return;}
   }
   try{
-    const {GoogleAuthProvider,signInWithPopup}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    const {GoogleAuthProvider,signInWithPopup}=await import("firebase/auth");
     const provider=new GoogleAuthProvider();
     provider.addScope("email");
     provider.addScope("profile");
@@ -300,7 +293,7 @@ async function saveUserName() {
 
   try {
     // 1. Update Firebase Auth profile
-    const { updateProfile } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    const { updateProfile } = await import("firebase/auth");
     if (AppStateShared.auth?.currentUser) {
       await updateProfile(AppStateShared.auth.currentUser, { displayName: name });
       // Reload user so currentUser.displayName is fresh
@@ -310,7 +303,7 @@ async function saveUserName() {
 
     // 2. Save to Firestore users collection
     if (AppStateShared.db && AppStateShared.auth?.currentUser) {
-      const { doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+      const { doc, setDoc } = await import("firebase/firestore");
       await setDoc(doc(AppStateShared.db, 'users', AppStateShared.auth.currentUser.uid), {
         displayName: name,
         nameSetAt: Date.now(),
@@ -377,7 +370,7 @@ function showUnauthorizedDomainModal(){
 
 async function googleSignOut(){
   try{
-    const {signOut}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    const {signOut}=await import("firebase/auth");
     await signOut(AppStateShared.auth);
     showToast("👋 Signed out","info");
     CourseRuntime.render();
@@ -389,7 +382,7 @@ async function googleSignOut(){
 async function subscribeToFirestore(){
   if(!AppStateShared.db||!AppStateShared.syncUserId) return;
   try{
-    const {doc,onSnapshot}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+    const {doc,onSnapshot}=await import("firebase/firestore");
     const docRef=doc(AppStateShared.db,"study_tracker",AppStateShared.syncUserId);
     if(AppStateShared.unsubscribeFn) AppStateShared.unsubscribeFn();
     AppStateShared.unsubscribeFn=onSnapshot(docRef,
@@ -512,12 +505,14 @@ async function subscribeToFirestore(){
 // shim near the top of <head> (exposed on window). See AUDIT.md.
 // (Recursively removes undefined values so Firestore never throws invalid-argument.)
 
+let _syncErrorShown=false; // one toast per failure streak, reset after a successful push
+
 async function pushToFirebase(){
   if(!AppStateShared.db||!AppStateShared.syncUserId) return;
   if(pushToFirebase._inProgress) return;  // prevent concurrent pushes
   pushToFirebase._inProgress=true;
   try{
-    const {doc,setDoc}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+    const {doc,setDoc}=await import("firebase/firestore");
     const raw={
       // core keys
       progress:state.progress, studyLog:state.studyLog,
@@ -569,13 +564,25 @@ async function pushToFirebase(){
       data["njDiffMap_"+CourseSelectorShared.activeCourse]=data.njDiffMap;
       data["pomSubjectHours_"+CourseSelectorShared.activeCourse]=data.pomSubjectHours;
     }
-    await setDoc(doc(AppStateShared.db,"study_tracker",AppStateShared.syncUserId),data);
+    // mergeFields: replace exactly the top-level fields we are sending, but leave every other
+    // field in the cloud document alone. A plain setDoc(data) replaced the WHOLE document, so
+    // pushing from one course (or one device) deleted the other courses' *_<courseId> fields.
+    await setDoc(doc(AppStateShared.db,"study_tracker",AppStateShared.syncUserId),data,{mergeFields:Object.keys(data)});
     AppStateShared.syncStatus="synced";
+    _syncErrorShown=false;
     updateSyncBadge();
   }catch(e){
     console.error("[Sync] pushToFirebase error:",e.code,e.message);
     AppStateShared.syncStatus="error";
     updateSyncBadge();
+    // Tell the user once per failure streak (the badge alone is easy to miss).
+    if(!_syncErrorShown){
+      _syncErrorShown=true;
+      const msg = e.code==="permission-denied" ? "Cloud sync was refused. Please sign out and sign in again."
+                : e.code==="resource-exhausted" ? "Cloud sync is paused for today (daily limit reached). Your data is safe on this device."
+                : "Couldn't sync to the cloud. Your data is safe on this device; retrying…";
+      try{ showToast("⚠️ "+msg,"alarm"); }catch(_){}
+    }
     // Auto-retry on transient errors
     if(e.code!=="permission-denied"){
       setTimeout(()=>{ if(AppStateShared.db&&AppStateShared.syncUserId) pushToFirebase(); }, 5000);

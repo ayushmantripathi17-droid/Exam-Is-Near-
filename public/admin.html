@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex,nofollow">
 <script>(function(){try{
   var t = localStorage.getItem('eis_theme');
   if(!t){ t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }
@@ -57,6 +58,7 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
       <div class="nav-item" :class="page==='examdates'&&'active'" onclick="showPage('examdates')"><span class="icon">📅</span>Exam Dates</div>
       <div class="nav-section-label">System</div>
       <div class="nav-item" :class="page==='logs'&&'active'" onclick="showPage('logs')"><span class="icon">🔍</span>Logs</div>
+      <div class="nav-item" id="nav-feedback" :class="page==='feedback'&&'active'" onclick="showPage('feedback')"><span class="icon">💬</span>Feedback</div>
       <div class="nav-item" id="nav-team" :class="page==='team'&&'active'" onclick="showPage('team')"><span class="icon">👥</span>Team Access</div>
     </div>
     <div class="sidebar-footer">
@@ -392,6 +394,17 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
         </div>
       </div>
 
+      <div class="page" id="page-feedback">
+        <div class="page-header">
+          <div><div class="page-header-title">Feedback</div><div class="page-header-sub">STUDENT FEEDBACK · QUESTION REPORTS</div></div>
+          <button class="refresh-btn" onclick="loadFeedback(this)"><span class="icon">↻</span> Refresh</button>
+        </div>
+        <div class="grid grid-2" style="margin-bottom:14px;align-items:start">
+          <div class="card"><div class="card-title">💬 Feedback</div><div id="fb-list"><div class="skeleton" style="width:80%"></div></div></div>
+          <div class="card"><div class="card-title">⚑ Question reports</div><div id="qr-list"><div class="skeleton" style="width:80%"></div></div></div>
+        </div>
+      </div>
+
       <div class="page" id="page-team">
         <div class="page-header"><div><div class="page-header-title">👥 Team Access</div><div class="page-header-sub">GRANT & REVOKE ADMIN PERMISSIONS</div></div></div>
         <div style="background:linear-gradient(135deg,var(--accent-dim),transparent);border:1px solid #7C6CF033;border-radius:14px;padding:16px 20px;margin-bottom:18px;display:flex;align-items:center;gap:12px">
@@ -443,7 +456,7 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
 <script type="module">
 import { initAuthGate, db, fs, storage, storageFns, toast, PRO_MONTHLY, PRO_ANNUAL, ADMIN_EMAIL } from "/src/admin-core/firebase-core.js";
 import { genId, today } from "/src/utils/helpers.js";
-const { collection, getDocs, getDoc, doc, setDoc, deleteDoc, serverTimestamp } = fs;
+const { collection, getDocs, getDoc, doc, setDoc, deleteDoc, serverTimestamp, query, orderBy, limit } = fs;
 const { storageRef, uploadBytesResumable, getDownloadURL, deleteObject } = storageFns;
 
 // window.shell is defined in <head> (before Alpine starts)
@@ -452,7 +465,7 @@ window.showPage = function (id) {
   document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
   const target = document.getElementById('page-' + id);
   if (target) target.classList.add('active');
-  const titleMap = {overview:'Overview',users:'Users',study:'Study Stats',coupons:'Coupons',content:'Content',materials:'Study Material',examdates:'Exam Dates',logs:'Logs',team:'Team Access'};
+  const titleMap = {overview:'Overview',users:'Users',study:'Study Stats',coupons:'Coupons',content:'Content',materials:'Study Material',examdates:'Exam Dates',logs:'Logs',feedback:'Feedback',team:'Team Access'};
   document.getElementById('page-title').textContent = titleMap[id] || id;
   document.dispatchEvent(new CustomEvent('__setpage', {detail:id}));
   closeSidebar();
@@ -1050,6 +1063,40 @@ window.deleteYouTube = async function(id){
   catch(e){ toast('Error: '+e.message,'error'); }
 };
 
+// ── FEEDBACK + QUESTION REPORTS ───────────────────────────────────
+// Students write these, so every field is escaped with esc() before it touches innerHTML.
+function renderNotes(elId, collName, docs, emptyIcon, emptyText){
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = docs.length ? docs.map(d => {
+    const f = d.data();
+    const tag = f.category ? `<span class="badge badge-pending">${esc(f.category)}</span> ` : '';
+    const where = [f.course, f.subjectId, f.questionId].filter(Boolean).map(esc).join(' · ');
+    return `<div class="tl-item"><div class="tl-dot" style="background:var(--accent,#FFE66D)"></div>
+      <div class="tl-content">
+        <div class="tl-title" style="white-space:pre-wrap;word-break:break-word">${tag}${esc(f.message)}</div>
+        <div class="tl-meta">${where ? where + ' · ' : ''}${esc(String(f.uid||'').slice(0,8))} · ${fmtDateTime(f.createdAt)}</div>
+        <button class="refresh-btn" style="margin-top:6px" onclick="deleteNote('${collName}','${esc(d.id)}',this)">Done / delete</button>
+      </div></div>`;
+  }).join('') : `<div class="empty"><div class="empty-icon">${emptyIcon}</div><div class="empty-text">${emptyText}</div></div>`;
+}
+window.loadFeedback = async function(btn){
+  btn?.classList.add('spinning');
+  try {
+    const q = n => query(collection(db, n), orderBy('createdAt','desc'), limit(100));
+    const [fb, qr] = await Promise.all([getDocs(q('feedback')), getDocs(q('question_reports'))]);
+    renderNotes('fb-list', 'feedback', fb.docs, '📭', 'No feedback yet');
+    renderNotes('qr-list', 'question_reports', qr.docs, '✅', 'No question reports');
+  } catch(e){ toast('Error loading feedback: '+e.message,'error'); }
+  btn?.classList.remove('spinning');
+};
+window.deleteNote = async function(collName, id, btn){
+  if (!['feedback','question_reports'].includes(collName)) return;
+  btn.disabled = true;
+  try { await deleteDoc(doc(db, collName, id)); btn.closest('.tl-item').remove(); }
+  catch(e){ toast('Could not delete: '+e.message,'error'); btn.disabled = false; }
+};
+
 // ── LOGS ──────────────────────────────────────────────────────────
 window.loadLogs = async function(btn){
   btn?.classList.add('spinning');
@@ -1062,22 +1109,22 @@ window.loadLogs = async function(btn){
     const failures = failSnap.docs.map(d=>d.data());
     document.getElementById('log-failures').innerHTML = failures.length ? failures.map(f=>`
       <div class="tl-item"><div class="tl-dot" style="background:var(--bad)"></div>
-        <div class="tl-content"><div class="tl-title">${esc(f.plan||'Payment')} failed <span class="badge badge-fail">₹${f.amount?Math.round(f.amount/100):0}</span></div>
-        <div class="tl-meta">${esc(f.userId||'—')} · ${fmtDateTime(f.createdAt)}</div>
+        <div class="tl-content"><div class="tl-title">${esc(f.stage||f.plan||'Payment')} failed ${f.amount?`<span class="badge badge-fail">₹${Math.round(f.amount/100)}</span>`:''}</div>
+        <div class="tl-meta">${esc(f.userId||f.uid||'—')} · ${fmtDateTime(f.createdAt||f.at)}</div>
         ${f.error?`<div style="font-size:10px;color:var(--bad);margin-top:2px">${esc(f.error)}</div>`:''}</div>
       </div>`).join('') : '<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">No payment failures logged</div></div>';
     const frauds = fraudSnap.docs.map(d=>d.data());
     document.getElementById('log-fraud').innerHTML = frauds.length ? frauds.map(f=>`
       <div class="tl-item"><div class="tl-dot" style="background:#E88A3D"></div>
-        <div class="tl-content"><div class="tl-title">${esc(f.type||'Fraud attempt')} <span class="badge badge-fail">FLAGGED</span></div>
-        <div class="tl-meta">${esc(f.userId||f.email||'—')} · ${fmtDateTime(f.timestamp||f.createdAt)}</div></div>
+        <div class="tl-content"><div class="tl-title">${esc(f.type||f.reason||'Fraud attempt')} <span class="badge badge-fail">FLAGGED</span></div>
+        <div class="tl-meta">${esc(f.userId||f.uid||f.email||'—')} · ${fmtDateTime(f.timestamp||f.createdAt||f.at)}</div></div>
       </div>`).join('') : '<div class="empty"><div class="empty-icon">🛡️</div><div class="empty-text">No fraud attempts logged</div></div>';
-    const webhooks = webhookSnap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)).slice(0,50);
+    const webhooks = webhookSnap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>((b.timestamp||b.at||0)-(a.timestamp||a.at||0))).slice(0,50);
     document.getElementById('webhook-tbody').innerHTML = webhooks.length ? webhooks.map(w=>`
       <tr><td style="font-size:11px">${esc(w.event||w.type||'—')}</td>
-        <td class="mono" style="font-size:10px;color:var(--muted)">${esc(w.orderId||w.order_id||'—')}</td>
+        <td class="mono" style="font-size:10px;color:var(--muted)">${esc(w.orderId||w.order_id||w.paymentId||'—')}</td>
         <td><span class="badge ${w.status==='success'||w.captured?'badge-success':'badge-pending'}">${esc(w.status||'received')}</span></td>
-        <td class="mono" style="font-size:10px;color:var(--muted)">${fmtDateTime(w.timestamp||w.createdAt)}</td></tr>`).join('')
+        <td class="mono" style="font-size:10px;color:var(--muted)">${fmtDateTime(w.timestamp||w.createdAt||w.at)}</td></tr>`).join('')
       : `<tr><td colspan="4"><div class="empty"><div class="empty-icon">🔗</div><div class="empty-text">No webhook events logged</div></div></td></tr>`;
   } catch(e){ toast('Error loading logs: '+e.message,'error'); }
   btn?.classList.remove('spinning');
@@ -1405,6 +1452,7 @@ initAuthGate({
     document.getElementById('admin-role-label').textContent = role==='super'?'Super Admin':role==='admin'?'Admin':role==='support'?'Support':'Content Manager';
     document.getElementById('finance-btn').style.display = role==='super' ? '' : 'none';
     const teamNav = document.getElementById('nav-team'); if (teamNav) teamNav.style.display = role==='super' ? '' : 'none';
+    const fbNav = document.getElementById('nav-feedback'); if (fbNav) fbNav.style.display = role==='super' ? '' : 'none';
     try {
       const [users, coupons] = await Promise.all([fetchUsers(), fetchCoupons()]);
       _allUsers = users; _allCoupons = coupons;
@@ -1416,7 +1464,7 @@ initAuthGate({
       loadExamDates();
       loadMaterials();
       loadLogs();
-      if (role === 'super') loadTeam();
+      if (role === 'super') { loadTeam(); loadFeedback(); }
     } catch (e) { toast('Load error: ' + e.message, 'error'); }
   }
 });

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex,nofollow">
 <script>(function(){try{
   var t = localStorage.getItem('eis_theme');
   if(!t){ t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }
@@ -19,9 +20,10 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.13.5/cdn.min.js" defer></script>
 <script src="/assets/chart.umd.js"></script>
-  <script type="module" crossorigin src="/assets/admin-BpMvjZfb.js"></script>
+  <script type="module" crossorigin src="/assets/admin-Bqx15BTh.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
-  <link rel="modulepreload" crossorigin href="/assets/preload-helper-CzmPsGiR.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
+  <link rel="modulepreload" crossorigin href="/assets/helpers-BtAdplBI.js">
   <link rel="stylesheet" crossorigin href="/assets/admin-B1ZG9_17.css">
 </head>
 <body>
@@ -60,6 +62,7 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
       <div class="nav-item" :class="page==='examdates'&&'active'" onclick="showPage('examdates')"><span class="icon">📅</span>Exam Dates</div>
       <div class="nav-section-label">System</div>
       <div class="nav-item" :class="page==='logs'&&'active'" onclick="showPage('logs')"><span class="icon">🔍</span>Logs</div>
+      <div class="nav-item" id="nav-feedback" :class="page==='feedback'&&'active'" onclick="showPage('feedback')"><span class="icon">💬</span>Feedback</div>
       <div class="nav-item" id="nav-team" :class="page==='team'&&'active'" onclick="showPage('team')"><span class="icon">👥</span>Team Access</div>
     </div>
     <div class="sidebar-footer">
@@ -392,6 +395,17 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
             <thead><tr><th>Event</th><th>Order ID</th><th>Status</th><th>Timestamp</th></tr></thead>
             <tbody id="webhook-tbody"><tr><td colspan="4" style="text-align:center;padding:28px;color:var(--muted)">Loading…</td></tr></tbody>
           </table></div>
+        </div>
+      </div>
+
+      <div class="page" id="page-feedback">
+        <div class="page-header">
+          <div><div class="page-header-title">Feedback</div><div class="page-header-sub">STUDENT FEEDBACK · QUESTION REPORTS</div></div>
+          <button class="refresh-btn" onclick="loadFeedback(this)"><span class="icon">↻</span> Refresh</button>
+        </div>
+        <div class="grid grid-2" style="margin-bottom:14px;align-items:start">
+          <div class="card"><div class="card-title">💬 Feedback</div><div id="fb-list"><div class="skeleton" style="width:80%"></div></div></div>
+          <div class="card"><div class="card-title">⚑ Question reports</div><div id="qr-list"><div class="skeleton" style="width:80%"></div></div></div>
         </div>
       </div>
 

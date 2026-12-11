@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex,nofollow">
 <script>(function(){try{
   var t = localStorage.getItem('eis_theme');
   if(!t){ t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }
@@ -664,14 +665,7 @@ body{transition:background .35s ease,color .35s ease}
 <script type="module">
 // ── CONFIG ── (loaded from __env.js)
 const FINANCE_PIN_HASH = "8901e5df06abf35b898199e4b78a8376b724832f2206616315f5115b03896378";
-const FIREBASE_CONFIG = {
-  apiKey:            "AIzaSyAzd_5MxraedOo_3OuczMdNOvtOk-JRQBo",
-  authDomain:        "exam-is-near.firebaseapp.com",
-  projectId:         "exam-is-near",
-  storageBucket:     "exam-is-near.firebasestorage.app",
-  messagingSenderId: "568104262716",
-  appId:             "1:568104262716:web:5cfb621349b5e234be7739"
-};
+import { ADMIN_FIREBASE_CONFIG as FIREBASE_CONFIG, API_BASE } from "/src/config/app-config.js";
 const ADMIN_EMAIL = ["ayushmantripathi17","gmail.com"].join("@");
 
 // Shared pure helper — single source of truth, see /src/utils/helpers.js.
@@ -684,11 +678,11 @@ const CAT_LABELS = {infrastructure:'🖥️ Infrastructure',payment:'💳 Paymen
 let db, auth, currentAdmin;
 let _users=[], _payments=[], _coupons=[], _expenses=[];
 
-const {initializeApp,getApps} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
-const {getFirestore,collection,getDocs,addDoc,deleteDoc,doc,serverTimestamp} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-const {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+const {initializeApp,getApps} = await import("firebase/app");
+const {getFirestore,collection,getDocs,addDoc,deleteDoc,doc,serverTimestamp} = await import("firebase/firestore");
+const {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} = await import("firebase/auth");
 // Cloud Functions (httpsCallable) need the Blaze plan; Razorpay fees now come from the Vercel API.
-const VERCEL_API = "https://exam-is-near.vercel.app/api";   // change if your Vercel domain differs
+const VERCEL_API = API_BASE;
 const httpsCallable = (_fns, name) => async () => {
   if (name === "fetchGCPBilling") throw new Error("GCP billing export needs Blaze + BigQuery. Add this expense manually instead.");
   const tok = await auth.currentUser.getIdToken();

@@ -9,6 +9,7 @@ import { resolve } from "path";
 // (instead of "public") and run `npm run build` before every deploy.
 export default defineConfig({
   root: "public",
+  envDir: "..", // read .env from the repo root (root is public/, so Vite would otherwise look there)
   base: "/",
   publicDir: false, // no automatic passthrough dir - see viteStaticCopy below instead
   build: {
@@ -19,6 +20,7 @@ export default defineConfig({
         index: resolve(__dirname, "public/index.html"),
         admin: resolve(__dirname, "public/admin.html"),
         finance: resolve(__dirname, "public/finance.html"),
+        console: resolve(__dirname, "public/console.html"),
         landing: resolve(__dirname, "public/landing.html"),
         rankJEE: resolve(__dirname, "public/rankJEE.html"),
         rankNEET: resolve(__dirname, "public/rankNEET.html"),
@@ -36,9 +38,12 @@ export default defineConfig({
       targets: [
         { src: "assets", dest: "." },
         { src: "seo", dest: "." },
+        { src: "data", dest: "." },
         { src: "manifest.json", dest: "." },
         { src: "sw.js", dest: "." },
         { src: "robots.txt", dest: "." },
+        { src: "404.html", dest: "." },
+        { src: "offline.html", dest: "." },
         { src: "sitemap.xml", dest: "." },
         { src: "ads.txt", dest: "." },
         { src: "BingSiteAuth.xml", dest: "." },
@@ -47,9 +52,7 @@ export default defineConfig({
         { src: "favicon-32.png", dest: "." },
         { src: "apple-touch-icon.png", dest: "." },
         { src: "icon-192.png", dest: "." },
-        { src: "icon-192-maskable.png", dest: "." },
         { src: "icon-512.png", dest: "." },
-        { src: "icon-512-maskable.png", dest: "." },
         { src: "og-image.png", dest: "." },
       ],
     }),

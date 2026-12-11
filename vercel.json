@@ -1,4 +1,6 @@
 {
+  "buildCommand": null,
+  "framework": null,
   "functions": {
     "api/*.js": {
       "memory": 256,
@@ -9,6 +11,10 @@
     {
       "path": "/api/cron/refresh-legal-updates",
       "schedule": "30 0 * * *"
+    },
+    {
+      "path": "/api/cron/send-study-reminders",
+      "schedule": "30 13 * * *"
     }
   ]
 }
