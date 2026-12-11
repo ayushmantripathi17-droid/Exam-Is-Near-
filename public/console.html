@@ -21,6 +21,7 @@ main{max-width:1100px;margin:0 auto;padding:20px}.hide{display:none!important}
 .bar{display:flex;gap:8px;margin-bottom:12px}input{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);flex:1;min-width:0}
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
 th{font-size:11px;text-transform:uppercase;color:var(--mu)}tr[data-uid]{cursor:pointer}tr[data-uid]:hover{background:var(--bg)}
+.note{margin-bottom:10px}.note p{margin:6px 0;white-space:pre-wrap;word-break:break-word}.note .row{margin:6px 0 0;align-items:center}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .tag{font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid currentColor}.ok{color:var(--ok)}.bd{color:var(--bad)}.wn{color:var(--warn)}
 #detail{position:fixed;inset:0 0 0 auto;width:min(420px,100%);background:var(--card);border-left:1px solid var(--bd);padding:20px;overflow:auto;box-shadow:-8px 0 24px #0003}
 #detail dl{display:grid;grid-template-columns:110px 1fr;gap:6px;margin:14px 0}dt{color:var(--mu)}dd{margin:0;word-break:break-all}
@@ -33,9 +34,9 @@ th{font-size:11px;text-transform:uppercase;color:var(--mu)}tr[data-uid]{cursor:p
 
 <div id="app" class="hide">
 <header><h1>⚡ ArkSetu Console</h1>
-<nav><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="audit">Audit log</button></nav>
+<nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav>
 <span class="mu" id="who"></span><button id="signout">Sign out</button></header>
-<main>
+<main id="main">
 <section id="t-overview"><div class="grid" id="stats"></div></section>
 <section id="t-users" class="hide">
 <div class="bar"><input id="q" placeholder="Search by exact email or UID, press Enter (empty = list all)"><button id="go" class="pri">Search</button></div>
@@ -53,18 +54,22 @@ th{font-size:11px;text-transform:uppercase;color:var(--mu)}tr[data-uid]{cursor:p
 <div class="card" style="margin-top:12px"><b>Exam dates</b><div class="row" style="margin-top:8px"><input id="e-c" placeholder="Course (e.g. NEET)"><input id="e-i" placeholder="Subject id"><input id="e-n" placeholder="Subject name"><input id="e-d" placeholder="Date (e.g. 12 Dec 2026)"><button class="pri" data-ct="exam">Save</button></div><div class="wrap"><table><tbody id="erows"></tbody></table></div></div>
 <div class="card" style="margin-top:12px"><b>Study materials</b><div class="row" style="margin-top:8px"><input id="s-c" placeholder="Course"><input id="s-s" placeholder="Subject"><input id="s-t" placeholder="Title"><input id="s-u" placeholder="https:// link (Drive etc.)"><select id="s-y"><option>pdf</option><option>video</option><option>notes</option><option>link</option></select><label><input type="checkbox" id="s-p" style="flex:none"> Pro only</label><button class="pri" data-ct="mat">Add</button></div><div class="wrap"><table><tbody id="mrows"></tbody></table></div></div>
 </section>
+<section id="t-inbox" class="hide">
+<div class="bar"><select id="ik" aria-label="Inbox type"><option value="feedback">Feedback</option><option value="question_reports">Question reports</option></select>
+<label class="mu" style="display:flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="i-all" style="flex:none"> Show resolved</label></div>
+<div id="irows"></div></section>
 <section id="t-audit" class="hide"><div class="card wrap"><table><thead><tr><th>When</th><th>Action</th><th>Target</th><th>Details</th><th>By</th></tr></thead><tbody id="arows"></tbody></table></div></section>
 </main>
 <aside id="detail" class="hide"></aside>
 </div>
-<div id="toast" class="hide"></div>
+<div id="toast" class="hide" role="status" aria-live="polite"></div>
 
 <script type="module">
-// Public web config (same values as public/src/admin-core/firebase-core.js)
-const CFG={apiKey:"AIzaSyAzd_5MxraedOo_3OuczMdNOvtOk-JRQBo",authDomain:"exam-is-near.firebaseapp.com",projectId:"exam-is-near",appId:"1:568104262716:web:5cfb621349b5e234be7739"};
-const API="https://exam-is-near.vercel.app/api/admin";   // change if your Vercel domain differs
-const {initializeApp}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
-const {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+// Backend URL + Firebase web config come from the shared module (override with VITE_* in .env)
+import { ADMIN_FIREBASE_CONFIG as CFG, API_BASE } from "/src/config/app-config.js";
+const API=API_BASE+"/admin";
+const {initializeApp}=await import("firebase/app");
+const {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}=await import("firebase/auth");
 const auth=getAuth(initializeApp(CFG));
 const $=(id)=>document.getElementById(id);
 const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -80,7 +85,7 @@ async function api(action,params={}){
   role=j.result._role||role;perms=j.result._perms||perms;return j.result;
 }
 const can=(a)=>perms.includes(a);
-const NEED={overview:"stats",users:"listUsers",payments:"payments",coupons:"listCoupons",content:"getContent",audit:"audit"};
+const NEED={overview:"stats",users:"listUsers",payments:"payments",coupons:"listCoupons",content:"getContent",inbox:"inbox",audit:"audit"};
 const val=(id)=>$(id).value.trim();
 
 $("signin").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch((e)=>$("lerr").textContent=e.message);
@@ -96,7 +101,7 @@ function showTab(t){
   if(!t)return toast("Your role has no console access");
   document.querySelectorAll("nav button").forEach((b)=>b.classList.toggle("on",b.dataset.tab===t));
   Object.keys(NEED).forEach((n)=>$("t-"+n).classList.toggle("hide",n!==t));$("detail").classList.add("hide");
-  ({overview:loadStats,users:()=>list.length||loadUsers(true),payments:loadPay,coupons:loadCoupons,content:loadContent,audit:loadAudit})[t]();
+  ({overview:loadStats,users:()=>list.length||loadUsers(true),payments:loadPay,coupons:loadCoupons,content:loadContent,inbox:loadInbox,audit:loadAudit})[t]();
 }
 document.querySelector("nav").onclick=(e)=>e.target.dataset.tab&&showTab(e.target.dataset.tab);
 
@@ -104,7 +109,10 @@ async function loadStats(){
   const s=await api("stats");
   const c=(l,v,x="")=>`<div class="card stat"><span class="mu">${l}</span><b>${esc(v)}</b>${x}</div>`;
   $("stats").innerHTML=c("Total users",s.total,s.truncated?'<span class="mu">first 20,000 only</span>':"")+c("New (7 days)",s.newThisWeek)+
-    c("Active Pro",s.activePro,`<span class="mu">${s.paidPro} paid</span>`)+c("Revenue recorded","₹"+s.revenue.toLocaleString("en-IN"))+c("Banned / disabled",s.disabled);
+    c("Active Pro",s.activePro,`<span class="mu">${s.paidPro} paid</span>`)+c("Revenue recorded","₹"+s.revenue.toLocaleString("en-IN"))+c("Banned / disabled",s.disabled)+
+    c("Open feedback",s.openFeedback??"—")+c("Open question reports",s.openReports??"—")+c("Free AI users today",s.aiUsersToday??"—")+
+    c("Fraud flags (7 days)",s.fraud7d??"—",s.fraud7d>0?'<span class="mu bd">check Payments → Fraud attempts</span>':"");
+  const n=(s.openFeedback||0)+(s.openReports||0),b=$("inbox-n");b.textContent=n;b.classList.toggle("hide",!n);
 }
 
 async function loadUsers(reset){
@@ -203,6 +211,25 @@ $("t-content").onclick=async(e)=>{
     if(a==="mat")await api("saveMaterial",{course:val("s-c"),subject:val("s-s"),title:val("s-t"),url:val("s-u"),type:$("s-y").value,proOnly:$("s-p").checked});
     if(a==="xm"){if(!confirm("Delete this material?"))return;await api("deleteMaterial",{id:e.target.dataset.id})}
     toast("Saved");loadContent();
+  }catch(err){toast(err.message)}
+};
+
+async function loadInbox(){
+  try{
+    const kind=$("ik").value,r=await api("inbox",{kind,showResolved:$("i-all").checked}),w=can("resolveNote");
+    $("irows").innerHTML=r.entries.map((e)=>`<div class="card note" data-id="${esc(e.id)}">
+      <div class="mu">${esc(fmt(e.createdAt))} · ${esc(e.email||e.uid)}${e.category?" · "+esc(e.category):""}${e.course?" · "+esc(e.course):""}${e.questionId?" · Q "+esc(e.questionId):""}${e.subjectId?" · "+esc(e.subjectId):""}${e.appVersion?" · v"+esc(e.appVersion):""}</div>
+      <p>${esc(e.message)}</p>${e.resolved&&e.note?`<p class="mu">Note: ${esc(e.note)}</p>`:""}
+      ${w?`<div class="row">${e.resolved?'<span class="tag ok">resolved</span><button data-in="reopen">Reopen</button>':'<button class="pri" data-in="resolve">Mark resolved</button>'}</div>`:""}</div>`).join("")||'<p class="mu">Nothing here.</p>';
+  }catch(e){toast(e.message)}
+}
+$("ik").onchange=loadInbox;$("i-all").onchange=loadInbox;
+$("irows").onclick=async(e)=>{
+  const a=e.target.dataset.in;if(!a)return;
+  try{
+    const note=a==="resolve"?prompt("Note (optional, e.g. 'fixed in next deploy'):","")??"":"";
+    await api("resolveNote",{kind:$("ik").value,id:e.target.closest(".note").dataset.id,resolved:a==="resolve",note});
+    toast(a==="resolve"?"Resolved":"Reopened");loadInbox();
   }catch(err){toast(err.message)}
 };
 

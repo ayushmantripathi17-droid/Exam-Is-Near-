@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex,nofollow">
 <script>(function(){try{
   var t = localStorage.getItem('eis_theme');
   if(!t){ t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }
@@ -19,9 +20,10 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.13.5/cdn.min.js" defer></script>
 <script src="/assets/chart.umd.js"></script>
-  <script type="module" crossorigin src="/assets/admin-BpMvjZfb.js"></script>
+  <script type="module" crossorigin src="/assets/admin-BeryAjJv.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
-  <link rel="modulepreload" crossorigin href="/assets/preload-helper-CzmPsGiR.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
+  <link rel="modulepreload" crossorigin href="/assets/helpers-BtAdplBI.js">
   <link rel="stylesheet" crossorigin href="/assets/admin-B1ZG9_17.css">
 </head>
 <body>
@@ -60,6 +62,7 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
       <div class="nav-item" :class="page==='examdates'&&'active'" onclick="showPage('examdates')"><span class="icon">📅</span>Exam Dates</div>
       <div class="nav-section-label">System</div>
       <div class="nav-item" :class="page==='logs'&&'active'" onclick="showPage('logs')"><span class="icon">🔍</span>Logs</div>
+      <div class="nav-item" id="nav-feedback" :class="page==='feedback'&&'active'" onclick="showPage('feedback')"><span class="icon">💬</span>Feedback</div>
       <div class="nav-item" id="nav-team" :class="page==='team'&&'active'" onclick="showPage('team')"><span class="icon">👥</span>Team Access</div>
     </div>
     <div class="sidebar-footer">
@@ -302,10 +305,7 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
           </div>
           <div id="delete-old-preview" style="margin-top:10px"></div>
         </div>
-        <div style="background:var(--warn-dim);border:1px solid #E8A23D55;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:11px;color:var(--warn);line-height:1.8" class="mono">
-          ⚠️ <strong>Firebase Storage Rules required</strong> — paste this in <a href="https://console.firebase.google.com/project/exam-is-near/storage/exam-is-near.firebasestorage.app/rules" target="_blank" style="color:var(--accent)">Firebase Console → Storage → Rules</a>:<br>
-          <code style="color:var(--muted);font-size:10px">match /study-materials/{p=**} { allow read: if true; allow write: if request.auth != null && request.auth.token.email == "ayushmantripathi17@gmail.com"; }</code>
-        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:16px">Free plan: paste a Google Drive / web link in the URL field. Direct file upload is disabled (Firebase Storage is not part of the free plan).</div>
         <div class="grid grid-2" style="align-items:start">
           <div>
             <div class="card">
@@ -333,16 +333,16 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
                 </select>
               </div>
               <div class="form-group"><label class="form-label">Description (optional)</label><textarea class="form-input" id="mat-desc" rows="2" placeholder="Short description of this material…"></textarea></div>
-              <div style="font-size:10px;font-weight:700;color:var(--accent);letter-spacing:1px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border-2)">STEP 3 — THE FILE ITSELF</div>
-              <div class="form-group"><label class="form-label">Upload a file</label>
+              <div style="font-size:10px;font-weight:700;color:var(--accent);letter-spacing:1px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border-2)">STEP 3 — THE LINK</div>
+              <div class="form-group" style="display:none"><label class="form-label">Upload a file</label>
                 <input type="file" id="mat-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.gif,.mp4,.zip" class="form-input"/>
                 <div id="mat-upload-progress" style="display:none;margin-top:8px">
                   <div style="background:var(--border);border-radius:4px;height:6px;overflow:hidden"><div id="mat-progress-bar" style="height:100%;background:var(--accent);border-radius:4px;width:0%;transition:width .3s"></div></div>
                   <div id="mat-progress-text" class="mono" style="font-size:10px;color:var(--muted);margin-top:4px">Uploading…</div>
                 </div>
               </div>
-              <div style="text-align:center;font-size:10px;color:var(--muted);margin:6px 0">— OR, instead of a file —</div>
-              <div class="form-group"><label class="form-label">Paste a URL / Link</label><input class="form-input" id="mat-url" placeholder="https://… (leave blank if uploading a file above)"/></div>
+              
+              <div class="form-group"><label class="form-label">Paste a URL / Link</label><input class="form-input" id="mat-url" placeholder="https://… (Google Drive or any web link)"/></div>
               <div style="font-size:10px;font-weight:700;color:var(--accent);letter-spacing:1px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--border-2)">STEP 4 — LABELS</div>
               <div style="display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border:1px solid var(--border-2);border-radius:8px;padding:12px 14px;margin-bottom:16px">
                 <label for="mat-question-paper" style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0"><input type="checkbox" id="mat-question-paper" style="width:auto;flex-shrink:0"/><span style="font-size:12px">📋 This is a Question Paper</span></label>
@@ -392,6 +392,17 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
             <thead><tr><th>Event</th><th>Order ID</th><th>Status</th><th>Timestamp</th></tr></thead>
             <tbody id="webhook-tbody"><tr><td colspan="4" style="text-align:center;padding:28px;color:var(--muted)">Loading…</td></tr></tbody>
           </table></div>
+        </div>
+      </div>
+
+      <div class="page" id="page-feedback">
+        <div class="page-header">
+          <div><div class="page-header-title">Feedback</div><div class="page-header-sub">STUDENT FEEDBACK · QUESTION REPORTS</div></div>
+          <button class="refresh-btn" onclick="loadFeedback(this)"><span class="icon">↻</span> Refresh</button>
+        </div>
+        <div class="grid grid-2" style="margin-bottom:14px;align-items:start">
+          <div class="card"><div class="card-title">💬 Feedback</div><div id="fb-list"><div class="skeleton" style="width:80%"></div></div></div>
+          <div class="card"><div class="card-title">⚑ Question reports</div><div id="qr-list"><div class="skeleton" style="width:80%"></div></div></div>
         </div>
       </div>
 
