@@ -43,3 +43,4 @@ users.json
 
 # Firestore backups contain personal data: never commit
 backups/
+dist-nfsu/

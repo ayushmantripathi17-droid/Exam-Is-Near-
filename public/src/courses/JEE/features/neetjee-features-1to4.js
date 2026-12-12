@@ -95,8 +95,8 @@ function renderWeightage(){
     </div>
  
     ${(!CourseSelectorShared.activeCourse || CourseSelectorShared.activeCourse==='nfsu') ? `<div class="exam-tabs">
-      <button class="exam-tab neet ${exam==='neet'?'active':''}" onclick="njState.exam='neet';switchView('neetjee')">🩺 NEET</button>
-      <button class="exam-tab jee ${exam==='jee'?'active':''}" onclick="njState.exam='jee';switchView('neetjee')">⚡ JEE</button>
+      ${CourseSelectorShared.activeCourse==='jee'?'':`<button class="exam-tab neet ${exam==='neet'?'active':''}" onclick="njState.exam='neet';switchView('neetjee')">🩺 NEET</button>`}
+      ${CourseSelectorShared.activeCourse==='neet'?'':`<button class="exam-tab jee ${exam==='jee'?'active':''}" onclick="njState.exam='jee';switchView('neetjee')">⚡ JEE</button>`}
     </div>` : ''}
  
     ${subjects.map(subj=>`
@@ -229,8 +229,8 @@ function renderRankPredictor(){
     </div>
  
     ${(!CourseSelectorShared.activeCourse || CourseSelectorShared.activeCourse==='nfsu') ? `<div class="exam-tabs">
-      <button class="exam-tab neet ${exam==='neet'?'active':''}" onclick="njState.exam='neet';njState.rankScore='';switchView('neetjee')">🩺 NEET (720)</button>
-      <button class="exam-tab jee ${exam==='jee'?'active':''}" onclick="njState.exam='jee';njState.rankScore='';switchView('neetjee')">⚡ JEE Mains (300)</button>
+      ${CourseSelectorShared.activeCourse==='jee'?'':`<button class="exam-tab neet ${exam==='neet'?'active':''}" onclick="njState.exam='neet';njState.rankScore='';switchView('neetjee')">🩺 NEET (720)</button>`}
+      ${CourseSelectorShared.activeCourse==='neet'?'':`<button class="exam-tab jee ${exam==='jee'?'active':''}" onclick="njState.exam='jee';njState.rankScore='';switchView('neetjee')">⚡ JEE Mains (300)</button>`}
     </div>` : ''}
  
     <div class="feat-card ${exam}">

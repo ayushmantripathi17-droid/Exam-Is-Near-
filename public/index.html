@@ -96,7 +96,10 @@
 
 <!-- SW registration + PWA install-prompt handling moved to /src/main.js -->
 
-<!-- Structured Data (Schema.org) — enables rich results in Google -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"ArkSetu","alternateName":["Exam Is Near","exam-is-near.web.app"],"url":"https://exam-is-near.web.app/"}
+</script>
+  <!-- Structured Data (Schema.org) — enables rich results in Google -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -232,12 +235,6 @@
     "@type": "Organization",
     "name": "ArkSetu",
     "url": "https://exam-is-near.web.app"
-  },
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "4.8",
-    "ratingCount": "120",
-    "bestRating": "5"
   }
 }
 </script>
@@ -351,7 +348,7 @@
   <h2>Features</h2>
   <ul>
     <li>Pomodoro study timer with session tracking and custom alarms</li>
-    <li>AI Tutor powered by Claude AI for instant doubt solving</li>
+    <li>AI Tutor for instant doubt solving</li>
     <li>Flashcards with spaced repetition (SRS) for long-term retention</li>
     <li>Practice mode for self-testing with instant feedback</li>
     <li>Syllabus tracker with chapter-wise progress analytics</li>
@@ -548,17 +545,7 @@
         </div>
       </div>
 
-      <div class="pm-feature">
-        <div class="pm-check">✦</div>
-        <div class="pm-feature-text">
-          <div class="pm-feature-name">Cloud Backup &amp; Sync</div>
-          <div class="pm-feature-desc">Notes and PDFs auto-backed up with 500 MB storage</div>
-        </div>
-        <div class="pm-feature-badges">
-          <div class="pm-feature-tag">500 MB</div>
-          <div class="pm-feature-free">Free: local only</div>
-        </div>
-      </div>
+      
 
       <div class="pm-feature">
         <div class="pm-check">✦</div>
@@ -607,13 +594,7 @@
       </div>
       <div id="pm-coupon-msg" style="font-size:11px;min-height:16px;margin-bottom:16px"></div>
 
-      <div class="pm-testimonial">
-        <div class="pm-testimonial-text">"Exam Is Near Pro helped me track my prep properly. The AI flashcards alone are worth it!"</div>
-        <div class="pm-testimonial-author">
-          <div class="pm-testimonial-avatar">R</div>
-          <div class="pm-testimonial-name">Rahul S. · Pro member</div>
-        </div>
-      </div>
+      
 
       <button id="pm-monthly-btn" onclick="initiateProPayment()" class="pm-cta-primary"><span id="pm-monthly-label">⭐ Get Pro — ₹149/month →</span></button>
       <button onclick="initiateYearlyPayment()" class="pm-cta-secondary"><span id="pm-annual-label">🏆 Annual Plan — ₹999/year &nbsp;·&nbsp; Save ₹792</span></button>

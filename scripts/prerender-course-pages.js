@@ -27,7 +27,7 @@ function setTag(html, idRegex, attr, value, label) {
 
 let made = 0;
 for (const [key, m] of Object.entries(META)) {
-  if (!key.startsWith("course:")) continue;
+  if (!key.startsWith("course:") || key.startsWith("course:nfsu")) continue;
   const id = key.slice("course:".length);
   if (!/^[a-z0-9-]+$/.test(id)) throw new Error("bad course id " + id);
   const url = `${SITE}/course/${id}`;
@@ -46,3 +46,26 @@ for (const [key, m] of Object.entries(META)) {
   made++;
 }
 console.log(`prerendered ${made} course pages into dist/course/`);
+
+const NFSU_SITE = "https://arksetu-nfsu.web.app";
+// NFSU has its own page: own title, no ads, no competitive-exam text, not mixed into the main site.
+const nt = "NFSU Study Companion — B.Sc. LL.B.";
+const nd = "Subjects, notes, flashcards and practice for NFSU B.Sc. LL.B. students.";
+let n = base
+  .replace(/<title>[^<]*<\/title>/, `<title>${nt}</title>`)
+  .replace(/<script[^>]*adsbygoogle\.js[^>]*><\/script>/g, "")
+  .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")
+  .replace(/<meta name="keywords"[^>]*>/, "")
+  .replace(/<!-- SEO content block[\s\S]*?(?=<div id="app">)/, "")
+  .replace(/(<div[^>]*>\s*🎯 Rank Predictor\s*<\/div>|<span[^>]*>\s*🎯 Rank Predictor\s*<\/span>)/g, "");
+for (const [id, v] of [['name="description"', nd], ['property="og:title"', nt], ['property="og:description"', nd],
+  ['property="og:url"', `${NFSU_SITE}/`], ['name="twitter:title"', nt], ['name="twitter:description"', nd]]) n = setTag(n, id, "content", v, id);
+n = setTag(n, 'rel="canonical"', "href", `${NFSU_SITE}/`, "canonical");
+fs.writeFileSync(path.join(DIST, "nfsu.html"), n);
+// The NFSU website: same app, its own folder, NFSU page as home, no admin or exam pages.
+const NDIST = path.join(__dirname, "..", "dist-nfsu");
+fs.rmSync(NDIST, { recursive: true, force: true });
+fs.cpSync(DIST, NDIST, { recursive: true });
+for (const x of ["course", "admin.html", "finance.html", "console.html", "landing.html", "rankJEE.html", "rankNEET.html", "sitemap.xml", "robots.txt", "nfsu.html"])
+  fs.rmSync(path.join(NDIST, x), { recursive: true, force: true });
+fs.writeFileSync(path.join(NDIST, "index.html"), n);

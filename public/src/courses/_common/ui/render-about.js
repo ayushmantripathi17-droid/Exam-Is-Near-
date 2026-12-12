@@ -63,7 +63,7 @@ function renderAbout(){
       <div class="ab-logo">${(()=>{const l=document.querySelector(".header img");return l&&l.src?`<img src="${l.src}" alt="Exam Is Near logo"/>`:"📚";})()}</div>
       <div class="ab-t">Exam Is Near</div>
       <div class="ab-by">by ArkSetu</div>
-      <div class="ab-d">A free AI-powered study companion for JEE, NEET, CBSE, UPSC, CLAT, and NFSU students.</div>
+      <div class="ab-d">A free AI-powered study companion for JEE, NEET, CBSE, UPSC, CLAT students.</div>
     </div>
 
     <div class="ab-card">

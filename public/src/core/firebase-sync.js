@@ -411,7 +411,7 @@ async function subscribeToFirestore(){
             if(remote[k]===undefined) return;
             if(k==="pomSubjectHours")        { CourseRuntime.pomState.subjectHours=remote[k]; }
             else if(k==="examDateOverrides") { CourseRuntime._examDateOverrides=remote[k]; localStorage.setItem('st_examDates',JSON.stringify(remote[k])); }
-            else if(k==="activeCourse")      { if(remote[k] && remote[k]!==CourseSelectorShared.activeCourse){ CourseSelectorShared.activeCourse=remote[k]; localStorage.setItem('activeCourse',remote[k]); const _s=getSubjects(); if(!_s.find(s=>s.id===state.activeSubject)&&_s[0]) state.activeSubject=_s[0].id; } }
+            else if(k==="activeCourse")      { if(remote[k] && remote[k]!==CourseSelectorShared.activeCourse && remote[k].startsWith('nfsu')===(sessionStorage.getItem('siteNfsu')==='1')){ CourseSelectorShared.activeCourse=remote[k]; localStorage.setItem('activeCourse',remote[k]); const _s=getSubjects(); if(!_s.find(s=>s.id===state.activeSubject)&&_s[0]) state.activeSubject=_s[0].id; } }
             else if(k==="dailyGoal")         { localStorage.setItem('st_dailyGoal',remote[k]); }
             else if(k==="pomSettings")       { const ps=remote[k]; CourseRuntime.pomState.workMins=ps.workMins||25; CourseRuntime.pomState.shortBreak=ps.shortBreak||5; CourseRuntime.pomState.longBreak=ps.longBreak||15; CourseRuntime.pomState.soundOn=ps.soundOn!==false; localStorage.setItem('pom_settings',JSON.stringify(ps)); }
             else if(k==="pomSessionLog")     { CourseRuntime.pomState.sessionLog=remote[k]; localStorage.setItem('pom_sessionLog',JSON.stringify(remote[k])); }
@@ -545,8 +545,8 @@ async function pushToFirebase(){
       cbse12Stream:localStorage.getItem('cbse12Stream')||null,
       courseChosen:localStorage.getItem('courseChosen')||null,
       // Pro logs
-      quizLog:(CourseRuntime.quizLog||[]).slice(-CourseRuntime.QUIZ_LOG_MAX),
-      flashLog:(CourseRuntime.flashLog||[]).slice(-CourseRuntime.FLASH_LOG_MAX),
+      quizLog:(CourseRuntime.quizLog||[]).slice(0, CourseRuntime.QUIZ_LOG_MAX),
+      flashLog:(CourseRuntime.flashLog||[]).slice(0, CourseRuntime.FLASH_LOG_MAX),
       updatedAt:Date.now()
     };
     const data=sanitizeForFirestore(raw);

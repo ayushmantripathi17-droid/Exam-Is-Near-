@@ -20,13 +20,13 @@ const PLAN_DAYS = { monthly: 32, annual: 366 };
 // role -> allowed actions. "content" role has no user-data access by design.
 const NOTES = ["inbox", "resolveNote"]; // feedback + question reports
 const READ = ["whoami", "stats", "listUsers", "getUser", "audit", ...NOTES];
-const CONTENT = ["whoami", ...NOTES, "getContent", "setAnnouncement", "clearAnnouncement", "saveExamDate", "deleteExamDate", "saveMaterial", "deleteMaterial"];
-const ADMIN = [...READ, ...CONTENT, "setBan", "grantPro", "revokePro", "resetStudy", "setMaintenance", "payments", "logs", "listCoupons"];
+const CONTENT = ["whoami", "getContent", "setAnnouncement", "clearAnnouncement", "saveExamDate", "deleteExamDate", "saveMaterial", "deleteMaterial"];
+const ADMIN = [...READ, ...CONTENT, "getPlans", "savePlans", "setBan", "grantPro", "revokePro", "resetStudy", "setMaintenance", "payments", "logs", "listCoupons"];
 const PERMS = {
   content: CONTENT,
-  support: [...READ, "setBan"],
+  support: ["whoami"], // no user data: admins only
   admin: ADMIN,
-  super: [...ADMIN, "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon"],
+  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon"],
 };
 
 async function roleOf(decoded) {
@@ -110,6 +110,51 @@ const actions = {
     }
     const snaps = recs.length ? await db.getAll(...recs.map((r) => db.collection("proUsers").doc(r.uid))) : [];
     return { users: recs.map((r, i) => shape(r, snaps[i].exists ? snaps[i].data() : null)), nextPageToken: next };
+  },
+
+  // Course-wise study and payment data. Super admin only; every view is audited.
+  // Data minimisation: no mood, chat history or photos are returned.
+  async courseData(p, by) {
+    const [st, pro, mock] = await Promise.all([db.collection("study_tracker").limit(2000).get(), db.collection("proUsers").get(),
+      db.collection("mock_attempts").orderBy("createdAt", "desc").limit(5000).get()]);
+    const mocks = {};
+    mock.docs.forEach((d) => { const m = d.data(); (mocks[`${m.uid}|${m.course}`] ||= []).push({ date: m.createdAt, name: `Mock ${m.testId}`, score: Number(m.score) || 0, total: Number(m.maxScore) || 0 }); });
+    const paid = Object.fromEntries(pro.docs.map((d) => [d.id, d.data()]));
+    const rows = [];
+    st.docs.forEach((d) => {
+      const data = d.data();
+      const courses = new Set(Object.keys(data).map((k) => /^(?:studyLog|quizLog)_(.+)$/.exec(k)?.[1]).filter(Boolean));
+      Object.keys(mocks).filter((k) => k.startsWith(d.id + "|")).forEach((k) => courses.add(k.split("|")[1]));
+      courses.forEach((course) => {
+        const days = Object.entries(data["studyLog_" + course] || {}).filter(([, v]) => v && v.hours > 0)
+          .map(([date, v]) => ({ date, hours: Number(v.hours) || 0, subject: String(v.subject || "") }))
+          .sort((a, b) => b.date.localeCompare(a.date));
+        const tests = [...(data["quizLog_" + course] || []).map((q) => ({ date: q.date, name: String(q.subjectName || "Practice"), score: Number(q.score) || 0, total: Number(q.total) || 0 })),
+          ...(mocks[`${d.id}|${course}`] || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+        const max = tests.reduce((n, t) => n + t.total, 0), got = tests.reduce((n, t) => n + t.score, 0);
+        if (days.length || tests.length) rows.push({ uid: d.id, course, hours: days.reduce((n, x) => n + x.hours, 0), days: days.slice(0, 14),
+          count: tests.length, got, max, avg: max ? Math.round(got / max * 100) : null, tests: tests.slice(0, 20) });
+      });
+    });
+    const ids = [...new Set(rows.map((r) => r.uid))];
+    const who = {};
+    for (let i = 0; i < ids.length; i += 100) {
+      const res = await admin.auth().getUsers(ids.slice(i, i + 100).map((uid) => ({ uid })));
+      res.users.forEach((u) => { who[u.uid] = { name: u.displayName || "(no name)", email: u.email || "" }; });
+    }
+    await audit(by, "view_course_data", null, `${rows.length} records`);
+    return { rows: rows.filter((r) => r.uid in who).map((r) => ({ ...r, ...who[r.uid],
+      amount: paid[r.uid]?.amountPaid || 0, paidAt: paid[r.uid]?.activatedAt || 0 })) };
+  },
+
+  async getPlans() {
+    const d = await db.collection("admin_plans").doc("roadmap").get();
+    return { text: d.exists ? d.data().text || "" : "" };
+  },
+  async savePlans(p, by) {
+    await db.collection("admin_plans").doc("roadmap").set({ text: String(p.text || "").slice(0, 20000), updatedAt: Date.now(), by: by.email });
+    await audit(by, "save_plans", null, "");
+    return { ok: true };
   },
 
   async getUser(p) {

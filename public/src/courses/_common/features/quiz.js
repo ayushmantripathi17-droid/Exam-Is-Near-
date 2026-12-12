@@ -29,13 +29,13 @@ function toggleQuizReview(id){
 }
 
 function saveQuizLog(){
-  localStorage.setItem('ein_quiz_log', JSON.stringify(CourseRuntime.quizLog.slice(-QUIZ_LOG_MAX)));
+  localStorage.setItem('ein_quiz_log', JSON.stringify(CourseRuntime.quizLog.slice(0, QUIZ_LOG_MAX)));
   if(!_firestoreUpdating){ clearTimeout(S._timer); S._timer = setTimeout(pushToFirebase, 1200); }
 }
 function clearQuizLog(){ if(!confirm('Clear all practice logs?')) return; CourseRuntime.quizLog=[]; saveQuizLog(); render(); }
 function clearFlashLog(){ if(!confirm('Clear flashcard logs?')) return; CourseRuntime.flashLog=[]; saveFlashLog(); render(); }
 function saveFlashLog(){
-  localStorage.setItem('ein_flash_log', JSON.stringify(CourseRuntime.flashLog.slice(-FLASH_LOG_MAX)));
+  localStorage.setItem('ein_flash_log', JSON.stringify(CourseRuntime.flashLog.slice(0, FLASH_LOG_MAX)));
   if(!_firestoreUpdating){ clearTimeout(S._timer); S._timer = setTimeout(pushToFirebase, 1200); }
 }
 

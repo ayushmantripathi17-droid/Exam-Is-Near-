@@ -108,7 +108,7 @@ async function createDriveFolderForSubject(sid){
   if(!driveAccessToken||!driveFolderId) return;
   const sub=getSubjects().find(s=>s.id===sid);
   if(!sub) return;
-  const folderName=`NFSU-${sub.name}`;
+  const folderName=`${sessionStorage.getItem('siteNfsu')==='1'?'NFSU':'Study'}-${sub.name}`;
   try{
     const cr=await fetch("https://www.googleapis.com/drive/v3/files",{
       method:"POST",
@@ -295,7 +295,7 @@ function renderFolderPicker(){
         <button class="icon-btn" onclick="closeFolderPicker()" style="font-size:18px;color:#666">✕</button>
       </div>
       <button class="add-sec-btn" onclick="createDriveFolderForSubject('${sid}')">
-        ✨ Auto-create "NFSU-${esc(sub?.name||sid)}" folder in Drive
+        ✨ Auto-create "${sessionStorage.getItem('siteNfsu')==='1'?'NFSU':'Study'}-${esc(sub?.name||sid)}" folder in Drive
       </button>
       <div style="font-size:11px;color:#444;text-align:center;margin:10px 0">— or pick an existing folder —</div>
       ${folders.length===0

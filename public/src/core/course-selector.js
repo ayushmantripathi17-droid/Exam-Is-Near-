@@ -251,6 +251,15 @@ const COURSE_TREE = [
   { id: 'neet', icon: '🧬', label: 'NEET UG',               desc: 'Physics · Chemistry · Botany · Zoology', leaf: true },
 ];
 
+// /nfsu = college site; everywhere else = competitive and school exams. The flag survives
+// in-app navigation (which changes the path) and resets on the home page.
+const _path = location.pathname;
+if (location.hostname.includes('nfsu') || /^\/(course\/)?nfsu/.test(_path)) sessionStorage.setItem('siteNfsu', '1');
+else if (_path === '/' || _path.startsWith('/course/')) sessionStorage.removeItem('siteNfsu');
+const IS_NFSU = sessionStorage.getItem('siteNfsu') === '1';
+const SITE_TREE = IS_NFSU ? COURSE_TREE.filter(g => g.id === 'nfsu_group')
+  : COURSE_TREE.filter(g => g.id !== 'nfsu_group');
+
 function _csOverlayShell(content, breadcrumb){
   return `<div id="course-selector-overlay" style="position:fixed;inset:0;background:#08080fee;z-index:9990;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);padding:20px">
     <div style="background:#0f0f18;border:1px solid #FFE66D44;border-radius:20px;padding:0;max-width:440px;width:100%;max-height:90vh;display:flex;flex-direction:column;animation:fadeInUp 0.3s ease">
@@ -301,7 +310,7 @@ function showCourseSelector(groupId, subId){
   if(!groupId){
     // Step 1 — top-level categories
     breadcrumb = '';
-    html = COURSE_TREE.map(g=>g.leaf
+    html = SITE_TREE.map(g=>g.leaf
       ? _csBtn(`switchCourse('${g.id}')`, g.icon, g.label, g.desc, CourseSelectorShared.activeCourse===g.id)
       : _csBtn(`showCourseSelector('${g.id}')`, g.icon, g.label, g.desc, false)
     ).join('');
@@ -363,6 +372,9 @@ const COURSE_SETS = {
 };
 
 CourseSelectorShared.activeCourse = localStorage.getItem("activeCourse") || null; // null = not selected yet
+if (CourseSelectorShared.activeCourse && CourseSelectorShared.activeCourse.startsWith('nfsu') !== IS_NFSU) {
+  CourseSelectorShared.activeCourse = IS_NFSU ? 'nfsu3' : null;
+}
 
 function getSubjects(){
   if(!CourseSelectorShared.activeCourse || CourseSelectorShared.activeCourse === "nfsu") return SUBJECTS_NFSU;

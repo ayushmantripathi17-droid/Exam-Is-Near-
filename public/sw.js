@@ -105,7 +105,7 @@ self.addEventListener('fetch', event => {
   if (staticPages.includes(url.pathname)) return;
 
   // App shell (index.html, manifest.json) — Network first, cache fallback
-  if (url.pathname === '/' || url.pathname.endsWith('index.html') || url.pathname.endsWith('manifest.json')) {
+  if (url.pathname === '/' || url.pathname === '/nfsu' || url.pathname.endsWith('index.html') || url.pathname.endsWith('manifest.json')) {
     event.respondWith(
       fetch(event.request)
         .then(response => {

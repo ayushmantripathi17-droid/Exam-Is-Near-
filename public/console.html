@@ -27,6 +27,11 @@ th{font-size:11px;text-transform:uppercase;color:var(--mu)}tr[data-uid]{cursor:p
 #detail dl{display:grid;grid-template-columns:110px 1fr;gap:6px;margin:14px 0}dt{color:var(--mu)}dd{margin:0;word-break:break-all}
 .acts{display:flex;flex-wrap:wrap;gap:8px}#login{text-align:center;margin:18vh auto;max-width:340px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:8px}
+header{position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #0001}nav{width:100%;order:3;overflow-x:auto}nav button{white-space:nowrap;border-radius:99px}
+.card{border-radius:16px;box-shadow:0 2px 10px #0000000d}button,input,select,textarea{min-height:40px;border-radius:10px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.bar{display:flex;gap:8px;flex-wrap:wrap}.bar input{flex:1;min-width:160px}summary{cursor:pointer;line-height:1.7}.wrap{overflow-x:auto}
+@media(max-width:600px){main{padding:12px}.grid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -34,8 +39,8 @@ th{font-size:11px;text-transform:uppercase;color:var(--mu)}tr[data-uid]{cursor:p
 
 <div id="app" class="hide">
 <header><h1>⚡ ArkSetu Console</h1>
-<nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav>
-<span class="mu" id="who"></span><button id="signout">Sign out</button></header>
+<nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="courses">Courses</button><button data-tab="plans">Plans</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav>
+<a href="/admin" style="color:var(--ac)">Team &amp; roles ↗</a><span class="mu" id="who"></span><button id="signout">Sign out</button></header>
 <main id="main">
 <section id="t-overview"><div class="grid" id="stats"></div></section>
 <section id="t-users" class="hide">
@@ -43,6 +48,9 @@ th{font-size:11px;text-transform:uppercase;color:var(--mu)}tr[data-uid]{cursor:p
 <div class="card wrap"><table><thead><tr><th>User</th><th>Status</th><th>Plan</th><th>Joined</th><th>Last login</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p><button id="more" class="hide">Load more</button></p>
 </section>
+<section id="t-courses" class="hide"><p class="mu">Personal data: use only for running the service. Each view is logged.</p>
+<div class="bar"><select id="ck" aria-label="Course"></select><input id="kq" placeholder="Name or email"><select id="ks" aria-label="Sort by"><option value="avg">Highest score %</option><option value="hours">Most hours</option><option value="count">Most tests</option></select></div><div id="kstats" class="mu"></div><div id="krows"></div></section>
+<section id="t-plans" class="hide"><div class="card"><b>Future plans</b><textarea id="pl" rows="14" placeholder="One plan per line, with a target date" style="width:100%;margin:8px 0"></textarea><button id="plsave" class="pri">Save</button></div></section>
 <section id="t-payments" class="hide"><div class="card"><b>Revenue by month (₹, from Pro activations)</b><div id="pay-chart"></div></div>
 <h3>Logs <select id="lk"><option value="payments">Payments</option><option value="paymentFailures">Failures</option><option value="fraudAttempts">Fraud attempts</option><option value="webhookEvents">Webhooks</option><option value="pendingOrders">Orders</option></select></h3>
 <div class="card wrap"><table><tbody id="lrows"></tbody></table></div></section>
@@ -85,7 +93,7 @@ async function api(action,params={}){
   role=j.result._role||role;perms=j.result._perms||perms;return j.result;
 }
 const can=(a)=>perms.includes(a);
-const NEED={overview:"stats",users:"listUsers",payments:"payments",coupons:"listCoupons",content:"getContent",inbox:"inbox",audit:"audit"};
+const NEED={overview:"stats",users:"listUsers",courses:"courseData",plans:"getPlans",payments:"payments",coupons:"listCoupons",content:"getContent",inbox:"inbox",audit:"audit"};
 const val=(id)=>$(id).value.trim();
 
 $("signin").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch((e)=>$("lerr").textContent=e.message);
@@ -101,8 +109,10 @@ function showTab(t){
   if(!t)return toast("Your role has no console access");
   document.querySelectorAll("nav button").forEach((b)=>b.classList.toggle("on",b.dataset.tab===t));
   Object.keys(NEED).forEach((n)=>$("t-"+n).classList.toggle("hide",n!==t));$("detail").classList.add("hide");
-  ({overview:loadStats,users:()=>list.length||loadUsers(true),payments:loadPay,coupons:loadCoupons,content:loadContent,inbox:loadInbox,audit:loadAudit})[t]();
+  ({overview:loadStats,users:()=>list.length||loadUsers(true),courses:loadCourses,plans:loadPlans,payments:loadPay,coupons:loadCoupons,content:loadContent,inbox:loadInbox,audit:loadAudit})[t]();
 }
+async function loadPlans(){try{$("pl").value=(await api("getPlans")).text}catch(e){toast(e.message)}}
+$("plsave").onclick=()=>api("savePlans",{text:$("pl").value}).then(()=>toast("Saved")).catch((e)=>toast(e.message));
 document.querySelector("nav").onclick=(e)=>e.target.dataset.tab&&showTab(e.target.dataset.tab);
 
 async function loadStats(){
@@ -166,6 +176,25 @@ $("detail").onclick=async(e)=>{
     openUser(uid);loadUsers(true);
   }catch(err){toast(err.message)}
 };
+
+let krows=[];
+async function loadCourses(){
+  try{krows=(await api("courseData")).rows;
+    $("ck").innerHTML=[...new Set(krows.map((r)=>r.course))].sort().map((c)=>`<option>${esc(c)}</option>`).join("");
+    drawCourse();}catch(e){toast(e.message)}
+}
+function drawCourse(){
+  const q=$("kq").value.trim().toLowerCase(),k=$("ks").value;
+  const l=krows.filter((r)=>r.course===$("ck").value&&(r.name+" "+r.email).toLowerCase().includes(q)).sort((a,b)=>(b[k]??-1)-(a[k]??-1));
+  const day=(d)=>{const t=new Date(d);return isNaN(t)?d:t.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})};
+  $("kstats").textContent=l.length+" students · "+l.reduce((n,r)=>n+r.hours,0).toFixed(1)+" hours · "+l.reduce((n,r)=>n+r.count,0)+" tests";
+  $("krows").innerHTML=l.map((r,i)=>`<details class="card" style="margin-top:8px"><summary><b>${i+1}. ${esc(r.name)}</b> <span class="mu">${esc(r.email)}</span><br>${r.hours.toFixed(1)} h · ${r.count} tests · ${r.got}/${r.max} marks · ${r.avg??"—"}${r.avg===null?"":"%"}</summary>
+    <p>${r.amount?"Latest payment: ₹"+esc(r.amount)+" on "+esc(fmt(r.paidAt)):"No payment recorded"}</p><b>Tests</b>
+    ${r.tests.map((t)=>`<div class="mu">${esc(day(t.date))}: ${esc(t.name)} ${t.score}/${t.total}</div>`).join("")||'<div class="mu">None</div>'}<b>Study</b>
+    ${r.days.map((d)=>`<div class="mu">${esc(day(d.date))}: ${d.hours.toFixed(1)} h ${esc(d.subject)}</div>`).join("")||'<div class="mu">None</div>'}</details>`).join("")||'<p class="mu">No matching students.</p>';
+}
+$("kq").oninput=$("ks").onchange=drawCourse;
+$("ck").onchange=drawCourse;
 
 async function loadPay(){
   try{const p=await api("payments"),mx=Math.max(1,...p.months.map((m)=>m.amount));

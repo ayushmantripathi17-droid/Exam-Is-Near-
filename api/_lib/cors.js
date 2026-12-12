@@ -4,6 +4,7 @@
 const DEFAULT_ORIGINS = [
   "https://exam-is-near.web.app",
   "https://exam-is-near.firebaseapp.com",
+  "https://arksetu-nfsu.web.app",
   "http://localhost:5000",
   "http://localhost:3000",
 ];
