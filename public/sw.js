@@ -83,7 +83,7 @@ self.addEventListener('fetch', event => {
   if (networkOnly.some(domain => url.hostname.includes(domain))) return;
 
   // Standalone pages — always fetch from network, never intercept or fall back to index.html
-  const standalonePages = ['/admin.html', '/finance.html', '/console.html', '/rankNEET.html', '/rankJEE.html', '/landing.html', '/privacy.html', '/terms.html', '/404.html'];
+  const standalonePages = ['/console', '/admin', '/finance', '/admin.html', '/finance.html', '/console.html', '/rankNEET.html', '/rankJEE.html', '/landing.html', '/privacy.html', '/terms.html', '/404.html'];
   if (standalonePages.some(p => url.pathname.endsWith(p))) return;
 
   // Curated JSON data (/data/*.json): network first, so a corrected citation or answer reaches
