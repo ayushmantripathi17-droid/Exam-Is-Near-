@@ -1,14 +1,18 @@
 // api/groq-proxy.js — ported from exports.groqProxy in functions/index.js
 // Env vars: GROQ_API_KEY, GEMINI_API_KEY, FIREBASE_SERVICE_ACCOUNT, ALLOWED_ORIGINS
 //
-// Same caveat as before: this in-memory rate limiter resets on cold start
-// and isn't shared across instances. Matches the original Cloud Function's
-// behavior exactly (it had the same limitation) — fine pre-10k-users.
+// The in-memory limiter below only smooths bursts on one instance. The real limits are the
+// per-user DAILY counter in Firestore (usage/{uid}_{day}) and the per-plan token cap.
 
 const { handleCORS } = require("./_lib/cors");
 const { verifyToken } = require("./_lib/auth");
+const { isProUid, takeDaily } = require("./_lib/quota");
+const { limitsFor, buildMessages } = require("./_lib/quotaRules");
 
-const ALLOWED_GROQ_MODELS = new Set(["openai/gpt-oss-20b", "openai/gpt-oss-120b"]);
+// The model is chosen by the SERVER from the user's plan. (The app used to send model ids such as
+// "claude-sonnet-4-6" that were not on this list, so everyone silently got the default model.)
+const MODEL_FREE = "openai/gpt-oss-20b";
+const MODEL_PRO = process.env.GROQ_MODEL_PRO || "openai/gpt-oss-120b";
 const GEMINI_FALLBACK_MODEL = "gemini-flash-lite-latest";
 
 const _rateLimiter = new Map();
@@ -49,20 +53,32 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const sanitizedMessages = body.messages
-    .filter((m) => m && typeof m.role === "string" && typeof m.content === "string")
-    .map((m) => ({
-      role: ["system", "user", "assistant"].includes(m.role) ? m.role : "user",
-      content: String(m.content).slice(0, 16000),
-    }));
+  // Plan + daily allowance, decided on the server. If Firestore itself fails we let the request
+  // through rather than take the whole AI feature down (logged below).
+  let isPro = false;
+  let limits = limitsFor(false);
+  try {
+    isPro = await isProUid(decoded.uid);
+    limits = limitsFor(isPro);
+    if (!isPro) {
+      const q = await takeDaily(decoded.uid, limits.dailyRequests);
+      if (!q.ok) {
+        res.status(429).json({ error: "Daily free AI limit reached. Upgrade to Pro for more.", code: "FREE_DAILY_LIMIT", limit: q.limit });
+        return;
+      }
+    }
+  } catch (e) {
+    console.error("[groqProxy] quota check failed, allowing request:", e.message);
+  }
 
-  if (!sanitizedMessages.length) {
+  const sanitizedMessages = buildMessages(body.messages, limits.maxInputChars, { demoteSystem: process.env.DEMOTE_CLIENT_SYSTEM === "1" });
+  if (sanitizedMessages.length < 2) {
     res.status(400).json({ error: "No valid messages after sanitization" });
     return;
   }
 
-  const model = ALLOWED_GROQ_MODELS.has(body.model) ? body.model : "openai/gpt-oss-20b";
-  const maxTokens = Math.min(typeof body.max_tokens === "number" ? body.max_tokens : 800, 6000);
+  const model = isPro ? MODEL_PRO : MODEL_FREE;
+  const maxTokens = Math.min(typeof body.max_tokens === "number" && body.max_tokens > 0 ? body.max_tokens : 800, limits.maxTokens);
   const temperature = typeof body.temperature === "number" ? Math.min(Math.max(body.temperature, 0), 1) : 0.7;
 
   // Primary: Groq

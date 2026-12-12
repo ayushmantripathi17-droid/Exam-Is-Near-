@@ -1,12 +1,25 @@
-// api/verify-payment.js — ported from exports.verifyPayment in functions/index.js
+// api/verify-payment.js
 // Env vars: RZP_KEY_ID, RZP_KEY_SECRET, FIREBASE_SERVICE_ACCOUNT, ALLOWED_ORIGINS
+//
+// Hardened: who the payment is for, which plan and how much all come from the Razorpay
+// ORDER created by create-order.js. The browser's `plan` and `couponCode` are ignored (a plan
+// mismatch is only logged as a fraud signal). A payment id can only ever activate Pro once.
 
 const { handleCORS } = require("./_lib/cors");
 const { verifyToken } = require("./_lib/auth");
-const Razorpay = require("razorpay");
 const { logEvent } = require("./_lib/paylog");
+const { processPayment, PaymentError } = require("./_lib/billing");
 const crypto = require("crypto");
-const { PLAN_PRICE, validateCoupon, computeFinalAmount, activateProInDB, consumeCoupon, getUserMeta } = require("./_lib/billing");
+
+const ORDER_RE = /^order_[A-Za-z0-9]{6,40}$/;
+const PAYMENT_RE = /^pay_[A-Za-z0-9]{6,40}$/;
+
+function signatureOk(orderId, paymentId, signature) {
+  const expected = crypto.createHmac("sha256", process.env.RZP_KEY_SECRET || "").update(`${orderId}|${paymentId}`).digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(String(signature));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 module.exports = async (req, res) => {
   if (handleCORS(req, res)) return;
@@ -19,72 +32,35 @@ module.exports = async (req, res) => {
   if (!decoded) return;
 
   const body = req.body && req.body.data ? req.body.data : req.body || {};
-  const { orderId, paymentId, signature, plan, couponCode } = body;
+  const { orderId, paymentId, signature, plan: clientPlan } = body;
 
-  if (!orderId || !paymentId || !signature || !plan) {
-    res.status(400).json({ error: { message: "Missing fields: orderId, paymentId, signature, plan" } });
+  if (typeof orderId !== "string" || typeof paymentId !== "string" || typeof signature !== "string" || !ORDER_RE.test(orderId) || !PAYMENT_RE.test(paymentId)) {
+    res.status(400).json({ error: { message: "Missing or invalid fields: orderId, paymentId, signature" } });
     return;
   }
 
-  const expectedSig = crypto
-    .createHmac("sha256", process.env.RZP_KEY_SECRET)
-    .update(`${orderId}|${paymentId}`)
-    .digest("hex");
-  if (expectedSig !== signature) {
-    await logEvent("fraudAttempts", { reason: "bad payment signature", uid: decoded.uid, orderId, paymentId, ip: req.headers["x-forwarded-for"] || "" });
+  const ip = req.headers["x-forwarded-for"] || "";
+  if (!signatureOk(orderId, paymentId, signature)) {
+    await logEvent("fraudAttempts", { reason: "bad payment signature", uid: decoded.uid, orderId, paymentId, ip });
     res.status(400).json({ error: { message: "Payment signature verification failed." } });
     return;
   }
 
-  // Never trust client-sent amount — fetch ground truth from Razorpay.
-  let amountPaidPaise = PLAN_PRICE[plan] || PLAN_PRICE.monthly;
   try {
-    const rzp = new Razorpay({ key_id: process.env.RZP_KEY_ID, key_secret: process.env.RZP_KEY_SECRET });
-    const payment = await rzp.payments.fetch(paymentId);
-    if (payment && typeof payment.amount === "number") {
-      amountPaidPaise = payment.amount;
+    const r = await processPayment({ orderId, paymentId, expectedUid: decoded.uid, source: "verify", waitForCapture: true });
+    if (clientPlan && clientPlan !== r.plan) {
+      await logEvent("fraudAttempts", { reason: "client plan differs from order plan (ignored)", uid: decoded.uid, orderId, paymentId, clientPlan, orderPlan: r.plan, ip });
     }
+    res.status(200).json({ result: { success: true, isPro: true, plan: r.plan, expiresAt: r.expiresAt, alreadyProcessed: r.duplicate } });
   } catch (e) {
-    console.warn("[verifyPayment] Could not fetch Razorpay payment, using coupon fallback:", e.message);
-    if (couponCode) {
-      try {
-        const cr = await validateCoupon(couponCode, plan);
-        amountPaidPaise = computeFinalAmount(PLAN_PRICE[plan], cr);
-      } catch (_) {
-        /* use default */
-      }
+    if (e instanceof PaymentError) {
+      if (e.kind === "FRAUD") await logEvent("fraudAttempts", { reason: e.message, uid: decoded.uid, orderId, paymentId, ip });
+      else await logEvent("paymentFailures", { stage: "verify", uid: decoded.uid, orderId, paymentId, error: e.message });
+      // 202 = captured soon; the webhook will still activate Pro, the app should poll check-pro-status.
+      res.status(e.status).json({ error: { message: e.message }, result: e.kind === "PENDING" ? { success: false, pending: true } : undefined });
+      return;
     }
-  }
-
-  const { displayName, email } = await getUserMeta(decoded.uid, decoded.email);
-
-  try {
-    const expiresAt = await activateProInDB(decoded.uid, {
-      plan,
-      amountPaidRupees: Math.round(amountPaidPaise / 100),
-      couponCode: couponCode || null,
-      orderId,
-      paymentId,
-      displayName,
-      email,
-    });
-
-    if (couponCode) {
-      try {
-        const cr = await validateCoupon(couponCode, plan);
-        await consumeCoupon(cr.couponRef, decoded.uid, plan, cr.adminOnly);
-      } catch (e) {
-        console.warn("[verifyPayment] Coupon consume skipped:", e.message);
-      }
-    }
-
-    const rec = { uid: decoded.uid, plan, orderId, paymentId, amount: Math.round(amountPaidPaise / 100), couponCode: couponCode || null, source: "verify" };
-    await logEvent("payments", rec, paymentId);
-    await logEvent("payment_logs", { ...rec, status: "captured" });
-    await logEvent("pendingOrders", { status: "paid" }, orderId);
-    res.status(200).json({ result: { success: true, isPro: true, plan, expiresAt } });
-  } catch (e) {
     await logEvent("paymentFailures", { stage: "activation", uid: decoded.uid, orderId, paymentId, error: e.message });
-    res.status(500).json({ error: { message: "DB write failed: " + e.message } });
+    res.status(500).json({ error: { message: "Could not activate Pro. Your payment is safe; contact support with your payment ID." } });
   }
 };

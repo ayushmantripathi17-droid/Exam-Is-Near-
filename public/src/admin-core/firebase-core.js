@@ -4,14 +4,7 @@
 // and role-check logic live in exactly one place.
 // ═══════════════════════════════════════════════════════════════════
 
-const FIREBASE_CONFIG = {
-  apiKey:            "AIzaSyAzd_5MxraedOo_3OuczMdNOvtOk-JRQBo",
-  authDomain:        "exam-is-near.firebaseapp.com",
-  projectId:         "exam-is-near",
-  storageBucket:     "exam-is-near.firebasestorage.app",
-  messagingSenderId: "568104262716",
-  appId:             "1:568104262716:web:5cfb621349b5e234be7739"
-};
+import { ADMIN_FIREBASE_CONFIG as FIREBASE_CONFIG } from "../config/app-config.js";
 
 export const ADMIN_EMAIL = ["ayushmantripathi17", "gmail.com"].join("@");
 export const PRO_MONTHLY = 149;
@@ -19,18 +12,18 @@ export const PRO_ANNUAL  = 999;
 
 const {
   initializeApp, getApps
-} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
+} = await import("firebase/app");
 const {
   getFirestore, collection, getDocs, getDoc, doc, setDoc, addDoc,
   deleteDoc, query, orderBy, limit, where, serverTimestamp
-} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+} = await import("firebase/firestore");
 const {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
   getRedirectResult, signOut, onAuthStateChanged
-} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+} = await import("firebase/auth");
 const {
   getStorage, ref: storageRef, uploadBytesResumable, getDownloadURL, deleteObject
-} = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js");
+} = await import("firebase/storage");
 
 const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
 
