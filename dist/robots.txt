@@ -11,6 +11,8 @@ Disallow: /log
 
 # Block admin
 Disallow: /admin
+Disallow: /finance
+Disallow: /console
 Disallow: /backend
 
 Sitemap: https://exam-is-near.web.app/sitemap.xml

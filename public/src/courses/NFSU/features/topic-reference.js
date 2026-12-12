@@ -1,13 +1,14 @@
 import { _firestoreUpdating, pushToFirebase } from "../../../core/firebase-sync.js";
 import { CURATED_CASELAWS } from "./reference-caselaws.js";
 import { CURATED_DEFINITIONS } from "./reference-definitions.js";
+import { loadReferenceData } from "./reference-data.js";
 import { CURATED_BAREACTS } from "./reference-bareacts.js";
 import { esc, showToast } from "../../../utils/helpers.js";
 import { getSubjects } from "../../../core/course-selector.js";
-import { render } from "../ui/render-core.js";
-import { askAI } from "./ai-assistant-setup.js";
-import { state } from "../../../core/app-state.js";
-import { formatSize, getFileIcon } from "./files-materials.js";
+import { render } from "../../_common/ui/render-core.js";
+import { askAI } from "../../_common/features/ai-assistant-setup.js";
+import { AppStateShared, state } from "../../../core/app-state.js";
+import { formatSize, getFileIcon } from "../../_common/features/files-materials.js";
 
 // ══════════════════════════════════════════════════════════════
 // TOPIC REFERENCE — chapter/topic-wise Caselaws, Act sections,
@@ -63,6 +64,12 @@ function topicRefKey(subId, unitId, idx){ return `${subId}:${unitId}:${idx}`; }
 // This function reassembles them into the shape renderRefSubTabs() expects.
 // A topic with entries in some files but not others still renders correctly —
 // each block is independently optional.
+// Start fetching the curated data as soon as this module loads, then redraw once if the user is
+// already looking at topic references. (render() is a no-op cost when nothing changed on screen.)
+loadReferenceData().then((ok) => {
+  if (ok) { try { render(); } catch (_) {} }
+});
+
 function getCuratedRef(key){
   const caselaws = (typeof CURATED_CASELAWS !== "undefined") ? CURATED_CASELAWS[key] : null;
   const defs = (typeof CURATED_DEFINITIONS !== "undefined") ? CURATED_DEFINITIONS[key] : null;
@@ -310,3 +317,13 @@ export { aiGenerateTopicRef, generateTopicRef, getCuratedRef, refAiCache, refAiL
 if (typeof window !== "undefined") {
   Object.assign(window, { aiGenerateTopicRef, generateTopicRef, getCuratedRef, refAiCache, refAiLoading, refNotesOpen, refOpenTopic, refPyqOpen, refSubTab, renderCaseLawBlock, renderExplanationBlock, renderRefSubTabs, renderSubjectPyqAccordion, renderTopicRefModeSwitch, renderTopicRefNotesButton, renderTopicRefPanel, saveRefAiCache, setRefSubTab, setTopicRefMode, toggleSubjectPyq, toggleTopicRefExpand, toggleTopicRefNotes, topicRefKey, topicRefMode });
 }
+
+// Hand the law-reference UI to render-core.js (shared by all courses) through a registry on
+// AppStateShared, so render-core does not have to import this NFSU-only module.
+AppStateShared.lawRef = {
+  topicRefKey,
+  isOpen: (key) => refOpenTopic === key,
+  renderTopicRefPanel,
+  renderTopicRefModeSwitch,
+  renderSubjectPyqAccordion,
+};

@@ -2,17 +2,17 @@
 // JEE so main.js can dynamically import ONE file and get
 // everything needed to populate CourseRuntime. See MIGRATION_NOTES.md.
 
-export * from "./features/ai-assistant-setup.js";
-export * from "./features/ai-assistant-view.js";
-export * from "./features/analytics.js";
-export * from "./features/clock-alarms-timer.js";
-export * from "./features/exam-dates-actions.js";
-export * from "./features/files-materials.js";
-export * from "./features/flashcards.js";
-export * from "./features/payments-pro.js";
-export * from "./features/pomodoro-full.js";
-export * from "./features/quiz.js";
-export * from "./features/subjects-profile.js";
-export * from "./ui/nav-shortcuts-export.js";
-export * from "./ui/render-about.js";
-export * from "./ui/render-core.js";
+export * from "../_common/features/ai-assistant-setup.js";
+export * from "../_common/features/ai-assistant-view.js";
+export * from "../_common/features/analytics.js";
+export * from "../_common/features/clock-alarms-timer.js";
+export * from "../_common/features/exam-dates-actions.js";
+export * from "../_common/features/files-materials.js";
+export * from "../_common/features/flashcards.js";
+export * from "../_common/features/payments-pro.js";
+export * from "../_common/features/pomodoro-full.js";
+export * from "../_common/features/quiz.js";
+export * from "../_common/features/subjects-profile.js";
+export * from "../_common/ui/nav-shortcuts-export.js";
+export * from "../_common/ui/render-about.js";
+export * from "../_common/ui/render-core.js";
