@@ -69,6 +69,6 @@ fs.writeFileSync(path.join(DIST, "nfsu.html"), n);
 const NDIST = path.join(__dirname, "..", "dist-nfsu");
 fs.rmSync(NDIST, { recursive: true, force: true });
 fs.cpSync(DIST, NDIST, { recursive: true });
-for (const x of ["course", "admin.html", "finance.html", "console.html", "landing.html", "rankJEE.html", "rankNEET.html", "sitemap.xml", "robots.txt", "nfsu.html"])
+for (const x of ["ocr", "course", "admin.html", "finance.html", "console.html", "landing.html", "rankJEE.html", "rankNEET.html", "sitemap.xml", "robots.txt", "nfsu.html"])
   fs.rmSync(path.join(NDIST, x), { recursive: true, force: true });
 fs.writeFileSync(path.join(NDIST, "index.html"), n);

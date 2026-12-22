@@ -23,6 +23,8 @@ function renderNfsuHome() {
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()], iso = now.toISOString().slice(0, 10);
   const today = ((c.tt || {})[day] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
   const tasks = (c.tasks || []).filter((t) => !t.done).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")));
+  const P = window.campusPlan ? window.campusPlan() : null;
+  const bar = (label, val, txt, col, mark) => `<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${label}</b><span style="opacity:.75">${txt}</span></div><div style="position:relative;height:9px;background:#e2e8f0;border-radius:9px;margin-top:6px"><div style="height:9px;width:${Math.min(100, val)}%;background:${col};border-radius:9px"></div>${mark ? `<div style="position:absolute;top:-3px;left:${Math.min(100, mark)}%;width:3px;height:15px;background:#1e293b;border-radius:2px"></div>` : ""}</div></div>`;
   const classRow = (x) => { const m = (c.marks || {})[`${iso}|${x.time}|${x.sub}`]; const q = (v) => `campusMarkClass('${x.time}','${E(x.sub).replace(/'/g, "\\'")}',${v})`;
     return `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border,#eef0f3)"><div style="min-width:54px;font-weight:800;color:#1e3a8a">${E(x.time)}</div>
       <div style="flex:1;font-size:14px"><b>${E(x.sub)}</b>${x.room ? `<div style="font-size:12px;opacity:.65">Room ${E(x.room)}</div>` : ""}</div>
@@ -37,6 +39,11 @@ function renderNfsuHome() {
       <div style="display:flex;align-items:center;gap:16px">${ring(pct)}<div style="flex:1"><div style="font-size:12px;opacity:.8">Overall attendance</div>
         <div style="display:flex;gap:18px;margin-top:6px;font-size:13px"><span><b style="font-size:20px">${cr ? (pts / cr).toFixed(2) : "–"}</b><br>SGPA</span><span><b style="font-size:20px">${tasks.length}</b><br>Pending</span><span><b style="font-size:20px">${today.length}</b><br>Classes today</span></div></div></div></div>
     ${low.length ? `<div style="${box};background:#fff1f2;border-color:#fecdd3"><b style="color:#be123c">⚠️ ${low.length} subject${low.length > 1 ? "s" : ""} below 75% attendance</b> <a href="#" style="font-size:13px;margin-left:6px" onclick="campusTab('attendance');switchView('campus');return false">Review</a></div>` : ""}
+    ${P ? `<div style="${box}"><div style="display:flex;justify-content:space-between;align-items:center"><b>📊 Your progress</b><a href="#" style="font-size:12px" onclick="campusTab('goals');switchView('campus');return false">Set goals</a></div>
+      ${bar("Syllabus covered", P.pctDone, `${P.pctDone}% · ${P.left} topics left`, "#3b5bdb")}
+      ${bar("Attendance", P.pct || 0, P.pct === null ? "not added yet" : `${P.pct}% · goal 75%`, P.pct === null || P.pct >= 75 ? "#10b981" : "#f43f5e", 75)}
+      ${bar("SGPA", (Number(P.sgpa) || 0) * 10, `${P.sgpa || "–"}${P.tg ? " · target " + P.tg : ""}`, "#f59e0b", P.tg ? P.tg * 10 : 0)}</div>
+    <div style="${box}"><b>🎯 This week's targets</b>${window.campusPlanLines((i, t) => `<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border,#eef0f3);font-size:14px;margin-top:6px"><span>${i}</span><span>${t}</span></div>`)}</div>` : ""}
     <div style="${box}"><div style="display:flex;justify-content:space-between;align-items:center"><b>📅 Today's classes</b><a href="#" style="font-size:12px" onclick="campusTab('timetable');switchView('campus');return false">Timetable</a></div>
       ${today.map(classRow).join("") || `<div style="font-size:13px;opacity:.65;margin-top:8px">No classes for today. Add your timetable or upload its photo in Campus.</div>`}
       <div style="display:flex;gap:6px;margin-top:12px">${week}</div></div>

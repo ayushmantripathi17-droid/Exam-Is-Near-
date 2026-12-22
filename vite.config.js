@@ -37,6 +37,7 @@ export default defineConfig({
     viteStaticCopy({
       targets: [
         { src: "assets", dest: "." },
+        { src: "ocr", dest: "." },
         { src: "seo", dest: "." },
         { src: "data", dest: "." },
         { src: "manifest.json", dest: "." },

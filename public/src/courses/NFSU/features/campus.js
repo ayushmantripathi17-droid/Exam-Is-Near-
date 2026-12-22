@@ -1,8 +1,11 @@
 // Campus tools for the NFSU site: attendance, assignments, SGPA, timetable. Stored on this device only.
+import "./ocr.js";
 const KEY = "nfsu_campus_v1";
 const GP = { "O": 10, "A+": 9, "A": 8, "B+": 7, "B": 6, "C": 5, "P": 4, "F": 0 };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let tab = "attendance";
+let scan = null;
+const GRADES = [["P", 4], ["C", 5], ["B", 6], ["B+", 7], ["A", 8], ["A+", 9], ["O", 10]];
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const save = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* storage full or blocked */ } };
 const E = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -71,17 +74,75 @@ function timetable(d) {
         <span><b>${E(c.time)}</b> · ${E(c.sub)}${c.room ? " · " + E(c.room) : ""}</span><a href="#" onclick="campusDelClass('${day}',${i});return false" style="color:#d1342f">remove</a></div>`).join("") || "<div style='font-size:12px;opacity:.6;margin-top:6px'>No classes</div>"}</div>`;
     }).join("");
 }
+function plan() {
+  const d = load(), S = subs(), prog = (window.state && window.state.progress) || {};
+  let total = 0, done = 0; S.forEach((s) => (s.units || []).forEach((u) => (u.topics || []).forEach((_, i) => { total++; if (prog[`${s.id}-${u.id}-${i}`]) done++; })));
+  const left = total - done, end = d.semEnd ? new Date(d.semEnd + "T00:00:00") : null;
+  const weeks = end ? Math.max(1, Math.ceil((end - new Date(new Date().toDateString())) / 6048e5)) : null;
+  const att = Object.values(d.att || {}).reduce((n, r) => ({ p: n.p + r.p, t: n.t + r.t }), { p: 0, t: 0 });
+  const cpw = Object.values(d.tt || {}).reduce((n, l) => n + l.length, 0), pct = att.t ? Math.round((att.p / att.t) * 100) : null;
+  const need = att.t && att.p / att.t < 0.75 ? Math.ceil((0.75 * att.t - att.p) / 0.25) : 0, spare = att.t && !need ? Math.floor(att.p / 0.75 - att.t) : 0;
+  let pts = 0, cr = 0, all = 0; S.forEach((s) => { const k = Number(s.credits) || 4; all += k; const g = (d.grades || {})[s.id]; if (g && GP[g] !== undefined) { pts += GP[g] * k; cr += k; } });
+  const tg = Number(d.targetSgpa) || 0, rem = all - cr; let sg = null;
+  if (tg && rem > 0) { const avg = (tg * all - pts) / rem; const gr = GRADES.find(([, v]) => v >= avg); sg = avg > 10 ? { text: `Target ${tg} is above the maximum for the remaining subjects` } : avg <= 4 ? { text: `You only need passing grades (P or better) to reach ${tg}` } : { text: `Aim for ${gr ? gr[0] : "O"} or better in the remaining subjects (average ${avg.toFixed(1)} points)` }; }
+  else if (tg) sg = { text: `Your SGPA is ${(pts / cr).toFixed(2)} against a target of ${tg}` };
+  return { total, done, left, pctDone: total ? Math.round((done / total) * 100) : 0, weeks, perWeek: weeks && left ? Math.ceil(left / weeks) : null, end: d.semEnd,
+    pct, need, spare, cpw, weeksNeeded: need && cpw ? Math.ceil(need / cpw) : null, sg, tg, sgpa: cr ? (pts / cr).toFixed(2) : null };
+}
+const scanBox = (kind) => `<div style="${card}"><b>📸 Scan ${kind === "timetable" ? "your timetable" : "your attendance sheet"}</b>
+  <div style="font-size:12px;opacity:.7;margin:4px 0 8px">Take a clear, straight photo or choose a screenshot. It is read on this phone and not uploaded. Always check the result before adding it.</div>
+  <input type="file" accept="image/*" onchange="campusScan('${kind}',this)"></div>`;
+function scanPanel() {
+  if (!scan) return "";
+  if (scan.busy) return `<div style="${card}"><b>Reading image…</b><div id="cp-scan-status" style="font-size:13px;margin-top:6px">${E(scan.msg)}</div></div>`;
+  if (scan.err) return `<div style="${card};border-color:#fecdd3"><b style="color:#be123c">Could not read the image</b><div style="font-size:13px;margin-top:6px">${E(scan.err)}</div><button class="btn-ghost" style="margin-top:8px;padding:6px 12px" onclick="campusScanDiscard()">Close</button></div>`;
+  const opts = (sel) => subs().map((s) => `<option value="${s.id}" ${s.id === sel ? "selected" : ""}>${E(s.name)}</option>`).join("");
+  const rows = scan.rows.map((r, i) => scan.kind === "timetable"
+    ? `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin-top:8px;align-items:center"><input type="checkbox" id="cp-sk-${i}" ${r.ok ? "checked" : ""}>
+        <select id="cp-sd-${i}" style="${inp};margin:0"><option value="">Day</option>${DAYS.map((x) => `<option ${x === r.day ? "selected" : ""}>${x}</option>`).join("")}</select>
+        <input id="cp-st-${i}" type="time" value="${E(r.time)}" style="${inp};margin:0"><span></span><select id="cp-ss-${i}" style="${inp};margin:0;grid-column:2 / 4">${opts(r.subId)}</select></div>`
+    : `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin-top:8px;align-items:center"><input type="checkbox" id="cp-sk-${i}" checked>
+        <select id="cp-ss-${i}" style="${inp};margin:0;grid-column:2 / 4">${opts(r.subId)}</select><span></span>
+        <input id="cp-sp-${i}" type="number" min="0" value="${r.p}" style="${inp};margin:0" aria-label="Attended"><input id="cp-sq-${i}" type="number" min="0" value="${r.t}" style="${inp};margin:0" aria-label="Total"></div>`).join("");
+  return `<div style="${card};border-color:#93c5fd"><b>${scan.rows.length ? `Found ${scan.rows.length} ${scan.kind === "timetable" ? (scan.rows.length > 1 ? "classes" : "class") : (scan.rows.length > 1 ? "subjects" : "subject")}. Check and fix before adding.` : "Nothing recognisable found."}</b>
+    ${scan.kind === "attendance" && scan.rows.length ? `<div style="font-size:12px;opacity:.7">Left box: classes attended. Right box: classes held.</div>` : ""}${rows}
+    <div style="margin-top:10px;display:flex;gap:8px">${scan.rows.length ? `<button class="btn-gold" style="padding:8px 16px" onclick="campusScanApply()">Add selected</button>` : ""}<button class="btn-ghost" style="padding:8px 14px" onclick="campusScanDiscard()">Discard</button></div>
+    <details style="margin-top:10px"><summary style="font-size:12px;opacity:.7">What the scanner read</summary><pre style="white-space:pre-wrap;font-size:11px">${E(scan.raw)}</pre></details></div>`;
+}
+function goals(d) {
+  const p = plan();
+  const line = (icon, t) => `<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border,#eef0f3);font-size:14px"><span>${icon}</span><span>${t}</span></div>`;
+  return `<div style="${card}"><b>Set your goals</b><label style="display:block;font-size:12px;margin-top:10px">Semester end or exam start date</label><input id="cp-end" type="date" value="${E(d.semEnd || "")}" style="${inp}">
+    <label style="display:block;font-size:12px;margin-top:10px">Target SGPA (out of 10)</label><input id="cp-tg" type="number" step="0.1" min="0" max="10" value="${E(d.targetSgpa || "")}" style="${inp}">
+    <button class="btn-gold" style="margin-top:12px;padding:9px 16px" onclick="campusSaveGoals()">Save goals</button></div>
+    <div style="${card}"><b>Your weekly targets</b>${plan_lines(p, line)}</div>`;
+}
+function plan_lines(p, line) {
+  return line("📖", p.total ? (p.perWeek ? `Cover about <b>${p.perWeek} topics a week</b> to finish the syllabus by ${E(p.end)}. ${p.pctDone}% done, ${p.left} topics left.` : `${p.pctDone}% of the syllabus is done (${p.left} topics left). Set your semester end date to get a weekly target.`) : "Open the Syllabus section and tick topics as you finish them.")
+    + line("🙋", p.pct === null ? "Add your attendance to get a target." : p.need ? `Attendance is ${p.pct}%. <b>Attend your next ${p.need} classes</b>${p.weeksNeeded ? ` (about ${p.weeksNeeded} week${p.weeksNeeded > 1 ? "s" : ""} of classes)` : ""} to reach 75%.` : `Attendance is ${p.pct}%. You can miss up to <b>${p.spare}</b> more classes and stay at 75%.`)
+    + line("🎯", p.sg ? p.sg.text : "Set a target SGPA to see the grades you need.");
+}
 function renderCampus() {
   const d = load();
-  const tabs = [["attendance", "Attendance"], ["tasks", "Assignments"], ["grades", "SGPA"], ["timetable", "Timetable"]];
-  const body = { attendance, tasks, grades, timetable }[tab](d);
+  const tabs = [["attendance", "Attendance"], ["tasks", "Assignments"], ["grades", "SGPA"], ["timetable", "Timetable"], ["goals", "Goals"]];
+  const body = ((tab === "attendance" || tab === "timetable") ? (scan && scan.kind === tab ? scanPanel() : scanBox(tab)) : "") + { attendance, tasks, grades, timetable, goals }[tab](d);
   return `<div class="fade-in"><h2 style="margin:0 0 4px">🎓 Campus</h2>
     <p style="margin:0 0 12px;font-size:13px;opacity:.7">Track attendance, deadlines, grades and your timetable. Saved on this device.</p>
     <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px">${tabs.map(([k, v]) => `<button class="pill-btn ${tab === k ? "on" : ""}" style="white-space:nowrap;${tab === k ? "background:#1e3a8a;color:#fff" : ""}" onclick="campusTab('${k}')">${v}</button>`).join("")}</div>${body}</div>`;
 }
 const set = (fn) => { const d = load(); fn(d); save(d); redraw(); };
 Object.assign(window, {
-  renderCampus,
+  renderCampus, campusPlan: plan, campusPlanLines: (line) => plan_lines(plan(), line),
+  campusSaveGoals: () => set((d) => { d.semEnd = document.getElementById("cp-end").value; d.targetSgpa = document.getElementById("cp-tg").value; }),
+  campusScanDiscard: () => { scan = null; redraw(); },
+  campusScan: async (kind, inp) => { const file = inp.files && inp.files[0]; if (!file) return; scan = { kind, busy: true, msg: "Loading the scanner (first time takes a few seconds)…" }; redraw();
+    try { const text = await window.nfsuOcr.readText(file, (p) => { const el = document.getElementById("cp-scan-status"); if (el) el.textContent = `Reading text… ${p}%`; });
+      scan = { kind, raw: text, rows: kind === "timetable" ? window.nfsuOcr.parseTimetable(text, subs()) : window.nfsuOcr.parseAttendance(text, subs()) }; }
+    catch (e) { scan = { kind, err: String(e && e.message || e) }; } redraw(); },
+  campusScanApply: () => { const sc = scan; if (!sc) return; set((d) => { sc.rows.forEach((r, i) => { if (!document.getElementById("cp-sk-" + i) || !document.getElementById("cp-sk-" + i).checked) return;
+      const s = subs().find((x) => x.id === document.getElementById("cp-ss-" + i).value); if (!s) return;
+      if (sc.kind === "timetable") { const day = document.getElementById("cp-sd-" + i).value, time = document.getElementById("cp-st-" + i).value; if (!day || !time) return; ((d.tt = d.tt || {})[day] = d.tt[day] || []).push({ time, sub: s.name, room: "" }); }
+      else { const p = Math.max(0, parseInt(document.getElementById("cp-sp-" + i).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-sq-" + i).value, 10) || 0); (d.att = d.att || {})[s.id] = { p, t }; } }); }); scan = null; },
   campusTab: (k) => { tab = k; redraw(); },
   campusMark: (id, v) => set((d) => { d.att = d.att || {}; const r = d.att[id] || { p: 0, t: 0 };
     if (v === 1) { r.p++; r.t++; } else if (v === 0) { r.t++; } else if (r.t) { r.t--; if (r.p > r.t) r.p = r.t; } d.att[id] = r; }),
