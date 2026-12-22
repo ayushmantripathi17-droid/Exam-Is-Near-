@@ -9,10 +9,13 @@ function progress(s) {
   return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
 }
 function renderNfsuHome() {
+  setTimeout(relabel, 50);
   let c = {}; try { c = JSON.parse(localStorage.getItem("nfsu_campus_v1")) || {}; } catch (e) { /* ignore */ }
   const subs = getSubjects(), sem = ROMAN[course()] || "";
-  const prog = subs.map(progress), credits = subs.reduce((n, s) => n + (Number(s.credits) || 0), 0);
-  const overall = prog.reduce((n, p) => n + p.total, 0) ? Math.round((prog.reduce((n, p) => n + p.done, 0) / prog.reduce((n, p) => n + p.total, 0)) * 100) : 0;
+  const att = Object.values(c.att || {}).reduce((n, r) => ({ p: n.p + r.p, t: n.t + r.t }), { p: 0, t: 0 });
+  const attPct = att.t ? Math.round((att.p / att.t) * 100) : null;
+  const GP = { "O": 10, "A+": 9, "A": 8, "B+": 7, "B": 6, "C": 5, "P": 4, "F": 0 };
+  let pts = 0, cr = 0; subs.forEach((s) => { const g = (c.grades || {})[s.id], k = Number(s.credits) || 4; if (g && GP[g] !== undefined) { pts += GP[g] * k; cr += k; } });
   const low = subs.filter((s) => { const r = (c.att || {})[s.id]; return r && r.t && r.p / r.t < 0.75; });
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()];
   const today = ((c.tt || {})[day] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
@@ -23,16 +26,20 @@ function renderNfsuHome() {
     <div style="${box};background:linear-gradient(135deg,#1e3a8a,#3b5bdb);color:#fff;border:none">
       <div style="font-size:12px;opacity:.8">B.Sc. LL.B. (Hons.) · NFSU</div>
       <div style="font-size:24px;font-weight:800;margin:2px 0 10px">Semester ${sem}</div>
-      <div style="display:flex;gap:18px;font-size:13px"><span><b style="font-size:20px">${subs.length}</b><br>Subjects</span><span><b style="font-size:20px">${credits}</b><br>Credits</span><span><b style="font-size:20px">${overall}%</b><br>Syllabus done</span></div></div>
-    ${low.length ? `<div style="${box};border-color:#f5b7b1;background:#fff5f4"><b style="color:#b42318">⚠️ Attendance below 75%</b><div style="font-size:13px;margin-top:6px">${low.map((s) => E(s.name)).join(", ")}</div></div>` : ""}
+      <div style="display:flex;gap:18px;font-size:13px"><span><b style="font-size:20px">${attPct === null ? "–" : attPct + "%"}</b><br>Attendance</span><span><b style="font-size:20px">${cr ? (pts / cr).toFixed(2) : "–"}</b><br>SGPA</span><span><b style="font-size:20px">${(c.tasks || []).filter((t) => !t.done).length}</b><br>Pending</span></div></div>
+    ${low.length ? `<div style="${box};border-color:#f5b7b1;background:#fff5f4"><b style="color:#b42318">⚠️ ${low.length} subject${low.length > 1 ? "s" : ""} below 75% attendance</b><div style="font-size:13px;margin-top:6px"><a href="#" onclick="campusTab('attendance');switchView('campus');return false">See attendance</a></div></div>` : ""}
     <div style="${box}"><b>📅 Today · ${day}</b>${today.map((x) => `<div style="font-size:13px;margin-top:8px"><b>${E(x.time)}</b> · ${E(x.sub)}${x.room ? " · " + E(x.room) : ""}</div>`).join("") || `<div style="font-size:13px;opacity:.65;margin-top:6px">No classes added for today. <a href="#" onclick="campusTab('timetable');switchView('campus');return false">Add your timetable</a></div>`}</div>
     <div style="${box}"><b>📝 Deadlines</b>${due.map((t) => `<div style="font-size:13px;margin-top:8px"><b>${E(t.title)}</b> · ${E(t.sub)}${t.due ? " · due " + E(t.due) : ""}</div>`).join("") || `<div style="font-size:13px;opacity:.65;margin-top:6px">Nothing pending.</div>`}</div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">${tile("📚", "Subjects", "subjects")}${tile("🗂️", "Materials", "files")}${tile("🎓", "Campus", "campus")}${tile("🤖", "AI Help", "ai")}</div>
-    <div style="font-weight:700;margin:6px 0 8px">Your subjects</div>
-    ${subs.map((s, i) => `<div style="${box};cursor:pointer" onclick="setActiveSubject('${s.id}');switchView('subjects')"><div style="display:flex;justify-content:space-between;gap:8px"><b>${s.icon || "📘"} ${E(s.name)}</b><span style="font-size:12px;opacity:.7">${prog[i].pct}%</span></div>
-      <div style="font-size:12px;opacity:.65;margin:3px 0 8px">${E(s.code || "")} · ${s.credits || 4} credits</div>
-      <div style="height:6px;background:#e5e7eb;border-radius:9px"><div style="height:6px;width:${prog[i].pct}%;background:#3b5bdb;border-radius:9px"></div></div></div>`).join("")}
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">${tile("📚", "Syllabus", "subjects")}${tile("🗂️", "Materials", "files")}${tile("🎓", "Campus", "campus")}${tile("🤖", "AI Help", "ai")}</div>
   </div>`;
 }
+const NAMES = { subjects: [/Study Subjects|Study\b/, "Syllabus"], dashboard: [/Overview/, "Home"] };
+function relabel() {
+  if (!document.documentElement.classList.contains("site-nfsu")) return;
+  const fix = (el, re, to) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (re.test(n.nodeValue)) { n.nodeValue = n.nodeValue.replace(re, to); return; } } };
+  Object.entries(NAMES).forEach(([v, [re, to]]) => document.querySelectorAll(`[onclick*="switchView('${v}')"]`).forEach((el) => fix(el, re, to)));
+  document.querySelectorAll("[onclick*='showCourseSelector']").forEach((el) => fix(el, /^\s*Course\b|\bCourse\s*$/, "Semester"));
+}
+setTimeout(relabel, 1500); setTimeout(relabel, 4000);
 Object.assign(window, { renderNfsuHome });
 export { renderNfsuHome };

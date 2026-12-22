@@ -799,7 +799,7 @@ body.has-pro-bar footer.site-footer{padding-bottom:80px}
 /* NFSU college look: calm navy, no exam-prep features */
 .site-nfsu #neetjee-nav-pill,.site-nfsu #mobile-neetjee-btn,
 .site-nfsu [onclick*="switchView('alarms')"],.site-nfsu [onclick*="switchView('analytics')"],
-.site-nfsu [onclick*="switchView('log')"],.site-nfsu [onclick*="switchView('about')"]{display:none!important}
+.site-nfsu [onclick*="switchView('log')"],.site-nfsu [onclick*="switchView('pomodoro')"],.site-nfsu [onclick*="switchView('about')"]{display:none!important}
 .site-nfsu .nav-pill.active{background:#1e3a8a;color:#fff}
 .site-nfsu .nav-pill::before{background:#1e3a8a}
 .site-nfsu .btn-gold{background:#1e3a8a!important;color:#fff!important;border-color:#1e3a8a!important}
