@@ -29,17 +29,16 @@
       ],
       "redirects": [
         {
-          "source": "/nfsu",
-          "destination": "https://arksetu-nfsu.web.app",
-          "type": 302
-        },
-        {
           "source": "/course/nfsu*",
-          "destination": "https://arksetu-nfsu.web.app",
-          "type": 302
+          "destination": "/nfsu",
+          "type": 301
         }
       ],
       "rewrites": [
+        {
+          "source": "/nfsu",
+          "destination": "/nfsu.html"
+        },
         {
           "source": "/course/**",
           "destination": "/index.html"
@@ -472,10 +471,12 @@
           ]
         }
       ],
-      "rewrites": [
+      "rewrites": [],
+      "redirects": [
         {
           "source": "**",
-          "destination": "/index.html"
+          "destination": "https://exam-is-near.web.app/nfsu",
+          "type": 302
         }
       ]
     }

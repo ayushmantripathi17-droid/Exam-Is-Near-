@@ -9,8 +9,7 @@ export const API_BASE = String(env.VITE_API_BASE || "https://exam-is-near.vercel
 
 export const FIREBASE_CONFIG = {
   apiKey: env.VITE_FIREBASE_API_KEY || "AIzaSyAzd_5MxraedOo_3OuczMdNOvtOk-JRQBo",
-  // The NFSU site signs in on its own address, so the sign-in page can read the browser storage it needs.
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || (location.hostname.includes("nfsu") ? location.host : "exam-is-near.web.app"),
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || "exam-is-near.web.app",
   projectId: env.VITE_FIREBASE_PROJECT_ID || "exam-is-near",
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || "exam-is-near.firebasestorage.app",
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || "568104262716",

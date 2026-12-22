@@ -47,7 +47,7 @@ for (const [key, m] of Object.entries(META)) {
 }
 console.log(`prerendered ${made} course pages into dist/course/`);
 
-const NFSU_SITE = "https://arksetu-nfsu.web.app";
+const NFSU_SITE = "https://exam-is-near.web.app";
 // NFSU has its own page: own title, no ads, no competitive-exam text, not mixed into the main site.
 const nt = "NFSU Study Companion — B.Sc. LL.B.";
 const nd = "Subjects, notes, flashcards and practice for NFSU B.Sc. LL.B. students.";
@@ -62,8 +62,8 @@ let n = base
   .replace(/<!-- SEO content block[\s\S]*?(?=<div id="app">)/, "")
   .replace(/(<div[^>]*>\s*🎯 Rank Predictor\s*<\/div>|<span[^>]*>\s*🎯 Rank Predictor\s*<\/span>)/g, "");
 for (const [id, v] of [['name="description"', nd], ['property="og:title"', nt], ['property="og:description"', nd],
-  ['property="og:url"', `${NFSU_SITE}/`], ['name="twitter:title"', nt], ['name="twitter:description"', nd]]) n = setTag(n, id, "content", v, id);
-n = setTag(n, 'rel="canonical"', "href", `${NFSU_SITE}/`, "canonical");
+  ['property="og:url"', `${NFSU_SITE}/nfsu`], ['name="twitter:title"', nt], ['name="twitter:description"', nd]]) n = setTag(n, id, "content", v, id);
+n = setTag(n, 'rel="canonical"', "href", `${NFSU_SITE}/nfsu`, "canonical");
 fs.writeFileSync(path.join(DIST, "nfsu.html"), n);
 // The NFSU website: same app, its own folder, NFSU page as home, no admin or exam pages.
 const NDIST = path.join(__dirname, "..", "dist-nfsu");
