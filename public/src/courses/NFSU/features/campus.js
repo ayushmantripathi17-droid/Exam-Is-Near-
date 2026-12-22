@@ -24,7 +24,10 @@ function attendance(d) {
       <div style="font-size:12px;opacity:.7;margin:4px 0 8px">${r.p}/${r.t} classes · ${note}</div>
       <button class="btn-gold" style="padding:7px 14px" onclick="campusMark('${s.id}',1)">Present</button>
       <button class="btn-ghost" style="padding:7px 14px" onclick="campusMark('${s.id}',0)">Absent</button>
-      <button class="btn-ghost" style="padding:7px 10px" onclick="campusMark('${s.id}',-1)">Undo</button></div>`;
+      <button class="btn-ghost" style="padding:7px 10px" onclick="campusMark('${s.id}',-1)">Undo</button>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px"><span>Attended</span><input id="cp-ap-${s.id}" type="number" min="0" value="${r.p}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--border,#d1d5db);background:transparent;color:inherit">
+      <span>of</span><input id="cp-at-${s.id}" type="number" min="0" value="${r.t}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--border,#d1d5db);background:transparent;color:inherit">
+      <button class="btn-ghost" style="padding:6px 10px" onclick="campusSetAtt('${s.id}')">Save</button></div></div>`;
   }).join("") || "<p>No subjects found.</p>";
 }
 function tasks(d) {
@@ -56,8 +59,10 @@ function grades(d) {
 }
 function timetable(d) {
   const tt = d.tt || {};
+  const photo = `<div style="${card}"><b>📷 Timetable photo</b><div style="font-size:12px;opacity:.7;margin:4px 0 8px">Keep a picture of your official timetable handy. Saved on this device.</div>
+    ${d.ttimg ? `<img src="${d.ttimg}" style="width:100%;border-radius:10px;margin-bottom:8px" alt="Timetable"><button class="btn-ghost" style="padding:6px 12px" onclick="campusDelPhoto()">Remove photo</button>` : `<input type="file" accept="image/*" onchange="campusPhoto(this)">`}</div>`;
   const opts = subs().map((s) => `<option value="${E(s.name)}">${E(s.name)}</option>`).join("");
-  return `<div style="${card}"><b>Add a class</b><select id="cp-day" style="${inp}">${DAYS.map((x) => `<option>${x}</option>`).join("")}</select>
+  return photo + `<div style="${card}"><b>Add a class</b><select id="cp-day" style="${inp}">${DAYS.map((x) => `<option>${x}</option>`).join("")}</select>
     <input id="cp-time" type="time" style="${inp}"><select id="cp-tsub" style="${inp}">${opts}</select><input id="cp-room" placeholder="Room (optional)" style="${inp}">
     <button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusAddClass()">Add</button></div>` +
     DAYS.map((day) => {
@@ -82,6 +87,13 @@ Object.assign(window, {
     if (v === 1) { r.p++; r.t++; } else if (v === 0) { r.t++; } else if (r.t) { r.t--; if (r.p > r.t) r.p = r.t; } d.att[id] = r; }),
   campusAddTask: () => { const title = document.getElementById("cp-title").value.trim(); if (!title) return;
     set((d) => { (d.tasks = d.tasks || []).push({ id: "t" + Date.now(), title, sub: document.getElementById("cp-sub").value, due: document.getElementById("cp-due").value, done: false }); }); },
+  campusSetAtt: (id) => set((d) => { const p = Math.max(0, parseInt(document.getElementById("cp-ap-" + id).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-at-" + id).value, 10) || 0); (d.att = d.att || {})[id] = { p, t }; }),
+  campusPhoto: (inp) => { const file = inp.files && inp.files[0]; if (!file) return; const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => { const w = Math.min(1000, img.width), h = Math.round(img.height * (w / img.width)); const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url); const data = cv.toDataURL("image/jpeg", 0.7); set((d) => { d.ttimg = data; }); }; img.src = url; },
+  campusDelPhoto: () => set((d) => { delete d.ttimg; }),
+  campusMarkClass: (time, subName, v) => set((d) => { const s = subs().find((x) => x.name === subName); if (!s) return; const key = new Date().toISOString().slice(0, 10) + "|" + time + "|" + subName;
+    d.marks = d.marks || {}; if (d.marks[key] !== undefined) return; d.marks[key] = v; d.att = d.att || {}; const r = d.att[s.id] || { p: 0, t: 0 }; r.t++; if (v) r.p++; d.att[s.id] = r; }),
   campusToggleTask: (id) => set((d) => { const t = (d.tasks || []).find((x) => x.id === id); if (t) t.done = !t.done; }),
   campusDelTask: (id) => set((d) => { d.tasks = (d.tasks || []).filter((x) => x.id !== id); }),
   campusGrade: (id, v) => set((d) => { (d.grades = d.grades || {})[id] = v; }),
