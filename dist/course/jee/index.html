@@ -96,7 +96,10 @@
 
 <!-- SW registration + PWA install-prompt handling moved to /src/main.js -->
 
-<!-- Structured Data (Schema.org) — enables rich results in Google -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"ArkSetu","alternateName":["Exam Is Near","exam-is-near.web.app"],"url":"https://exam-is-near.web.app/"}
+</script>
+  <!-- Structured Data (Schema.org) — enables rich results in Google -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -232,26 +235,20 @@
     "@type": "Organization",
     "name": "ArkSetu",
     "url": "https://exam-is-near.web.app"
-  },
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "4.8",
-    "ratingCount": "120",
-    "bestRating": "5"
   }
 }
 </script>
 
-  <script type="module" crossorigin src="/assets/index-S8ekrkY2.js"></script>
+  <script type="module" crossorigin src="/assets/index-ak97XKSQ.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
   <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
   <link rel="modulepreload" crossorigin href="/assets/helpers-BtAdplBI.js">
-  <link rel="modulepreload" crossorigin href="/assets/pwa-install-DAXW90-R.js">
+  <link rel="modulepreload" crossorigin href="/assets/pwa-install-BltUMTTg.js">
   <link rel="stylesheet" crossorigin href="/assets/index-pZ9ZHk2B.css">
 </head>
 <body>
 <a class="skip-link" href="#app">Skip to main content</a>
-<h1 class="sr-only">Exam Is Near: free AI study companion for NFSU law, NEET, JEE and CBSE students</h1>
+<h1 class="sr-only">Exam Is Near: free AI study companion for NEET, JEE, UPSC and CBSE students</h1>
 <noscript><div style="padding:24px;font-family:sans-serif;text-align:center">Exam Is Near needs JavaScript to run. Please enable JavaScript in your browser, or read about the app on our <a href="/landing">landing page</a>.</div></noscript>
 <button class="theme-toggle" id="theme-toggle-btn" onclick="window.__toggleTheme()" aria-label="Toggle light/dark theme" title="Toggle theme">🌙</button>
 
@@ -299,11 +296,11 @@
 <!-- SEO content block for search engine crawlers (hidden visually) -->
 <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap" aria-hidden="true">
   <h2>Exam Is Near — Free AI-Powered Study App for JEE, NEET &amp; UPSC by ArkSetu</h2>
-  <p>Exam Is Near is a free AI-powered study companion built by ArkSetu for students preparing for JEE Mains, JEE Advanced, NEET UG, UPSC, CBSE Class 10, CBSE Class 12, and NFSU exams. Study smarter with our all-in-one Progressive Web App — no download required, works offline.</p>
+  <p>Exam Is Near is a free AI-powered study companion built by ArkSetu for students preparing for JEE Mains, JEE Advanced, NEET UG, UPSC, CBSE Class 10, and CBSE Class 12 exams. Study smarter with our all-in-one Progressive Web App — no download required, works offline.</p>
   <h2>Features</h2>
   <ul>
     <li>Pomodoro study timer with session tracking and custom alarms</li>
-    <li>AI Tutor powered by Claude AI for instant doubt solving</li>
+    <li>AI Tutor for instant doubt solving</li>
     <li>Flashcards with spaced repetition (SRS) for long-term retention</li>
     <li>Practice mode for self-testing with instant feedback</li>
     <li>Syllabus tracker with chapter-wise progress analytics</li>
@@ -316,7 +313,7 @@
     <li>Free to use — no sign-up required to start</li>
   </ul>
   <h2>Who is it for?</h2>
-  <p>Exam Is Near is designed for JEE aspirants, NEET aspirants, UPSC candidates, CBSE students (Class 10 and Class 12), and NFSU students across India. Whether you are preparing for board exams or competitive entrance exams, this free study app helps you stay on track.</p>
+  <p>Exam Is Near is designed for JEE aspirants, NEET aspirants, UPSC candidates, and CBSE students (Class 10 and Class 12) across India. Whether you are preparing for board exams or competitive entrance exams, this free study app helps you stay on track.</p>
   <h2>About ArkSetu</h2>
   <p>ArkSetu is an Indian ed-tech developer building free, accessible tools for students. Exam Is Near is hosted at exam-is-near.web.app and is completely free to use.</p>
 </div>
@@ -500,17 +497,7 @@
         </div>
       </div>
 
-      <div class="pm-feature">
-        <div class="pm-check">✦</div>
-        <div class="pm-feature-text">
-          <div class="pm-feature-name">Cloud Backup &amp; Sync</div>
-          <div class="pm-feature-desc">Notes and PDFs auto-backed up with 500 MB storage</div>
-        </div>
-        <div class="pm-feature-badges">
-          <div class="pm-feature-tag">500 MB</div>
-          <div class="pm-feature-free">Free: local only</div>
-        </div>
-      </div>
+      
 
       <div class="pm-feature">
         <div class="pm-check">✦</div>
@@ -559,13 +546,7 @@
       </div>
       <div id="pm-coupon-msg" style="font-size:11px;min-height:16px;margin-bottom:16px"></div>
 
-      <div class="pm-testimonial">
-        <div class="pm-testimonial-text">"Exam Is Near Pro helped me track my prep properly. The AI flashcards alone are worth it!"</div>
-        <div class="pm-testimonial-author">
-          <div class="pm-testimonial-avatar">R</div>
-          <div class="pm-testimonial-name">Rahul S. · Pro member</div>
-        </div>
-      </div>
+      
 
       <button id="pm-monthly-btn" onclick="initiateProPayment()" class="pm-cta-primary"><span id="pm-monthly-label">⭐ Get Pro — ₹149/month →</span></button>
       <button onclick="initiateYearlyPayment()" class="pm-cta-secondary"><span id="pm-annual-label">🏆 Annual Plan — ₹999/year &nbsp;·&nbsp; Save ₹792</span></button>
@@ -626,7 +607,7 @@
 
      PHASE-2 WIRING (2026-08-12): the 4 flat /js/courses/<course>/data.js
      files + /js/courses/registry.js are replaced below by the split
-     courses/{JEE,NEET,CBSE,NFSU}/ tree (see RESTRUCTURING_NOTES.md) plus
+     courses tree (see RESTRUCTURING_NOTES.md) plus
      the new courses/subjects-bridge.js (rebuilds the SUBJECTS_* aggregate
      arrays the split retired) and core/course-selector.js (replaces
      registry.js as the course-switching engine).

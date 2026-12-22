@@ -83,7 +83,7 @@ self.addEventListener('fetch', event => {
   if (networkOnly.some(domain => url.hostname.includes(domain))) return;
 
   // Standalone pages — always fetch from network, never intercept or fall back to index.html
-  const standalonePages = ['/admin.html', '/finance.html', '/console.html', '/rankNEET.html', '/rankJEE.html', '/landing.html', '/privacy.html', '/terms.html', '/404.html'];
+  const standalonePages = ['/console', '/admin', '/finance', '/admin.html', '/finance.html', '/console.html', '/rankNEET.html', '/rankJEE.html', '/landing.html', '/privacy.html', '/terms.html', '/404.html'];
   if (standalonePages.some(p => url.pathname.endsWith(p))) return;
 
   // Curated JSON data (/data/*.json): network first, so a corrected citation or answer reaches
@@ -105,7 +105,7 @@ self.addEventListener('fetch', event => {
   if (staticPages.includes(url.pathname)) return;
 
   // App shell (index.html, manifest.json) — Network first, cache fallback
-  if (url.pathname === '/' || url.pathname.endsWith('index.html') || url.pathname.endsWith('manifest.json')) {
+  if (url.pathname === '/' || url.pathname === '/nfsu' || url.pathname.endsWith('index.html') || url.pathname.endsWith('manifest.json')) {
     event.respondWith(
       fetch(event.request)
         .then(response => {
