@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<script>(function(){try{
+  var t = localStorage.getItem('eis_theme');
+  if(!t){ t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }
+  document.documentElement.setAttribute('data-theme', t);
+}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ArkSetu Finance — Control Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>*{box-sizing:border-box;margin:0;padding:0}:root{--bg:var(--bg);--surface:var(--surface);--border:var(--border);--border2:var(--border2);--gold:#ffe66d;--gold2:#ffb700;--green:#06d6a0;--red:#f44;--blue:#4ecdc4;--orange:#ff6b35;--purple:#9b59b6;--pink:#ff6b9d;--text:#ede8e0;--muted:#4a4a6a;--dim:var(--dim);--card:var(--card);--card2:var(--card2);--glow-green:0 0 30px #06d6a015;--glow-gold:0 0 30px #ffe66d15;--glow-red:0 0 30px #ff444415}body{background:var(--bg);color:var(--text);min-height:100vh;font-family:Syne,sans-serif;overflow-x:hidden}::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}#auth-gate{background:var(--bg);z-index:9999;background-image:radial-gradient(at 50% 0,#06d6a008 0%,#0000 70%);flex-direction:column;justify-content:center;align-items:center;gap:20px;display:flex;position:fixed;inset:0}.auth-orb{width:80px;height:80px;box-shadow:var(--glow-green);background:linear-gradient(135deg,#06d6a022,#4ecdc422);border:1px solid #06d6a033;border-radius:50%;justify-content:center;align-items:center;margin-bottom:8px;font-size:32px;display:flex}.auth-logo{letter-spacing:4px;color:var(--muted);text-transform:uppercase;font-family:Space Mono,monospace;font-size:10px}.auth-title{background:linear-gradient(135deg,var(--green),var(--blue));-webkit-text-fill-color:transparent;letter-spacing:-1px;-webkit-background-clip:text;background-clip:text;font-size:36px;font-weight:800}.auth-sub{color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;font-size:12px}.auth-divider{background:var(--border2);width:40px;height:1px}.auth-badge{color:var(--green);letter-spacing:2px;text-transform:uppercase;background:#06d6a010;border:1px solid #06d6a030;border-radius:20px;padding:5px 16px;font-family:Space Mono,monospace;font-size:10px}.auth-btn{background:var(--card2);border:1px solid var(--border2);cursor:pointer;color:var(--text);letter-spacing:.5px;border-radius:14px;align-items:center;gap:12px;margin-top:4px;padding:14px 32px;font-family:Syne,sans-serif;font-size:14px;font-weight:700;transition:all .25s;display:flex}.auth-btn:hover{border-color:var(--green);box-shadow:var(--glow-green);transform:translateY(-1px)}.auth-btn img{width:20px;height:20px}#auth-error{color:var(--red);letter-spacing:.3px;background:#ff444410;border:1px solid #ff444430;border-radius:8px;padding:8px 16px;font-size:11px;display:none}#pin-gate{background:var(--bg);z-index:9998;background-image:radial-gradient(at 50% 0,#06d6a008 0%,#0000 70%);flex-direction:column;justify-content:center;align-items:center;gap:18px;display:none;position:fixed;inset:0}#pin-gate.show{display:flex}.pin-orb{width:56px;height:56px;box-shadow:var(--glow-green);background:linear-gradient(135deg,#06d6a022,#4ecdc422);border:1px solid #06d6a033;border-radius:50%;justify-content:center;align-items:center;font-size:22px;display:flex}.pin-title{color:var(--text);font-size:20px;font-weight:800}.pin-sub{color:var(--muted);letter-spacing:.5px;font-size:11px}.pin-dots{gap:12px;margin:4px 0;display:flex}.pin-dot{background:var(--border2);border:1px solid var(--border2);border-radius:50%;width:12px;height:12px;transition:all .2s}.pin-dot.filled{background:var(--green);border-color:var(--green);box-shadow:0 0 10px #06d6a066}.pin-input{opacity:0;width:0;height:0;position:absolute}.pin-keypad{grid-template-columns:repeat(3,56px);gap:8px;margin-top:4px;display:grid}.pin-key{background:var(--card2);border:1px solid var(--border2);width:56px;height:56px;color:var(--text);cursor:pointer;border-radius:12px;justify-content:center;align-items:center;font-family:Space Mono,monospace;font-size:16px;font-weight:700;transition:all .15s;display:flex}.pin-key:hover{border-color:var(--green);background:#06d6a010;transform:scale(1.05)}.pin-key:active{transform:scale(.95)}.pin-key.del{color:var(--muted);font-size:18px}.pin-key.zero{grid-column:2}#pin-error{color:var(--red);background:#ff444410;border:1px solid #ff444430;border-radius:8px;padding:6px 16px;font-size:11px;display:none}#app{min-height:100vh;display:none}.sidebar{background:var(--surface);border-right:1px solid var(--border);z-index:200;flex-direction:column;width:232px;transition:transform .28s cubic-bezier(.4,0,.2,1);display:flex;position:fixed;top:0;bottom:0;left:0}.sidebar-logo{border-bottom:1px solid var(--border);align-items:center;gap:12px;padding:22px 20px;display:flex}.logo-icon{background:linear-gradient(135deg,#06d6a022,#4ecdc422);border:1px solid #06d6a033;border-radius:10px;flex-shrink:0;justify-content:center;align-items:center;width:36px;height:36px;font-size:16px;display:flex}.logo-tag{letter-spacing:2px;color:var(--muted);text-transform:uppercase;font-family:Space Mono,monospace;font-size:9px;line-height:1}.logo-name{color:var(--text);font-size:16px;font-weight:800;line-height:1.2}.nav-section{letter-spacing:2px;color:var(--muted);text-transform:uppercase;padding:12px 12px 4px;font-size:9px;font-weight:700}.nav-items{flex-direction:column;flex:1;gap:2px;padding:8px 12px;display:flex;overflow-y:auto}.nav-item{cursor:pointer;letter-spacing:.3px;color:var(--muted);border:1px solid #0000;border-radius:10px;align-items:center;gap:10px;padding:10px 12px;font-size:12px;font-weight:600;transition:all .2s;display:flex}.nav-item:hover{color:var(--text);border-color:var(--border2);background:#ffffff06}.nav-item.active{color:var(--bg);background:var(--green);border-color:var(--green);box-shadow:0 4px 14px #06d6a030}.nav-item .icon{text-align:center;width:18px;font-size:14px}.nav-divider{background:var(--border);height:1px;margin:8px 12px}.sidebar-footer{border-top:1px solid var(--border);padding:14px 16px}.admin-badge{background:var(--card2);border:1px solid var(--border2);border-radius:10px;align-items:center;gap:10px;padding:10px;display:flex}.admin-avatar{border:2px solid var(--green);object-fit:cover;border-radius:50%;flex-shrink:0;width:30px;height:30px}.admin-name{color:var(--text);letter-spacing:.2px;font-size:11px;font-weight:700;line-height:1.2}.admin-role{color:var(--green);letter-spacing:1.5px;text-transform:uppercase;font-size:9px}.footer-btns{gap:6px;margin-top:10px;display:flex}.footer-btn{border:1px solid var(--border2);color:var(--muted);cursor:pointer;letter-spacing:.3px;text-align:center;background:0 0;border-radius:8px;flex:1;justify-content:center;align-items:center;gap:4px;padding:7px 6px;font-family:Syne,sans-serif;font-size:10px;font-weight:600;text-decoration:none;transition:all .2s;display:flex}.footer-btn:hover{border-color:var(--green);color:var(--green)}.footer-btn.danger:hover{border-color:var(--red);color:var(--red)}.mobile-topbar{background:var(--surface);border-bottom:1px solid var(--border);z-index:150;justify-content:space-between;align-items:center;height:52px;padding:0 16px;display:none;position:fixed;top:0;left:0;right:0}.mobile-logo{color:var(--green);align-items:center;gap:8px;font-size:14px;font-weight:800;display:flex}.hamburger{border:1px solid var(--border2);cursor:pointer;background:0 0;border-radius:8px;flex-direction:column;justify-content:center;align-items:center;gap:4px;width:34px;height:34px;padding:0;transition:all .2s;display:flex}.hamburger span{background:var(--muted);border-radius:2px;width:14px;height:1.5px;transition:all .28s;display:block}.hamburger.open span:first-child{background:var(--green);transform:translateY(5.5px)rotate(45deg)}.hamburger.open span:nth-child(2){opacity:0}.hamburger.open span:nth-child(3){background:var(--green);transform:translateY(-5.5px)rotate(-45deg)}.sidebar-overlay{z-index:190;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);background:#0008;display:none;position:fixed;inset:0}.sidebar-overlay.show{display:block}.main{min-height:100vh;margin-left:232px;padding:28px 32px}.page{display:none}.page.active{display:block}@media (width<=768px){.sidebar{transform:translate(-100%)}.sidebar.open{transform:translate(0)}.mobile-topbar{display:flex}.main{margin-left:0;padding:66px 14px 24px}.topbar{flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:20px}#toast{text-align:center;bottom:12px;left:12px;right:12px}}@media (width<=480px){.main{padding:60px 10px 20px}.stat-card{padding:14px}.stat-value{font-size:22px}}.topbar{justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:28px;display:flex}.topbar-left{flex-direction:column;gap:4px;display:flex}.page-title{letter-spacing:-.5px;align-items:center;gap:10px;font-size:26px;font-weight:800;display:flex}.page-sub{color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;font-size:11px}.topbar-right{flex-shrink:0;align-items:center;gap:8px;display:flex}.refresh-btn{background:var(--card);border:1px solid var(--border2);color:var(--muted);cursor:pointer;letter-spacing:.5px;border-radius:10px;align-items:center;gap:7px;padding:9px 18px;font-family:Syne,sans-serif;font-size:11px;font-weight:700;transition:all .2s;display:flex}.refresh-btn:hover{border-color:var(--green);color:var(--green);box-shadow:var(--glow-green)}.refresh-btn.spinning .spin-icon{animation:.7s linear infinite spin;display:inline-block}@keyframes spin{to{transform:rotate(360deg)}}.action-btn{background:linear-gradient(135deg,var(--green),var(--blue));color:var(--bg);cursor:pointer;letter-spacing:.5px;border:none;border-radius:10px;align-items:center;gap:7px;padding:9px 18px;font-family:Syne,sans-serif;font-size:11px;font-weight:800;transition:all .2s;display:flex}.action-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px #06d6a030}.grid{gap:14px;display:grid}.grid-4{grid-template-columns:repeat(4,1fr)}.grid-3{grid-template-columns:repeat(3,1fr)}.grid-2{grid-template-columns:repeat(2,1fr)}@media (width<=1200px){.grid-4{grid-template-columns:repeat(2,1fr)}}@media (width<=900px){.grid-3{grid-template-columns:repeat(2,1fr)}}@media (width<=768px){.grid-4,.grid-3,.grid-2{grid-template-columns:1fr 1fr}}@media (width<=480px){.grid-4,.grid-3,.grid-2{grid-template-columns:1fr}}.stat-card{background:var(--card);border:1px solid var(--border);cursor:default;border-radius:16px;padding:20px;transition:all .25s;position:relative;overflow:hidden}.stat-card:hover{border-color:var(--border2);transform:translateY(-2px)}.stat-card.gold{border-color:#ffe66d18}.stat-card.gold:hover{box-shadow:var(--glow-gold);border-color:#ffe66d44}.stat-card.green{border-color:#06d6a018}.stat-card.green:hover{box-shadow:var(--glow-green);border-color:#06d6a044}.stat-card.red{border-color:#ff444418}.stat-card.red:hover{box-shadow:var(--glow-red);border-color:#f444}.stat-card.blue{border-color:#4ecdc418}.stat-card.blue:hover{border-color:#4ecdc444}.stat-card.orange{border-color:#ff6b3518}.stat-card.orange:hover{border-color:#ff6b3544}.stat-card.purple{border-color:#9b59b618}.stat-card.purple:hover{border-color:#9b59b644}.stat-card.pink{border-color:#ff6b9d18}.stat-card.pink:hover{border-color:#ff6b9d44}.stat-glow{opacity:.07;filter:blur(10px);border-radius:50%;width:80px;height:80px;position:absolute;top:-20px;right:-20px}.stat-card.gold .stat-glow{background:var(--gold)}.stat-card.green .stat-glow{background:var(--green)}.stat-card.red .stat-glow{background:var(--red)}.stat-card.blue .stat-glow{background:var(--blue)}.stat-card.orange .stat-glow{background:var(--orange)}.stat-card.purple .stat-glow{background:var(--purple)}.stat-card.pink .stat-glow{background:var(--pink)}.stat-label{letter-spacing:2px;color:var(--muted);text-transform:uppercase;align-items:center;gap:6px;margin-bottom:12px;font-size:9px;font-weight:700;display:flex}.stat-label-dot{border-radius:50%;flex-shrink:0;width:5px;height:5px}.stat-card.gold .stat-label-dot{background:var(--gold)}.stat-card.green .stat-label-dot{background:var(--green)}.stat-card.red .stat-label-dot{background:var(--red)}.stat-card.blue .stat-label-dot{background:var(--blue)}.stat-card.orange .stat-label-dot{background:var(--orange)}.stat-card.purple .stat-label-dot{background:var(--purple)}.stat-card.pink .stat-label-dot{background:var(--pink)}.stat-value{letter-spacing:-1px;font-family:Space Mono,monospace;font-size:30px;font-weight:700;line-height:1}.stat-card.gold .stat-value{color:var(--gold)}.stat-card.green .stat-value{color:var(--green)}.stat-card.red .stat-value{color:var(--red)}.stat-card.blue .stat-value{color:var(--blue)}.stat-card.orange .stat-value{color:var(--orange)}.stat-card.purple .stat-value{color:var(--purple)}.stat-card.pink .stat-value{color:var(--pink)}.stat-change{color:var(--muted);align-items:center;gap:4px;margin-top:8px;font-size:10px;display:flex}.stat-trend-up{color:var(--green);font-size:10px}.stat-trend-down{color:var(--red);font-size:10px}.card{background:var(--card);border:1px solid var(--border);border-radius:16px;margin-bottom:14px;padding:22px;transition:border-color .2s}.card:hover{border-color:var(--border2)}.card-header{justify-content:space-between;align-items:center;margin-bottom:18px;display:flex}.card-title{letter-spacing:2px;text-transform:uppercase;color:var(--muted);align-items:center;gap:8px;font-size:11px;font-weight:700;display:flex}.card-title-dot{background:var(--green);border-radius:50%;width:6px;height:6px}.card-action{color:var(--green);cursor:pointer;letter-spacing:.5px;background:0 0;border:1px solid #06d6a030;border-radius:6px;padding:4px 10px;font-family:Syne,sans-serif;font-size:10px;font-weight:700;transition:all .2s}.card-action:hover{border-color:var(--green);background:#06d6a010}.table-wrap{border:1px solid var(--border);border-radius:12px;overflow-x:auto}table{border-collapse:collapse;width:100%}th{letter-spacing:2px;text-transform:uppercase;color:var(--muted);text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;background:#06060f;padding:12px 16px;font-size:9px;font-weight:700}td{border-bottom:1px solid var(--border);vertical-align:middle;padding:12px 16px;font-size:12px}tr:last-child td{border-bottom:none}tr:hover td{background:#ffffff03}.mono{font-family:Space Mono,monospace;font-size:11px}.badge{letter-spacing:.5px;text-transform:uppercase;border-radius:20px;align-items:center;gap:4px;padding:3px 9px;font-size:9px;font-weight:700;display:inline-flex}.badge-pro{color:var(--gold);background:#ffe66d18;border:1px solid #ffe66d30}.badge-free{background:var(--card2);color:var(--muted);border:1px solid var(--border2)}.badge-annual{color:var(--purple);background:#9b59b618;border:1px solid #9b59b630}.badge-success{color:var(--green);background:#06d6a018;border:1px solid #06d6a030}.badge-fail{color:var(--red);background:#ff444418;border:1px solid #ff444430}.badge-cat{color:var(--blue);background:#4ecdc418;border:1px solid #4ecdc430}.pl-row{border-bottom:1px solid var(--border);align-items:center;gap:12px;padding:11px 0;display:flex}.pl-row:last-child{border-bottom:none}.pl-row.total{border-top:1px solid var(--border2);margin-top:4px;padding-top:14px}.pl-dot{border-radius:50%;flex-shrink:0;width:8px;height:8px}.pl-label{color:var(--text);flex:1;font-size:12px}.pl-sub{color:var(--muted);margin-top:1px;font-size:10px}.pl-amount{text-align:right;font-family:Space Mono,monospace;font-size:13px;font-weight:700}.pl-amount.positive{color:var(--green)}.pl-amount.negative{color:var(--red)}.pl-amount.neutral{color:var(--muted)}.exp-form{background:var(--card2);border:1px solid var(--border2);border-radius:12px;grid-template-columns:1fr 1fr auto auto;align-items:end;gap:10px;margin-bottom:16px;padding:16px;display:grid}@media (width<=768px){.exp-form{grid-template-columns:1fr 1fr}}@media (width<=480px){.exp-form{grid-template-columns:1fr}}.form-group{flex-direction:column;gap:5px;display:flex}.form-label{letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;font-size:9px;font-weight:700}.form-input,.form-select{background:var(--card);border:1px solid var(--border2);color:var(--text);border-radius:8px;outline:none;width:100%;padding:9px 12px;font-family:Syne,sans-serif;font-size:12px;transition:border-color .2s}.form-input:focus,.form-select:focus{border-color:var(--green)}.form-select option{background:var(--card2)}.form-btn{background:linear-gradient(135deg,var(--green),var(--blue));color:var(--bg);cursor:pointer;letter-spacing:.5px;white-space:nowrap;border:none;border-radius:8px;height:36px;padding:9px 18px;font-family:Syne,sans-serif;font-size:11px;font-weight:800;transition:all .2s}.form-btn:hover{transform:translateY(-1px);box-shadow:0 4px 14px #06d6a030}.form-btn-del{color:var(--red);cursor:pointer;background:0 0;border:1px solid #ff444430;border-radius:6px;padding:5px 10px;font-size:12px;transition:all .2s}.form-btn-del:hover{border-color:var(--red);background:#ff444415}.breakeven-bar{background:var(--border2);border-radius:4px;height:8px;margin:10px 0;overflow:hidden}.breakeven-fill{background:linear-gradient(90deg,var(--red),var(--gold),var(--green));border-radius:4px;height:100%;transition:width .6s}.breakeven-markers{color:var(--muted);justify-content:space-between;font-family:Space Mono,monospace;font-size:9px;display:flex}.runway-months{flex-wrap:wrap;gap:4px;margin-top:12px;display:flex}.runway-month{background:var(--border2);border-radius:4px;width:20px;height:20px;transition:all .2s}.runway-month.safe{background:#06d6a0}.runway-month.warn{background:var(--gold)}.runway-month.danger{background:var(--red)}.bar-chart{align-items:flex-end;gap:6px;height:100px;padding:0 2px;display:flex}.bar{cursor:pointer;border-radius:4px 4px 0 0;flex:1;min-height:3px;transition:all .4s;position:relative}.bar.revenue{background:linear-gradient(180deg,var(--green),#06d6a060)}.bar.expense{background:linear-gradient(180deg,var(--red),#ff444460)}.bar:hover:after{content:attr(data-tip);border:1px solid var(--border2);white-space:nowrap;color:var(--text);z-index:10;pointer-events:none;background:#1a1a2e;border-radius:8px;padding:5px 10px;font-family:Space Mono,monospace;font-size:10px;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translate(-50%)}.bar-labels{justify-content:space-around;margin-top:6px;display:flex}.bar-label{color:var(--muted);text-align:center;flex:1;font-family:Space Mono,monospace;font-size:9px}.chart-legend{gap:14px;margin-bottom:12px;display:flex}.legend-item{color:var(--muted);align-items:center;gap:6px;font-size:10px;display:flex}.legend-dot{border-radius:2px;width:8px;height:8px}.empty{text-align:center;color:var(--muted);padding:48px 20px}.empty-icon{opacity:.25;margin-bottom:12px;font-size:36px}.empty-text{letter-spacing:.5px;font-size:11px}#toast{z-index:99999;letter-spacing:.3px;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:14px;padding:13px 24px;font-family:Syne,sans-serif;font-size:12px;font-weight:700;display:none;position:fixed;bottom:24px;right:24px;box-shadow:0 8px 32px #0006}#toast.show{animation:.3s cubic-bezier(.34,1.56,.64,1) toastIn;display:block}@keyframes toastIn{0%{opacity:0;transform:translateY(12px)scale(.95)}to{opacity:1;transform:translateY(0)scale(1)}}#toast.success{color:var(--bg);background:#06d6a0f0}#toast.error{color:#fff;background:#ff4444f0}#toast.info{color:var(--bg);background:#ffe66df0}.page-title{background:linear-gradient(135deg,var(--text) 60%,var(--muted));-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text}@keyframes countUp{0%{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}.stat-value.animating{animation:.4s cubic-bezier(.34,1.56,.64,1) countUp}.stat-card.profit-positive{box-shadow:0 0 24px #06d6a018,inset 0 0 20px #06d6a008;border-color:#06d6a044!important}.stat-card.profit-negative{box-shadow:0 0 24px #ff444418,inset 0 0 20px #ff444408;border-color:#f444!important}.section-divider{background:linear-gradient(90deg,transparent,var(--border2),transparent);height:1px;margin:20px 0}.metric-row{border-radius:10px;align-items:center;gap:12px;padding:13px 16px;transition:background .15s;display:flex}.metric-row:hover{background:#ffffff04}.metric-row.total-row{background:linear-gradient(135deg,#06d6a008,#4ecdc408);border:1px solid #06d6a020;border-radius:10px;margin-top:8px;padding:14px 16px}.metric-row.loss-row{background:linear-gradient(135deg,#ff444408,#0000);border:1px solid #ff444420;border-radius:10px;margin-top:8px;padding:14px 16px}.cat-pill{letter-spacing:.3px;background:var(--card2);border:1px solid var(--border2);border-radius:20px;align-items:center;gap:5px;padding:4px 10px;font-size:10px;font-weight:700;display:inline-flex}.form-input:focus,.form-select:focus{border-color:var(--green);box-shadow:0 0 0 3px #06d6a015}.runway-month{position:relative}.runway-month:hover:after{content:attr(title);bottom:calc(100%4px);border:1px solid var(--border2);white-space:nowrap;color:var(--text);z-index:10;pointer-events:none;background:#1a1a2e;border-radius:6px;padding:3px 8px;font-family:Space Mono,monospace;font-size:9px;position:absolute;left:50%;transform:translate(-50%)}.hero-card{background:linear-gradient(135deg,#06d6a012 0%,#4ecdc408 50%,#9b59b608 100%);border:1px solid #06d6a025;border-radius:16px;margin-bottom:14px;padding:24px;position:relative;overflow:hidden}.hero-card:before{content:"";background:radial-gradient(circle,#06d6a015,#0000 70%);border-radius:50%;width:160px;height:160px;position:absolute;top:-40px;right:-40px}.hero-label{letter-spacing:2px;color:var(--green);text-transform:uppercase;margin-bottom:6px;font-size:10px;font-weight:700}.hero-value{color:var(--green);letter-spacing:-2px;font-family:Space Mono,monospace;font-size:42px;font-weight:700;line-height:1}.hero-sub{color:var(--muted);margin-top:8px;font-size:11px}[data-theme=light]{--bg:#f2f3fa;--surface:#fff;--border:#e3e6f2;--border2:#d3d7e8;--text:#1a1a24;--muted:#7c8296;--dim:#c2c5d3;--card:#fff;--card2:#f7f8fc;--glow-gold:0 0 30px #ffe66d22;--glow-green:0 0 30px #06d6a022;--glow-red:0 0 30px #f442;--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light}[data-theme=light] body{background:var(--bg)}[data-theme=light] ::-webkit-scrollbar-thumb{background:var(--border2)}:root,[data-theme=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark}body{transition:background .35s,color .35s}.glass-surface{background:color-mix(in srgb, var(--surface) 55%, transparent);-webkit-backdrop-filter:blur(20px)saturate(1.6)}.theme-toggle{z-index:9000;background:color-mix(in srgb, var(--card) 55%, transparent);-webkit-backdrop-filter:blur(20px)saturate(1.6);border:1px solid var(--border2);cursor:pointer;border-radius:50%;justify-content:center;align-items:center;width:46px;height:46px;font-size:19px;transition:transform .25s,box-shadow .25s;display:flex;position:fixed;bottom:18px;right:18px;box-shadow:0 8px 24px #0000004d}.theme-toggle:hover{transform:translateY(-2px)scale(1.05)}.theme-toggle:active{transform:scale(.94)}@media (width<=700px){.theme-toggle{width:42px;height:42px;font-size:17px;bottom:78px;right:14px}}</style>
+  <script type="module" crossorigin src="/assets/finance-CyRPyttZ.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
+  <link rel="modulepreload" crossorigin href="/assets/helpers-BtAdplBI.js">
+</head>
+<body>
+<button class="theme-toggle" id="theme-toggle-btn" onclick="window.__toggleTheme()" aria-label="Toggle light/dark theme" title="Toggle theme">🌙</button>
+
+
+<!-- ── AUTH GATE ── -->
+<div id="auth-gate">
+  <div class="auth-orb">💰</div>
+  <div class="auth-logo">ArkSetu Platform</div>
+  <div class="auth-title">Finance Portal</div>
+  <div class="auth-sub">Restricted · Finance Access Only</div>
+  <div class="auth-divider"></div>
+  <div class="auth-badge">🔒 Payments · Earnings · P&amp;L · Runway</div>
+  <button class="auth-btn" onclick="signInAdmin()">
+    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G"/>
+    Continue with Google
+  </button>
+  <div id="auth-error">⚠️ Access denied — not a finance admin</div>
+</div>
+
+<!-- ── PIN GATE ── -->
+<div id="pin-gate">
+  <div class="pin-orb">🔐</div>
+  <div class="pin-title">Finance PIN</div>
+  <div class="pin-sub">Enter your 4-digit PIN to continue</div>
+  <div class="pin-dots">
+    <div class="pin-dot" id="dot-0"></div>
+    <div class="pin-dot" id="dot-1"></div>
+    <div class="pin-dot" id="dot-2"></div>
+    <div class="pin-dot" id="dot-3"></div>
+  </div>
+  <input id="pin-input" class="pin-input" type="password" maxlength="4" inputmode="none"/>
+  <div class="pin-keypad">
+    <button class="pin-key" onclick="pinKey('1')">1</button>
+    <button class="pin-key" onclick="pinKey('2')">2</button>
+    <button class="pin-key" onclick="pinKey('3')">3</button>
+    <button class="pin-key" onclick="pinKey('4')">4</button>
+    <button class="pin-key" onclick="pinKey('5')">5</button>
+    <button class="pin-key" onclick="pinKey('6')">6</button>
+    <button class="pin-key" onclick="pinKey('7')">7</button>
+    <button class="pin-key" onclick="pinKey('8')">8</button>
+    <button class="pin-key" onclick="pinKey('9')">9</button>
+    <button class="pin-key zero" onclick="pinKey('0')">0</button>
+    <button class="pin-key del" onclick="pinDel()">⌫</button>
+  </div>
+  <div id="pin-error">❌ Incorrect PIN — try again</div>
+</div>
+
+<!-- ── APP ── -->
+<div id="app">
+  <div class="mobile-topbar">
+    <div class="mobile-logo">💰 Finance</div>
+    <button class="hamburger" id="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+  </div>
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">💰</div>
+      <div>
+        <div class="logo-tag">ArkSetu</div>
+        <div class="logo-name">Finance</div>
+      </div>
+    </div>
+    <div class="nav-items">
+      <div class="nav-section">Revenue</div>
+      <div class="nav-item active" id="nav-overview" onclick="showPage('overview')"><span class="icon">📊</span>Overview</div>
+      <div class="nav-item" id="nav-payments" onclick="showPage('payments')"><span class="icon">💳</span>Payments</div>
+      <div class="nav-item" id="nav-earnings" onclick="showPage('earnings')"><span class="icon">📈</span>Earnings</div>
+      <div class="nav-divider"></div>
+      <div class="nav-section">Operations</div>
+      <div class="nav-item" id="nav-expenses" onclick="showPage('expenses')"><span class="icon">💸</span>Expenditure</div>
+      <div class="nav-item" id="nav-pl" onclick="showPage('pl')"><span class="icon">⚖️</span>P&amp;L Statement</div>
+      <div class="nav-item" id="nav-runway" onclick="showPage('runway')"><span class="icon">🛫</span>Runway</div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="admin-badge">
+        <img class="admin-avatar" id="admin-avatar" src="" alt="A"/>
+        <div>
+          <div class="admin-name" id="admin-name">Admin</div>
+          <div class="admin-role">Finance Access</div>
+        </div>
+      </div>
+      <div class="footer-btns">
+        <a href="admin.html" class="footer-btn">← Admin</a>
+        <button class="footer-btn danger" onclick="signOutAdmin()">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- ── OVERVIEW ── -->
+    <div class="page active" id="page-overview">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="page-title">📊 Overview</div>
+          <div class="page-sub">Financial snapshot · All time</div>
+        </div>
+        <div class="topbar-right">
+          <button class="refresh-btn" onclick="loadAll(this)"><span class="spin-icon">↻</span> Refresh</button>
+        </div>
+      </div>
+      <!-- Hero card -->
+      <div class="hero-card">
+        <div class="hero-label">💰 Total in Bank (after Razorpay)</div>
+        <div class="hero-value" id="ov-hero-bank">—</div>
+        <div class="hero-sub" id="ov-hero-sub">Loading financial data…</div>
+      </div>
+      <!-- KPI Row 1 -->
+      <div class="grid grid-4" style="margin-bottom:14px">
+        <div class="stat-card green"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Gross Collected</div><div class="stat-value" id="ov-gross">—</div><div class="stat-change">after discounts, before fees</div></div>
+        <div class="stat-card gold"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>After Razorpay</div><div class="stat-value" id="ov-after-rp">—</div><div class="stat-change" id="ov-after-rp-sub">what hits your bank</div></div>
+        <div class="stat-card red"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Total Expenses</div><div class="stat-value" id="ov-expenses">—</div><div class="stat-change">this month</div></div>
+        <div class="stat-card pink"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Net Profit / Loss</div><div class="stat-value" id="ov-net">—</div><div class="stat-change" id="ov-net-sub">revenue − expenses</div></div>
+      </div>
+      <!-- KPI Row 2 -->
+      <div class="grid grid-4" style="margin-bottom:20px">
+        <div class="stat-card blue"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>MRR</div><div class="stat-value" id="ov-mrr">—</div><div class="stat-change">monthly recurring</div></div>
+        <div class="stat-card purple"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>ARR</div><div class="stat-value" id="ov-arr">—</div><div class="stat-change">annual recurring</div></div>
+        <div class="stat-card orange"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Razorpay Fees</div><div class="stat-value" id="ov-rp-fee">—</div><div class="stat-change">2.36% per transaction</div></div>
+        <div class="stat-card gold"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Discount Lost</div><div class="stat-value" id="ov-discount">—</div><div class="stat-change">coupon revenue lost</div></div>
+      </div>
+      <!-- Chart -->
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><div class="card-title-dot"></div>Revenue vs Expenses (6 months)</div>
+          </div>
+          <div class="chart-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Revenue</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Expenses</div>
+          </div>
+          <div class="bar-chart" id="ov-chart"></div>
+          <div class="bar-labels" id="ov-chart-labels"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>This Month at a Glance</div></div>
+          <div id="ov-glance"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAYMENTS ── -->
+    <div class="page" id="page-payments">
+      <div class="topbar">
+        <div class="topbar-left"><div class="page-title">💳 Payments</div><div class="page-sub">Razorpay orders & transactions</div></div>
+        <button class="refresh-btn" onclick="loadPayments(this)"><span class="spin-icon">↻</span> Refresh</button>
+      </div>
+      <div class="grid grid-4" style="margin-bottom:14px">
+        <div class="stat-card green"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Successful</div><div class="stat-value" id="pay-success">—</div></div>
+        <div class="stat-card red"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Failed</div><div class="stat-value" id="pay-failed">—</div></div>
+        <div class="stat-card orange"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Pending</div><div class="stat-value" id="pay-pending">—</div></div>
+        <div class="stat-card gold"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Total Collected</div><div class="stat-value" id="pay-total">—</div></div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Order ID</th><th>Payment ID</th><th>User</th><th>Plan</th><th>MRP</th><th>Coupon</th><th>Discount</th><th>Net Paid</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody id="payments-tbody"><tr><td colspan="10" style="text-align:center;padding:40px;color:var(--muted)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EARNINGS ── -->
+    <div class="page" id="page-earnings">
+      <div class="topbar">
+        <div class="topbar-left"><div class="page-title">📈 Earnings</div><div class="page-sub">Revenue analytics · Razorpay adjusted</div></div>
+        <button class="refresh-btn" onclick="loadEarnings(this)"><span class="spin-icon">↻</span> Refresh</button>
+      </div>
+      <div class="grid grid-4" style="margin-bottom:14px">
+        <div class="stat-card gold"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Gross Collected</div><div class="stat-value" id="earn-net">—</div><div class="stat-change" id="earn-net-sub">after discounts</div></div>
+        <div class="stat-card green"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>After Razorpay</div><div class="stat-value" id="earn-after-rp">—</div><div class="stat-change" id="earn-after-rp-sub">hits your bank</div></div>
+        <div class="stat-card red"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Razorpay Fees</div><div class="stat-value" id="earn-rp-fee">—</div><div class="stat-change" id="earn-rp-fee-sub">2.36%</div></div>
+        <div class="stat-card orange"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Discount Given</div><div class="stat-value" id="earn-discount">—</div><div class="stat-change" id="earn-discount-sub">coupon losses</div></div>
+      </div>
+      <div class="grid grid-4" style="margin-bottom:14px">
+        <div class="stat-card green"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>MRR (after fees)</div><div class="stat-value" id="earn-mrr">—</div><div class="stat-change" id="earn-mrr-sub">monthly recurring</div></div>
+        <div class="stat-card purple"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>ARR (after fees)</div><div class="stat-value" id="earn-arr">—</div><div class="stat-change" id="earn-arr-sub">annual recurring</div></div>
+        <div class="stat-card blue"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>ARPU (after fees)</div><div class="stat-value" id="earn-arpu">—</div><div class="stat-change">per paid user</div></div>
+        <div class="stat-card gold"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Gross MRP</div><div class="stat-value" id="earn-gross">—</div><div class="stat-change" id="earn-gross-sub">list price reference</div></div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>Monthly Revenue Trend</div></div>
+          <div class="bar-chart" id="earn-bar-chart"></div>
+          <div class="bar-labels" id="earn-bar-labels"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>Plan Breakdown</div></div>
+          <div id="plan-breakdown"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>🎁 Admin Grants (Excluded from Revenue)</div></div>
+        <div id="grant-impact"><div style="font-size:12px;color:var(--muted);padding:8px 0">Load data to see admin grants</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>Coupon Impact</div></div>
+        <div id="coupon-impact"></div>
+      </div>
+    </div>
+
+    <!-- ── EXPENDITURE ── -->
+    <div class="page" id="page-expenses">
+      <div class="topbar">
+        <div class="topbar-left"><div class="page-title">💸 Expenditure</div><div class="page-sub">Monthly operating costs</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="refresh-btn" id="rzp-fetch-btn" onclick="fetchRazorpayExpense(this)" title="Auto-import Razorpay fees for this month">
+            <span class="spin-icon">↻</span> Razorpay Fees
+          </button>
+          <button class="refresh-btn" id="gcp-fetch-btn" onclick="fetchGCPExpense(this)" title="Auto-import Firebase/GCP costs for this month" style="border-color:#4285F433;color:#4ECDC4">
+            <span class="spin-icon">↻</span> GCP Costs
+          </button>
+          <button class="action-btn" onclick="document.getElementById('exp-form-wrap').style.display=document.getElementById('exp-form-wrap').style.display==='none'?'block':'none'">+ Add Expense</button>
+        </div>
+      </div>
+      <!-- Add form -->
+      <div id="exp-form-wrap" style="margin-bottom:16px;display:none">
+        <div class="exp-form">
+          <div class="form-group">
+            <div class="form-label">Description</div>
+            <input class="form-input" id="exp-desc" placeholder="e.g. Firebase Blaze plan"/>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Amount (₹)</div>
+            <input class="form-input" id="exp-amount" type="number" placeholder="500"/>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Category</div>
+            <select class="form-select" id="exp-cat">
+              <option value="infrastructure">🖥️ Infrastructure</option>
+              <option value="payment">💳 Payment Gateway</option>
+              <option value="marketing">📢 Marketing</option>
+              <option value="tools">🛠️ Tools & SaaS</option>
+              <option value="team">👥 Team / Salary</option>
+              <option value="legal">⚖️ Legal & Compliance</option>
+              <option value="other">📦 Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Month</div>
+            <input class="form-input" id="exp-month" type="month"/>
+          </div>
+          <div class="form-group" style="justify-content:flex-end">
+            <button class="form-btn" onclick="addExpense()">Add</button>
+          </div>
+        </div>
+      </div>
+      <!-- Stats -->
+      <div class="grid grid-4" style="margin-bottom:14px">
+        <div class="stat-card red"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>This Month</div><div class="stat-value" id="exp-this-month">—</div></div>
+        <div class="stat-card orange"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Last Month</div><div class="stat-value" id="exp-last-month">—</div></div>
+        <div class="stat-card purple"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>All Time</div><div class="stat-value" id="exp-all-time">—</div></div>
+        <div class="stat-card blue"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Avg / Month</div><div class="stat-value" id="exp-avg">—</div></div>
+      </div>
+      <!-- Table -->
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Description</th><th>Category</th><th>Amount</th><th>Month</th><th>Added</th><th></th></tr></thead>
+            <tbody id="exp-tbody"><tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted)">No expenses logged yet. Add one above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── P&L ── -->
+    <div class="page" id="page-pl">
+      <div class="topbar">
+        <div class="topbar-left"><div class="page-title">⚖️ P&amp;L Statement</div><div class="page-sub">Profit & loss · This month</div></div>
+        <button class="refresh-btn" onclick="loadPL(this)"><span class="spin-icon">↻</span> Refresh</button>
+      </div>
+      <div class="grid grid-2" style="margin-bottom:14px">
+        <div class="stat-card green"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Total Revenue</div><div class="stat-value" id="pl-revenue">—</div><div class="stat-change">after Razorpay fees</div></div>
+        <div class="stat-card red"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Total Expenses</div><div class="stat-value" id="pl-expenses">—</div><div class="stat-change">all categories</div></div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>Income Statement</div></div>
+          <div id="pl-statement"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>Expense Breakdown</div></div>
+          <div id="pl-exp-breakdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RUNWAY ── -->
+    <div class="page" id="page-runway">
+      <div class="topbar">
+        <div class="topbar-left"><div class="page-title">🛫 Runway</div><div class="page-sub">Break-even · Burn rate · Survival</div></div>
+      </div>
+      <!-- Runway config -->
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>Your Inputs</div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+          <div class="form-group">
+            <div class="form-label">Current Balance / Savings (₹)</div>
+            <input class="form-input" id="rw-balance" type="number" placeholder="50000" oninput="renderRunway()"/>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Monthly Burn (₹) — auto from expenses</div>
+            <input class="form-input" id="rw-burn" type="number" placeholder="auto" oninput="renderRunway()"/>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Expected Monthly Growth (%)</div>
+            <input class="form-input" id="rw-growth" type="number" placeholder="10" oninput="renderRunway()"/>
+          </div>
+        </div>
+      </div>
+      <!-- Stats -->
+      <div class="grid grid-4" style="margin-bottom:14px">
+        <div class="stat-card blue"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Runway</div><div class="stat-value" id="rw-months">—</div><div class="stat-change">months remaining</div></div>
+        <div class="stat-card gold"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Monthly Burn</div><div class="stat-value" id="rw-burn-display">—</div><div class="stat-change">expenses − revenue</div></div>
+        <div class="stat-card green"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Break-even At</div><div class="stat-value" id="rw-breakeven-users">—</div><div class="stat-change">paid users needed</div></div>
+        <div class="stat-card pink"><div class="stat-glow"></div><div class="stat-label"><div class="stat-label-dot"></div>Users to Target</div><div class="stat-value" id="rw-users-needed">—</div><div class="stat-change">more users needed</div></div>
+      </div>
+      <!-- Break-even bar -->
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>Break-even Progress</div></div>
+        <div class="breakeven-bar"><div class="breakeven-fill" id="rw-be-fill" style="width:0%"></div></div>
+        <div class="breakeven-markers"><span id="rw-be-left">0 users</span><span id="rw-be-target">— users needed</span></div>
+        <div style="margin-top:12px;font-size:11px;color:var(--muted)" id="rw-be-note"></div>
+      </div>
+      <!-- Runway visualizer -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><div class="card-title-dot"></div>Runway Visualizer</div></div>
+        <div class="runway-months" id="rw-visual"></div>
+        <div style="display:flex;gap:16px;margin-top:10px">
+          <div class="legend-item"><div class="runway-month safe" style="width:12px;height:12px;border-radius:3px;display:inline-block"></div> <span style="font-size:10px;color:var(--muted);margin-left:4px">Safe</span></div>
+          <div class="legend-item"><div class="runway-month warn" style="width:12px;height:12px;border-radius:3px;display:inline-block"></div> <span style="font-size:10px;color:var(--muted);margin-left:4px">Warning</span></div>
+          <div class="legend-item"><div class="runway-month danger" style="width:12px;height:12px;border-radius:3px;display:inline-block"></div> <span style="font-size:10px;color:var(--muted);margin-left:4px">Critical</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+<div id="toast"></div>
+
+<script>
+(function(){
+  function paintIcon(){
+    var btn = document.getElementById('theme-toggle-btn');
+    if(!btn) return;
+    var t = document.documentElement.getAttribute('data-theme') || 'dark';
+    btn.textContent = t === 'dark' ? '🌙' : '☀️';
+  }
+  window.__toggleTheme = function(){
+    var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try{ localStorage.setItem('eis_theme', next); }catch(e){}
+    paintIcon();
+  };
+  document.addEventListener('DOMContentLoaded', paintIcon);
+  paintIcon();
+})();
+</script>
+</body>
+</html>
