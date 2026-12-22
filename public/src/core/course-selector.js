@@ -261,6 +261,7 @@ const _path = location.pathname;
 if (location.hostname.includes('nfsu') || /^\/(course\/)?nfsu/.test(_path)) sessionStorage.setItem('siteNfsu', '1');
 else if (_path === '/' || _path.startsWith('/course/')) sessionStorage.removeItem('siteNfsu');
 const IS_NFSU = sessionStorage.getItem('siteNfsu') === '1';
+document.documentElement.classList.toggle('site-nfsu', IS_NFSU);
 const SITE_TREE = IS_NFSU ? COURSE_TREE.filter(g => g.id === 'nfsu_group')
   : COURSE_TREE.filter(g => g.id !== 'nfsu_group');
 

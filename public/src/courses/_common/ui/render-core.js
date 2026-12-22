@@ -6,6 +6,7 @@ import { renderQuiz } from "../features/quiz.js";
 import { renderAnalytics } from "../features/analytics.js";
 import { renderAI } from "../features/ai-assistant-view.js";
 import { renderFolderPicker, renderProfile, renderSectionModal, renderSubjectSectionTabs } from "../features/subjects-profile.js";
+import "../../NFSU/features/campus.js";
 import { renderNeetJee, renderHubToolkit } from "../../JEE/features/neetjee-hub-renderer.js";
 import { AppStateShared, state } from "../../../core/app-state.js";
 import { RINGTONES, selectedRingtone, updateTimerDisplay } from "../features/clock-alarms-timer.js";
@@ -51,7 +52,7 @@ async function _doRender(){
     setTimeout(()=>{ sl.classList.add('hidden'); setTimeout(()=>{ sl.style.display='none'; },500); }, _delay);
   }
   const c=document.getElementById("main-content");
-  const views={dashboard:renderDashboard,subjects:renderSubjects,alarms:renderAlarms,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:renderProfile,neetjee:renderNeetJee};
+  const views={dashboard:renderDashboard,subjects:renderSubjects,alarms:renderAlarms,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:renderProfile,neetjee:renderNeetJee,campus:()=>window.renderCampus()};
   if(!c) return;
   const fn=views[state.view]||renderDashboard;
   try{
@@ -299,7 +300,7 @@ function renderDashboard(){
       </div>
       <div class="ov-bar"><i style="width:${Math.max(p,2)}%"></i></div>
       <div class="ov-sub-ft">
-        <span>${esc(examD||"No exam date")}</span>
+        <span>${esc(examD||(document.documentElement.classList.contains("site-nfsu")?"":"No exam date"))}</span>
         ${dText?`<em style="color:${dCol};border-color:${dCol}">${dText}</em>`:""}
       </div>
     </div>`;
@@ -397,7 +398,7 @@ function renderDashboard(){
   return `${css}<div class="ov fade-in">
     <div class="ov-head">
       <div class="ov-h1">Overview</div>
-      <div class="ov-h2">Your progress, streak and upcoming exams at a glance.</div>
+      <div class="ov-h2">${document.documentElement.classList.contains("site-nfsu")?"Your progress, streak and study time at a glance.":"Your progress, streak and upcoming exams at a glance."}</div>
     </div>
 
     <div class="ov-top ${nextExam?"has-next":""}">

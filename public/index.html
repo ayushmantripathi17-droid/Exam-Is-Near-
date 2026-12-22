@@ -400,6 +400,7 @@
       <button class="nav-pill" onclick="switchView('about')">ℹ️ About</button>
       <button class="nav-pill" onclick="switchView('profile')">👤 Profile</button>
       <button class="nav-pill" onclick="openAccountCenter()">💬 Feedback &amp; Data</button>
+      <button class="nav-pill nfsu-only" id="campus-nav-pill" onclick="switchView('campus')">🎓 Campus</button>
       <button class="nav-pill" id="neetjee-nav-pill" onclick="switchView('neetjee')" style="display:none">🎯 NEET/JEE</button>
     </div>
     <button class="nav-hamburger" onclick="openNavDrawer()" title="Menu" aria-label="Open menu">☰</button>
@@ -640,6 +641,7 @@
   <button class="nav-drawer-pill" onclick="closeNavDrawer();openAccountCenter()">💬 Feedback &amp; Data</button>
   <div style="margin-top:8px;border-top:1px solid #1e1e2e;padding-top:10px">
     <button class="nav-drawer-pill" onclick="closeNavDrawer();showCourseSelector()">🎯 Switch Course</button>
+    <button id="mobile-campus-btn" class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('campus')">🎓 Campus</button>
     <button id="mobile-neetjee-btn" class="nav-drawer-pill" onclick="closeNavDrawer();switchView('neetjee')" style="display:none">🩺 NEET/JEE Hub</button>
   </div>
 </div>
