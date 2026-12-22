@@ -128,6 +128,7 @@ function _updatePageMeta(v){
 }
 
 function switchView(v, pushState=true){
+  if(v === 'neetjee' && document.documentElement.classList.contains('site-nfsu')) v = 'dashboard';
   // /rank, /neet/rank, /jee/rank — direct shortcut URLs to rank predictor
   if(v === 'rank' || v === 'rank:neet' || v === 'rank:jee'){
     njState.tab = 'rank';

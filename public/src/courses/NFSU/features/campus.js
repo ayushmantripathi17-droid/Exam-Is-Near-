@@ -72,7 +72,7 @@ function renderCampus() {
   const body = { attendance, tasks, grades, timetable }[tab](d);
   return `<div class="fade-in"><h2 style="margin:0 0 4px">🎓 Campus</h2>
     <p style="margin:0 0 12px;font-size:13px;opacity:.7">Track attendance, deadlines, grades and your timetable. Saved on this device.</p>
-    <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px">${tabs.map(([k, v]) => `<button class="pill-btn ${tab === k ? "on" : ""}" style="white-space:nowrap;${tab === k ? "background:#FFE66D;color:#111" : ""}" onclick="campusTab('${k}')">${v}</button>`).join("")}</div>${body}</div>`;
+    <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px">${tabs.map(([k, v]) => `<button class="pill-btn ${tab === k ? "on" : ""}" style="white-space:nowrap;${tab === k ? "background:#1e3a8a;color:#fff" : ""}" onclick="campusTab('${k}')">${v}</button>`).join("")}</div>${body}</div>`;
 }
 const set = (fn) => { const d = load(); fn(d); save(d); redraw(); };
 Object.assign(window, {
