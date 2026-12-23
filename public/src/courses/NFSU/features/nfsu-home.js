@@ -4,13 +4,18 @@ const ROMAN = { nfsu1: "I", nfsu: "II", nfsu3: "III", nfsu4: "IV", nfsu5: "V", n
 const GP = { "O": 10, "A+": 9, "A": 8, "B+": 7, "B": 6, "C": 5, "P": 4, "F": 0 };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const E = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const box = "background:var(--card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(30,58,138,.06)";
-const ring = (pct) => { const r = 34, c = 2 * Math.PI * r, v = pct === null ? 0 : pct; const col = pct === null ? "#cbd5e1" : pct >= 75 ? "#34d399" : "#fb7185";
-  return `<svg width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="${r}" stroke="rgba(255,255,255,.25)" stroke-width="8" fill="none"/>
-  <circle cx="43" cy="43" r="${r}" stroke="${col}" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 43 43)"/>
-  <text x="43" y="49" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${pct === null ? "–" : pct + "%"}</text></svg>`; };
+const ICON = { cal: "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", chart: "M4 20V10M10 20V4M16 20v-7M22 20H2", target: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", list: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01", book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5", folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z", cap: "M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5", bot: "M12 8V4M8 4h8M5 8h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM9 13h.01M15 13h.01", check: "M20 6 9 17l-5-5" };
+const ic = (n, c = "#1e3a8a", z = 20) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[n]}"/></svg>`;
+const box = "background:var(--card,#fff);border:1px solid var(--border,#eef0f5);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(30,58,138,.07)";
+const head = (icon, title, link) => `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:11px;background:#eef2ff;display:grid;place-items:center">${ic(icon)}</span><b style="font-size:16px">${title}</b></div>${link || ""}</div>`;
+const lnk = (txt, tab) => `<a href="#" style="font-size:13px;font-weight:600;color:#3b5bdb;text-decoration:none" onclick="campusTab('${tab}');switchView('campus');return false">${txt}</a>`;
+const ring = (pct) => { const r = 40, c = 2 * Math.PI * r, v = pct === null ? 0 : pct;
+  return `<svg width="104" height="104" viewBox="0 0 104 104"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pct !== null && pct < 75 ? "#fda4af" : "#6ee7b7"}"/><stop offset="1" stop-color="${pct !== null && pct < 75 ? "#fb7185" : "#34d399"}"/></linearGradient></defs>
+  <circle cx="52" cy="52" r="${r}" stroke="rgba(255,255,255,.18)" stroke-width="10" fill="none"/><circle cx="52" cy="52" r="${r}" stroke="url(#rg)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 52 52)"/>
+  <text x="52" y="${pct === null ? 58 : 56}" text-anchor="middle" font-size="${pct === null ? 22 : 24}" font-weight="800" fill="#fff">${pct === null ? "—" : pct + "%"}</text>${pct === null ? "" : `<text x="52" y="70" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.75)">attendance</text>`}</svg>`; };
 const when = (due) => { if (!due) return ""; const n = Math.round((new Date(due + "T00:00:00") - new Date(new Date().toDateString())) / 864e5);
-  return n < 0 ? `<span style="color:#e11d48;font-weight:700">overdue</span>` : n === 0 ? `<span style="color:#d97706;font-weight:700">today</span>` : `<span style="opacity:.7">in ${n} day${n > 1 ? "s" : ""}</span>`; };
+  const chip = (t, bg, fg) => `<span style="background:${bg};color:${fg};padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap">${t}</span>`;
+  return n < 0 ? chip("Overdue", "#ffe4e6", "#be123c") : n === 0 ? chip("Today", "#fef3c7", "#b45309") : chip(`${n} day${n > 1 ? "s" : ""}`, "#e0e7ff", "#3730a3"); };
 function renderNfsuHome() {
   setTimeout(relabel, 50);
   let c = {}; try { c = JSON.parse(localStorage.getItem("nfsu_campus_v1")) || {}; } catch (e) { /* ignore */ }
@@ -18,40 +23,47 @@ function renderNfsuHome() {
   const hello = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
   const att = Object.values(c.att || {}).reduce((n, r) => ({ p: n.p + r.p, t: n.t + r.t }), { p: 0, t: 0 });
   const pct = att.t ? Math.round((att.p / att.t) * 100) : null;
-  let pts = 0, cr = 0; subs.forEach((s) => { const g = (c.grades || {})[s.id], k = Number(s.credits) || 4; if (g && GP[g] !== undefined) { pts += GP[g] * k; cr += k; } });
   const low = subs.filter((s) => { const r = (c.att || {})[s.id]; return r && r.t && r.p / r.t < 0.75; });
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()], iso = now.toISOString().slice(0, 10);
   const today = ((c.tt || {})[day] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
   const tasks = (c.tasks || []).filter((t) => !t.done).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")));
   const P = window.campusPlan ? window.campusPlan() : null;
-  const bar = (label, val, txt, col, mark) => `<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${label}</b><span style="opacity:.75">${txt}</span></div><div style="position:relative;height:9px;background:#e2e8f0;border-radius:9px;margin-top:6px"><div style="height:9px;width:${Math.min(100, val)}%;background:${col};border-radius:9px"></div>${mark ? `<div style="position:absolute;top:-3px;left:${Math.min(100, mark)}%;width:3px;height:15px;background:#1e293b;border-radius:2px"></div>` : ""}</div></div>`;
-  const classRow = (x) => { const m = (c.marks || {})[`${iso}|${x.time}|${x.sub}`]; const q = (v) => `campusMarkClass('${x.time}','${E(x.sub).replace(/'/g, "\\'")}',${v})`;
-    return `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border,#eef0f3)"><div style="min-width:54px;font-weight:800;color:#1e3a8a">${E(x.time)}</div>
-      <div style="flex:1;font-size:14px"><b>${E(x.sub)}</b>${x.room ? `<div style="font-size:12px;opacity:.65">Room ${E(x.room)}</div>` : ""}</div>
-      ${m === undefined ? `<button onclick="${q(1)}" style="border:0;background:#dcfce7;color:#15803d;border-radius:10px;padding:7px 11px;font-weight:700">✓ Present</button><button onclick="${q(0)}" style="border:0;background:#ffe4e6;color:#be123c;border-radius:10px;padding:7px 11px;font-weight:700">✗ Absent</button>`
-        : `<span style="font-size:12px;font-weight:700;color:${m ? "#15803d" : "#be123c"}">${m ? "Marked present" : "Marked absent"}</span>`}</div>`; };
+  const hasTT = Object.values(c.tt || {}).some((l) => l.length) || !!c.ttimg;
+  const steps = [["Add your timetable", "timetable", hasTT], ["Add attendance so far", "attendance", att.t > 0], ["Set your semester goals", "goals", !!(c.semEnd || c.targetSgpa)], ["Tick your first topic", "", !!(P && P.done)]];
+  const doneN = steps.filter((x) => x[2]).length;
+  const bar = (label, val, txt, col, mark) => `<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${label}</b><span style="opacity:.7">${txt}</span></div><div style="position:relative;height:10px;background:#eef2f7;border-radius:9px;margin-top:7px"><div style="height:10px;width:${Math.min(100, val)}%;background:${col};border-radius:9px"></div>${mark ? `<div style="position:absolute;top:-3px;left:${Math.min(100, mark)}%;width:3px;height:16px;background:#0f172a;border-radius:2px"></div>` : ""}</div></div>`;
+  const chipStat = (v, l) => `<div style="flex:1;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 6px;text-align:center"><div style="font-size:20px;font-weight:800">${v}</div><div style="font-size:11px;opacity:.8">${l}</div></div>`;
+  const classRow = (x, i) => { const m = (c.marks || {})[`${iso}|${x.time}|${x.sub}`]; const q = (v) => `campusMarkClass('${x.time}','${E(x.sub).replace(/'/g, "\\'")}',${v})`;
+    return `<div style="display:flex;gap:12px;padding:12px 0;${i ? "border-top:1px dashed #e2e8f0" : ""}"><div style="min-width:52px;font-weight:800;color:#1e3a8a;font-size:15px">${E(x.time)}</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:14px">${E(x.sub)}</div>${x.room ? `<div style="font-size:12px;opacity:.6">Room ${E(x.room)}</div>` : ""}
+      <div style="margin-top:8px">${m === undefined ? `<button onclick="${q(1)}" style="border:0;background:#dcfce7;color:#15803d;border-radius:10px;padding:7px 14px;font-weight:700;margin-right:6px">Present</button><button onclick="${q(0)}" style="border:0;background:#ffe4e6;color:#be123c;border-radius:10px;padding:7px 14px;font-weight:700">Absent</button>`
+        : `<span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:${m ? "#dcfce7" : "#ffe4e6"};color:${m ? "#15803d" : "#be123c"}">${m ? "Marked present" : "Marked absent"}</span>`}</div></div></div>`; };
   const week = DAYS.map((d) => { const n = ((c.tt || {})[d] || []).length, on = d === day;
-    return `<div style="flex:1;text-align:center;padding:8px 0;border-radius:12px;${on ? "background:#1e3a8a;color:#fff" : "background:#f1f5f9"}"><div style="font-size:11px;opacity:.8">${d}</div><div style="font-weight:800">${n}</div></div>`; }).join("");
-  const tile = (icon, label, act, bg) => `<button onclick="${act}" style="border:0;border-radius:16px;padding:14px 4px;background:${bg};cursor:pointer;font:inherit;color:#1e293b"><div style="font-size:24px">${icon}</div><div style="font-size:12px;font-weight:600;margin-top:4px">${label}</div></button>`;
+    return `<div style="flex:1;text-align:center;padding:9px 0;border-radius:14px;${on ? "background:linear-gradient(135deg,#1e3a8a,#3b5bdb);color:#fff;box-shadow:0 6px 14px rgba(30,58,138,.3)" : "background:#f1f5f9"}"><div style="font-size:11px;opacity:.8">${d}</div><div style="font-weight:800">${n}</div></div>`; }).join("");
+  const tile = (icon, label, act, bg, fg) => `<button onclick="${act}" style="border:0;border-radius:18px;padding:14px 4px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px rgba(30,58,138,.07);cursor:pointer;font:inherit;color:inherit"><span style="width:42px;height:42px;border-radius:14px;background:${bg};display:grid;place-items:center;margin:0 auto">${ic(icon, fg, 22)}</span><div style="font-size:12px;font-weight:600;margin-top:8px">${label}</div></button>`;
   return `<div class="fade-in">
-    <div style="border-radius:22px;padding:18px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#1e3a8a 0%,#3b5bdb 60%,#6d83f2 100%);box-shadow:0 8px 24px rgba(30,58,138,.25)">
-      <div style="font-size:13px;opacity:.85">${hello}</div><div style="font-size:12px;opacity:.7;margin-bottom:10px">${now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })} · Semester ${sem}</div>
-      <div style="display:flex;align-items:center;gap:16px">${ring(pct)}<div style="flex:1"><div style="font-size:12px;opacity:.8">Overall attendance</div>
-        <div style="display:flex;gap:18px;margin-top:6px;font-size:13px"><span><b style="font-size:20px">${cr ? (pts / cr).toFixed(2) : "–"}</b><br>SGPA</span><span><b style="font-size:20px">${tasks.length}</b><br>Pending</span><span><b style="font-size:20px">${today.length}</b><br>Classes today</span></div></div></div></div>
-    ${low.length ? `<div style="${box};background:#fff1f2;border-color:#fecdd3"><b style="color:#be123c">⚠️ ${low.length} subject${low.length > 1 ? "s" : ""} below 75% attendance</b> <a href="#" style="font-size:13px;margin-left:6px" onclick="campusTab('attendance');switchView('campus');return false">Review</a></div>` : ""}
-    ${P ? `<div style="${box}"><div style="display:flex;justify-content:space-between;align-items:center"><b>📊 Your progress</b><a href="#" style="font-size:12px" onclick="campusTab('goals');switchView('campus');return false">Set goals</a></div>
-      ${bar("Syllabus covered", P.pctDone, `${P.pctDone}% · ${P.left} topics left`, "#3b5bdb")}
-      ${bar("Attendance", P.pct || 0, P.pct === null ? "not added yet" : `${P.pct}% · goal 75%`, P.pct === null || P.pct >= 75 ? "#10b981" : "#f43f5e", 75)}
-      ${bar("SGPA", (Number(P.sgpa) || 0) * 10, `${P.sgpa || "–"}${P.tg ? " · target " + P.tg : ""}`, "#f59e0b", P.tg ? P.tg * 10 : 0)}</div>
-    <div style="${box}"><b>🎯 This week's targets</b>${window.campusPlanLines((i, t) => `<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border,#eef0f3);font-size:14px;margin-top:6px"><span>${i}</span><span>${t}</span></div>`)}</div>` : ""}
-    <div style="${box}"><div style="display:flex;justify-content:space-between;align-items:center"><b>📅 Today's classes</b><a href="#" style="font-size:12px" onclick="campusTab('timetable');switchView('campus');return false">Timetable</a></div>
-      ${today.map(classRow).join("") || `<div style="font-size:13px;opacity:.65;margin-top:8px">No classes for today. Add your timetable or upload its photo in Campus.</div>`}
-      <div style="display:flex;gap:6px;margin-top:12px">${week}</div></div>
-    <div style="${box}"><div style="display:flex;justify-content:space-between;align-items:center"><b>📝 Assignments and tests</b><a href="#" style="font-size:12px" onclick="campusTab('tasks');switchView('campus');return false">Add</a></div>
-      ${tasks.slice(0, 4).map((t) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--border,#eef0f3);font-size:14px"><span><b>${E(t.title)}</b><div style="font-size:12px;opacity:.65">${E(t.sub)}</div></span><span style="font-size:12px;white-space:nowrap">${when(t.due)}</span></div>`).join("") || `<div style="font-size:13px;opacity:.65;margin-top:8px">All clear. Nothing pending.</div>`}</div>
-    ${c.ttimg ? `<div style="${box};padding:10px"><b style="margin-left:6px">🗓️ My timetable</b><img src="${c.ttimg}" onclick="campusTab('timetable');switchView('campus')" style="width:100%;border-radius:12px;margin-top:8px;cursor:pointer" alt="Timetable"></div>` : ""}
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
-      ${tile("📚", "Syllabus", "switchView('subjects')", "#e0e7ff")}${tile("🗂️", "Materials", "switchView('files')", "#dcfce7")}${tile("🎓", "Campus", "switchView('campus')", "#fef3c7")}${tile("🤖", "AI Help", "switchView('ai')", "#fce7f3")}</div>
+    <div style="position:relative;overflow:hidden;border-radius:26px;padding:20px;margin-bottom:14px;color:#fff;background:radial-gradient(circle at 85% 0%,#7c8df5 0,transparent 45%),radial-gradient(circle at 0% 100%,#2b4acb 0,transparent 50%),linear-gradient(135deg,#142a6b,#1e3a8a 55%,#3b5bdb);box-shadow:0 14px 30px rgba(30,58,138,.35)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800">${hello}</div><div style="font-size:13px;opacity:.8;margin-top:2px">${now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</div></div>
+        ${sem ? `<span style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700">Semester ${sem}</span>` : ""}</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:14px">${ring(pct)}<div style="flex:1;display:flex;gap:8px">${chipStat(P && P.sgpa ? P.sgpa : "—", "SGPA")}${chipStat(tasks.length, "Pending")}${chipStat(today.length, "Today")}</div></div></div>
+    ${doneN < steps.length ? `<div style="${box};background:linear-gradient(135deg,#eef2ff,#fff)">${head("check", "Set up your campus", `<span style="font-size:13px;font-weight:700;color:#3b5bdb">${doneN}/${steps.length}</span>`)}
+      <div style="height:6px;background:#e0e7ff;border-radius:9px;margin:4px 0 8px"><div style="height:6px;width:${(doneN / steps.length) * 100}%;background:#3b5bdb;border-radius:9px"></div></div>
+      ${steps.map(([t, tab, ok]) => `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;${ok ? "background:#3b5bdb" : "border:2px solid #c7d2fe"}">${ok ? ic("check", "#fff", 13) : ""}</span>
+        <span style="flex:1;${ok ? "opacity:.5;text-decoration:line-through" : "font-weight:600"}">${t}</span>${!ok && tab ? lnk("Open", tab) : ""}${!ok && !tab ? `<a href="#" style="font-size:13px;font-weight:600;color:#3b5bdb;text-decoration:none" onclick="switchView('subjects');return false">Open</a>` : ""}</div>`).join("")}</div>` : ""}
+    ${low.length ? `<div style="${box};background:#fff1f2;border-color:#fecdd3"><b style="color:#be123c">${low.length} subject${low.length > 1 ? "s" : ""} below 75% attendance</b> ${lnk("Review", "attendance")}</div>` : ""}
+    <div style="${box}">${head("cal", "Today's classes", lnk("Timetable", "timetable"))}
+      ${today.map(classRow).join("") || `<div style="font-size:14px;opacity:.6;padding:6px 0 10px">No classes today. Enjoy the free time, or add your timetable.</div>`}
+      <div style="display:flex;gap:6px;margin-top:10px">${week}</div></div>
+    ${P ? `<div style="${box}">${head("chart", "Your progress", lnk("Goals", "goals"))}
+      ${bar("Syllabus covered", P.pctDone, `${P.pctDone}% · ${P.left} topics left`, "linear-gradient(90deg,#3b5bdb,#6d83f2)")}
+      ${bar("Attendance", P.pct || 0, P.pct === null ? "not added yet" : `${P.pct}% · goal 75%`, P.pct === null || P.pct >= 75 ? "linear-gradient(90deg,#10b981,#34d399)" : "linear-gradient(90deg,#f43f5e,#fb7185)", 75)}
+      ${P.sgpa || P.tg ? bar("SGPA", (Number(P.sgpa) || 0) * 10, `${P.sgpa || "—"}${P.tg ? " · target " + P.tg : ""}`, "linear-gradient(90deg,#f59e0b,#fbbf24)", P.tg ? P.tg * 10 : 0) : ""}</div>
+    <div style="${box}">${head("target", "This week's targets")}${window.campusPlanLines((i, t) => `<div style="display:flex;gap:12px;padding:12px 0;border-top:1px solid #eef0f5;font-size:14px;line-height:1.45"><span style="font-size:18px">${i}</span><span>${t}</span></div>`)}</div>` : ""}
+    <div style="${box}">${head("list", "Assignments and tests", lnk("Add", "tasks"))}
+      ${tasks.slice(0, 4).map((t) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid #eef0f5"><span style="font-size:14px"><b>${E(t.title)}</b><div style="font-size:12px;opacity:.6">${E(t.sub)}</div></span>${when(t.due)}</div>`).join("") || `<div style="font-size:14px;opacity:.6;padding:6px 0">Nothing pending. Add assignments and test dates to stay ahead.</div>`}</div>
+    ${c.ttimg ? `<div style="${box};padding:12px">${head("cal", "My timetable")}<img src="${c.ttimg}" onclick="campusTab('timetable');switchView('campus')" style="width:100%;border-radius:14px;cursor:pointer" alt="Timetable"></div>` : ""}
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+      ${tile("book", "Syllabus", "switchView('subjects')", "#e0e7ff", "#3730a3")}${tile("folder", "Materials", "switchView('files')", "#dcfce7", "#15803d")}${tile("cap", "Campus", "switchView('campus')", "#fef3c7", "#b45309")}${tile("bot", "AI Help", "switchView('ai')", "#fce7f3", "#be185d")}</div>
   </div>`;
 }
 const NAMES = { subjects: [/Study Subjects|Study\b/, "Syllabus"], dashboard: [/Overview/, "Home"] };
@@ -62,5 +74,14 @@ function relabel() {
   document.querySelectorAll("[onclick*='showCourseSelector']").forEach((el) => fix(el, /^\s*Course\b|\bCourse\s*$/, "Semester"));
 }
 setTimeout(relabel, 1500); setTimeout(relabel, 4000);
+function tabbar() {
+  if (!document.documentElement.classList.contains("site-nfsu") || document.getElementById("nfsu-tabbar")) return;
+  const bar = document.createElement("nav"); bar.id = "nfsu-tabbar"; bar.setAttribute("aria-label", "Main");
+  bar.innerHTML = [["dashboard", "🏠", "Home"], ["subjects", "📚", "Syllabus"], ["campus", "🎓", "Campus"], ["files", "🗂️", "Materials"], ["ai", "🤖", "AI Help"]]
+    .map(([v, i, t]) => `<button data-v="${v}" onclick="switchView('${v}')"><span class="ic">${i}</span>${t}</button>`).join("");
+  document.body.appendChild(bar);
+  setInterval(() => bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === (window.state && window.state.view))), 400);
+}
+setTimeout(tabbar, 600);
 Object.assign(window, { renderNfsuHome });
 export { renderNfsuHome };
