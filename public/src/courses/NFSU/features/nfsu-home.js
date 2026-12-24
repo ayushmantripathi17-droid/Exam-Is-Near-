@@ -41,24 +41,25 @@ function renderNfsuHome() {
       <div style="flex:1"><div style="font-weight:700;font-size:14px">${E(x.sub)}</div>${x.room ? `<div style="font-size:12px;opacity:.6">Room ${E(x.room)}</div>` : ""}
       <div style="margin-top:8px">${m === undefined ? `<button onclick="${q(1)}" style="border:0;background:#dcfce7;color:#15803d;border-radius:10px;padding:7px 14px;font-weight:700;margin-right:6px">Present</button><button onclick="${q(0)}" style="border:0;background:#ffe4e6;color:#be123c;border-radius:10px;padding:7px 14px;font-weight:700">Absent</button>`
         : `<span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:${m ? "#dcfce7" : "#ffe4e6"};color:${m ? "#15803d" : "#be123c"}">${m ? "Marked present" : "Marked absent"}</span>`}</div></div></div>`; };
-  const week = DAYS.map((d) => { const n = ((c.tt || {})[d] || []).length, on = d === day;
-    return `<div style="flex:1;text-align:center;padding:9px 0;border-radius:14px;${on ? "background:linear-gradient(135deg,#1e3a8a,#3b5bdb);color:#fff;box-shadow:0 6px 14px rgba(30,58,138,.3)" : "background:#f1f5f9"}"><div style="font-size:11px;opacity:.8">${d}</div><div style="font-weight:800">${n}</div></div>`; }).join("");
+  const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((now.getDay() + 6) % 7));
+  const week = DAYS.map((d, k) => { const n = ((c.tt || {})[d] || []).length, on = d === day, dt = new Date(mon); dt.setDate(mon.getDate() + k);
+    return `<div style="flex:1;text-align:center;padding:9px 0;border-radius:14px;${on ? "background:linear-gradient(135deg,#1e3a8a,#3b5bdb);color:#fff;box-shadow:0 6px 14px rgba(30,58,138,.3)" : "background:#f1f5f9"}"><div style="font-size:11px;opacity:.8">${d}</div><div style="font-weight:800;font-size:18px;line-height:1.2">${dt.getDate()}</div><div style="font-size:10px;opacity:.7">${n ? n + (n > 1 ? " classes" : " class") : "free"}</div></div>`; }).join("");
   const tile = (icon, label, act, bg, fg) => `<button onclick="${act}" style="border:0;border-radius:18px;padding:14px 4px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px rgba(30,58,138,.07);cursor:pointer;font:inherit;color:inherit"><span style="width:42px;height:42px;border-radius:14px;background:${bg};display:grid;place-items:center;margin:0 auto">${ic(icon, fg, 22)}</span><div style="font-size:12px;font-weight:600;margin-top:8px">${label}</div></button>`;
   return `<div class="fade-in">
     <div style="position:relative;overflow:hidden;border-radius:26px;padding:20px;margin-bottom:14px;color:#fff;background:radial-gradient(circle at 85% 0%,#7c8df5 0,transparent 45%),radial-gradient(circle at 0% 100%,#2b4acb 0,transparent 50%),linear-gradient(135deg,#142a6b,#1e3a8a 55%,#3b5bdb);box-shadow:0 14px 30px rgba(30,58,138,.35)">
       <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800">${hello}</div><div style="font-size:13px;opacity:.8;margin-top:2px">${now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</div></div>
         ${sem ? `<span style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700">Semester ${sem}</span>` : ""}</div>
       <div style="display:flex;align-items:center;gap:14px;margin-top:14px"><div onclick="${GO('attendance')}" style="cursor:pointer">${ring(pct)}</div><div style="flex:1;display:flex;gap:8px">${chipStat(P && P.sgpa ? P.sgpa : "—", "SGPA", GO("grades"))}${chipStat(tasks.length, "Pending", GO("tasks"))}${chipStat(today.length, "Today", GO("timetable"))}</div></div></div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px">
       ${[["check", "Attendance", pct === null ? "—" : pct + "%", GO("attendance"), "#dcfce7", "#15803d"], ["chart", "SGPA", P && P.sgpa ? P.sgpa : "—", GO("grades"), "#fef3c7", "#b45309"], ["list", "Assignments", tasks.length, GO("tasks"), "#ffe4e6", "#be123c"],
-         ["cal", "Timetable", today.length + " today", GO("timetable"), "#e0e7ff", "#3730a3"], ["target", "Goals", P && P.tg ? "Aim " + P.tg : "Set", GO("goals"), "#fce7f3", "#be185d"], ["book", "Syllabus", P ? P.pctDone + "%" : "—", "switchView('subjects')", "#cffafe", "#0e7490"]]
-        .map(([i, l, v, go, bg, fg]) => `<button onclick="${go}" style="text-align:left;border:0;border-radius:20px;padding:13px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px rgba(30,58,138,.08);cursor:pointer;font:inherit;color:inherit"><span style="width:34px;height:34px;border-radius:11px;background:${bg};display:grid;place-items:center">${ic(i, fg, 18)}</span><div style="font-size:19px;font-weight:800;margin-top:9px">${v}</div><div style="font-size:12px;opacity:.65">${l}</div></button>`).join("")}</div>
+         ["cal", "Timetable", today.length + " today", GO("timetable"), "#e0e7ff", "#3730a3"], ["target", "Goals", P && P.tg ? "Aim " + P.tg : "Set", GO("goals"), "#fce7f3", "#be185d"], ["book", "Syllabus", P ? P.pctDone + "%" : "—", "switchView('subjects')", "#cffafe", "#0e7490"], ["folder", "Materials", "Notes", "switchView('files')", "#dcfce7", "#15803d"], ["bot", "AI Help", "Ask", "switchView('ai')", "#fce7f3", "#be185d"]]
+        .map(([i, l, v, go, bg, fg]) => `<button onclick="${go}" style="text-align:left;border:0;border-radius:20px;padding:11px 8px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px rgba(30,58,138,.08);cursor:pointer;font:inherit;color:inherit"><span style="width:32px;height:32px;border-radius:10px;background:${bg};display:grid;place-items:center">${ic(i, fg, 17)}</span><div style="font-size:15px;font-weight:800;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</div><div style="font-size:11px;opacity:.65">${l}</div></button>`).join("")}</div>
     ${doneN < steps.length ? `<div style="${box};background:linear-gradient(135deg,#eef2ff,#fff)">${head("check", "Set up your campus", `<span style="font-size:13px;font-weight:700;color:#3b5bdb">${doneN}/${steps.length}</span>`)}
       <div style="height:6px;background:#e0e7ff;border-radius:9px;margin:4px 0 8px"><div style="height:6px;width:${(doneN / steps.length) * 100}%;background:#3b5bdb;border-radius:9px"></div></div>
       ${steps.map(([t, tab, ok]) => `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;${ok ? "background:#3b5bdb" : "border:2px solid #c7d2fe"}">${ok ? ic("check", "#fff", 13) : ""}</span>
         <span style="flex:1;${ok ? "opacity:.5;text-decoration:line-through" : "font-weight:600"}">${t}</span>${!ok && tab ? lnk("Open", tab) : ""}${!ok && !tab ? `<a href="#" style="font-size:13px;font-weight:600;color:#3b5bdb;text-decoration:none" onclick="switchView('subjects');return false">Open</a>` : ""}</div>`).join("")}</div>` : ""}
     ${low.length ? `<div style="${box};background:#fff1f2;border-color:#fecdd3"><b style="color:#be123c">${low.length} subject${low.length > 1 ? "s" : ""} below 75% attendance</b> ${lnk("Review", "attendance")}</div>` : ""}
-    <div style="${box}">${head("cal", "Today's classes", lnk("Timetable", "timetable"))}
+    <div style="${box}">${head("cal", "Today · " + now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" }), lnk("Timetable", "timetable"))}
       ${today.map(classRow).join("") || `<div style="font-size:14px;opacity:.6;padding:6px 0 10px">No classes today. Enjoy the free time, or add your timetable.</div>`}
       <div style="display:flex;gap:6px;margin-top:10px">${week}</div></div>
     ${P ? `<div style="${box}">${head("chart", "Your progress", lnk("Goals", "goals"))}
@@ -79,20 +80,5 @@ function relabel() {
   document.querySelectorAll("[onclick*='showCourseSelector']").forEach((el) => fix(el, /^\s*Course\b|\bCourse\s*$/, "Semester"));
 }
 setTimeout(relabel, 1500); setTimeout(relabel, 4000);
-function tabbar() {
-  if (!document.documentElement.classList.contains("site-nfsu") || document.getElementById("nfsu-tabbar")) return;
-  const bar = document.createElement("nav"); bar.id = "nfsu-tabbar"; bar.setAttribute("aria-label", "Main");
-  bar.innerHTML = [["dashboard", "🏠", "Home"], ["subjects", "📚", "Syllabus"], ["campus", "🎓", "Campus"], ["files", "🗂️", "Materials"], ["ai", "🤖", "AI Help"]]
-    .map(([v, i, t]) => `<button data-v="${v}" onclick="switchView('${v}')"><span class="ic">${i}</span>${t}</button>`).join("");
-  document.body.appendChild(bar);
-  setInterval(() => bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === (window.state && window.state.view))), 400);
-}
-function themeBtn() {
-  if (!document.documentElement.classList.contains("site-nfsu") || document.getElementById("nfsu-theme")) return;
-  const host = document.querySelector(".nav-hamburger"); if (!host || !host.parentNode) return;
-  const b = document.createElement("button"); b.id = "nfsu-theme"; b.setAttribute("aria-label", "Switch light or dark mode"); b.textContent = "🌓"; b.onclick = () => window.__toggleTheme && window.__toggleTheme();
-  host.parentNode.insertBefore(b, host);
-}
-setTimeout(tabbar, 600); setTimeout(themeBtn, 800);
 Object.assign(window, { renderNfsuHome });
 export { renderNfsuHome };
