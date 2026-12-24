@@ -46,5 +46,46 @@ function parseAttendance(text, subs) {
   });
   return Object.entries(out).map(([subId, v]) => ({ subId, ...v, ok: true }));
 }
-Object.assign(window, { nfsuOcr: { readText, parseTimetable, parseAttendance } });
-export { readText, parseTimetable, parseAttendance };
+async function readSheet(file) {
+  if (!window.XLSX) await loadScript("/ocr/xlsx.full.min.js");
+  const wb = window.XLSX.read(await file.arrayBuffer(), { type: "array" }), grids = [], lines = [];
+  wb.SheetNames.forEach((n) => { const g = window.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", raw: false }); grids.push(g); g.forEach((r) => lines.push(r.filter((x) => String(x).trim()).join("   "))); });
+  return { text: lines.join("\n"), grids };
+}
+async function readPdf(file, onProgress) {
+  if (!window.pdfjsLib) { await loadScript("/ocr/pdf.min.js"); window.pdfjsLib.GlobalWorkerOptions.workerSrc = "/ocr/pdf.worker.min.js"; }
+  const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise, pages = Math.min(pdf.numPages, 4); let text = "";
+  for (let p = 1; p <= pages; p++) { const tc = await (await pdf.getPage(p)).getTextContent(), rows = {};
+    tc.items.forEach((it) => { const y = Math.round(it.transform[5] / 4); (rows[y] = rows[y] || []).push(it); });
+    Object.keys(rows).map(Number).sort((a, b) => b - a).forEach((y) => { text += rows[y].sort((a, b) => a.transform[4] - b.transform[4]).map((i) => i.str).join("   ") + "\n"; }); }
+  if (text.replace(/\s/g, "").length < 40) { text = "";
+    for (let p = 1; p <= pages; p++) { const page = await pdf.getPage(p), vp = page.getViewport({ scale: 2 }), cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
+      await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; const blob = await new Promise((r) => cv.toBlob(r, "image/png")); text += (await readText(blob, onProgress)) + "\n"; } }
+  return { text };
+}
+async function readFile(file, onProgress) {
+  const name = (file.name || "").toLowerCase();
+  if (/\.(xlsx|xls|csv)$/.test(name)) return readSheet(file);
+  if (name.endsWith(".pdf") || file.type === "application/pdf") return readPdf(file, onProgress);
+  return { text: await readText(file, onProgress) };
+}
+const isDay = (x) => /^(mon|tue|wed|thu|fri|sat)[a-z]*\.?$/i.test(String(x).trim());
+const dayOf = (x) => DAYS[String(x).trim().slice(0, 3).toLowerCase()];
+const timeOf = (x) => { const m = String(x).match(/(\d{1,2})[:.](\d{2})\s*(am|pm)?/i); return m ? to24(m[1], m[2], m[3]) : ""; };
+function parseGrid(g, subs) {
+  const rows = [], n = g.length; let hr = -1;
+  for (let r = 0; r < n; r++) if (g[r].filter(isDay).length >= 2) { hr = r; break; }
+  if (hr >= 0) { const colDay = {}; g[hr].forEach((x, c) => { if (isDay(x)) colDay[c] = dayOf(x); }); let last = "";
+    for (let r = hr + 1; r < n; r++) { const t = g[r].map((x, c) => (!colDay[c] && !matches(String(x), subs).length ? timeOf(x) : "")).find(Boolean); if (t) last = t;
+      Object.keys(colDay).forEach((c) => matches(String(g[r][c] || ""), subs).forEach((s) => rows.push({ day: colDay[c], time: last, subId: s.id, ok: !!last }))); }
+    return rows; }
+  let dc = -1; for (let c = 0; c < Math.max(0, ...g.map((r) => r.length)); c++) if (g.filter((r) => isDay(r[c])).length >= 2) { dc = c; break; }
+  if (dc < 0) return rows;
+  let tr = -1; for (let r = 0; r < n; r++) if (g[r].filter((x) => timeOf(x)).length >= 2) { tr = r; break; }
+  if (tr < 0) return rows; let day = "";
+  for (let r = 0; r < n; r++) { if (isDay(g[r][dc])) day = dayOf(g[r][dc]); if (r === tr || !day) continue;
+    g[r].forEach((x, c) => { if (c !== dc) matches(String(x), subs).forEach((s) => { const t = timeOf(g[tr][c]); rows.push({ day, time: t, subId: s.id, ok: !!t }); }); }); }
+  return rows;
+}
+Object.assign(window, { nfsuOcr: { readText, readFile, parseTimetable, parseAttendance, parseGrid } });
+export { readText, readFile, parseTimetable, parseAttendance, parseGrid };

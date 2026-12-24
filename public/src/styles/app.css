@@ -802,7 +802,7 @@ body.has-pro-bar footer.site-footer{padding-bottom:80px}
 .site-nfsu [onclick*="switchView('log')"],.site-nfsu [onclick*="switchView('pomodoro')"],.site-nfsu [onclick*="switchView('about')"]{display:none!important}
 .site-nfsu .nav-pill.active{background:#1e3a8a;color:#fff}
 .site-nfsu .nav-pill::before{background:#1e3a8a}
-.site-nfsu .btn-gold{background:#1e3a8a!important;color:#fff!important;border-color:#1e3a8a!important}
+.site-nfsu .btn-gold{background:linear-gradient(135deg,#4f46e5,#7c3aed)!important;color:#fff!important;border:0!important;border-radius:12px!important;font-weight:700!important;box-shadow:0 6px 16px rgba(79,70,229,.28)!important}
 .site-nfsu .nav-drawer-pill.active{color:#1e3a8a}
 
 /* NFSU: clean app header and bottom tab bar */
@@ -810,7 +810,7 @@ body.has-pro-bar footer.site-footer{padding-bottom:80px}
 .site-nfsu #live-clock,.site-nfsu #live-date,.site-nfsu #app-subtitle,.site-nfsu #drive-badge,.site-nfsu #go-pro-header-btn,.site-nfsu #pwa-install-btn{display:none!important}
 .site-nfsu .header-title{background:none;-webkit-text-fill-color:currentColor;color:var(--text-1,#1e293b);animation:none;font-size:16px;letter-spacing:0}
 .site-nfsu #main-content{padding-bottom:96px}
-.site-nfsu .theme-toggle{bottom:84px!important}
+.site-nfsu .theme-toggle{display:none!important}
 #nfsu-tabbar{display:none}
 @media(max-width:900px){
   .site-nfsu #nfsu-tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:300;justify-content:space-around;background:var(--card,#fff);border-top:1px solid rgba(100,116,139,.2);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(15,23,42,.08)}
@@ -818,3 +818,8 @@ body.has-pro-bar footer.site-footer{padding-bottom:80px}
   #nfsu-tabbar .ic{font-size:20px;padding:3px 16px;border-radius:14px}
   #nfsu-tabbar button.on{color:#4f46e5;font-weight:700}#nfsu-tabbar button.on .ic{background:#eef2ff}
 }
+
+.site-nfsu #sync-badge{display:none!important}
+.site-nfsu #user-badge button{background:var(--card,#fff)!important;color:#1e293b!important;border:1px solid #e2e8f0!important;border-radius:99px!important;padding:7px 14px!important;font-size:13px!important;font-weight:600!important;box-shadow:0 1px 3px rgba(15,23,42,.08)!important}
+#nfsu-theme{display:none}
+.site-nfsu #nfsu-theme{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid #e2e8f0;background:var(--card,#fff);font-size:17px;cursor:pointer;margin:0 8px 0 auto;flex:none}

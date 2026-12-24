@@ -15,8 +15,14 @@ const card = "background:var(--card,#fff);border:1px solid var(--border,#e5e7eb)
 const inp = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border,#d1d5db);background:transparent;color:inherit;font:inherit;margin-top:6px";
 
 function attendance(d) {
-  const a = d.att || {};
-  return subs().map((s) => {
+  const a = d.att || {}, p = plan(), n = subs().filter((s) => a[s.id] && a[s.id].t && a[s.id].p / a[s.id].t < 0.75).length;
+  const hero = `<div style="${card};background:linear-gradient(135deg,#4338ca,#6366f1);color:#fff;border:0"><div style="font-size:12px;opacity:.8">Overall attendance</div>
+    <div style="font-size:38px;font-weight:800">${p.pct === null ? "—" : p.pct + "%"}</div>
+    <div style="font-size:13px;opacity:.9">${p.pct === null ? "Add your classes below, or import a sheet." : n ? `${n} subject${n > 1 ? "s are" : " is"} below 75%` : "All subjects are safe at 75% or above"}</div></div>`;
+  const est = d.estimated ? `<div style="${card};background:#fffbeb;border-color:#fde68a;font-size:13px">Some totals were <b>estimated from your timetable</b> and assume you attended every class. Fix the attended count for each subject.</div>` : "";
+  const estBtn = !d.estimated && Object.values(d.tt || {}).some((l) => l.length) ? `<div style="${card}"><b>Not sure how many classes were held?</b><div style="font-size:12px;opacity:.7;margin:4px 0 8px">Enter the date your semester began and the app counts classes from your timetable.</div>
+    <input id="cp-start" type="date" value="${E(d.semStart || "")}" style="${inp}"><button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusEstimate()">Estimate classes held</button></div>` : "";
+  return hero + est + estBtn + subs().map((s) => {
     const r = a[s.id] || { p: 0, t: 0 };
     const pct = r.t ? Math.round((r.p / r.t) * 100) : null;
     const need = r.t && pct < 75 ? Math.ceil((0.75 * r.t - r.p) / 0.25) : 0;
@@ -24,7 +30,8 @@ function attendance(d) {
     const note = !r.t ? "No classes marked yet" : need ? `Attend the next ${need} classes to reach 75%` : `You can miss ${spare} more and stay at 75%`;
     return `<div style="${card}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${s.icon || "📘"} ${E(s.name)}</b>
       <b style="color:${pct === null ? "inherit" : pct >= 75 ? "#0a8f5b" : "#d1342f"}">${pct === null ? "–" : pct + "%"}</b></div>
-      <div style="font-size:12px;opacity:.7;margin:4px 0 8px">${r.p}/${r.t} classes · ${note}</div>
+      <div style="position:relative;height:8px;background:#eef2f7;border-radius:9px;margin:10px 0 6px"><div style="height:8px;width:${pct || 0}%;background:${pct === null || pct >= 75 ? "#10b981" : "#f43f5e"};border-radius:9px"></div><div style="position:absolute;top:-3px;left:75%;width:2px;height:14px;background:#334155"></div></div>
+      <div style="font-size:12px;opacity:.7;margin:0 0 8px">${r.p}/${r.t} classes · ${note}</div>
       <button class="btn-gold" style="padding:7px 14px" onclick="campusMark('${s.id}',1)">Present</button>
       <button class="btn-ghost" style="padding:7px 14px" onclick="campusMark('${s.id}',0)">Absent</button>
       <button class="btn-ghost" style="padding:7px 10px" onclick="campusMark('${s.id}',-1)">Undo</button>
@@ -56,19 +63,33 @@ function grades(d) {
       <select onchange="campusGrade('${s.id}',this.value)" style="padding:8px;border-radius:10px;border:1px solid var(--border,#d1d5db);background:transparent;color:inherit">
       <option value="">Grade</option>${Object.keys(GP).map((k) => `<option ${v === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>`;
   }).join("");
-  return `<div style="${card};text-align:center"><div style="font-size:12px;opacity:.7">SGPA for this semester</div>
-    <div style="font-size:34px;font-weight:800">${cr ? (pts / cr).toFixed(2) : "–"}</div>
-    <div style="font-size:11px;opacity:.6">Uses a 10-point scale (O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0). Check your university's grade table.</div></div>${rows}`;
+  const pl = plan(), sg = cr ? pts / cr : 0;
+  return `<div style="${card};background:linear-gradient(135deg,#b45309,#f59e0b);color:#fff;border:0"><div style="font-size:12px;opacity:.85">SGPA this semester</div>
+    <div style="font-size:42px;font-weight:800">${cr ? sg.toFixed(2) : "—"}</div>
+    <div style="position:relative;height:9px;background:rgba(255,255,255,.3);border-radius:9px;margin:8px 0"><div style="height:9px;width:${sg * 10}%;background:#fff;border-radius:9px"></div>${pl.tg ? `<div style="position:absolute;top:-3px;left:${pl.tg * 10}%;width:3px;height:15px;background:#1e293b;border-radius:2px"></div>` : ""}</div>
+    <div style="font-size:13px">${pl.tg ? `Target ${pl.tg}. ${E(pl.sg ? pl.sg.text : "")}` : "Set a target SGPA in Goals to see the grades you need."}</div>
+    <div style="font-size:12px;opacity:.85;margin-top:6px">${cr} of ${subs().reduce((n, s) => n + (Number(s.credits) || 4), 0)} credits graded</div></div>
+    <div style="font-size:11px;opacity:.6;margin:0 2px 10px">Uses a 10-point scale (O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0). Check your university's grade table.</div>${rows}`;
+}
+function ttGrid(d) {
+  const tt = d.tt || {}, times = [...new Set(DAYS.flatMap((x) => (tt[x] || []).map((c) => c.time)))].sort(), total = DAYS.reduce((n, x) => n + (tt[x] || []).length, 0);
+  if (!total) return `<div style="${card};text-align:center;padding:22px"><div style="font-size:34px">🗓️</div><b>No timetable yet</b><div style="font-size:13px;opacity:.7;margin-top:4px">Upload your timetable above, or add classes by hand below.</div></div>`;
+  const colour = (name) => { const s = subs().find((x) => x.name === name); return (s && s.color) || "#6366f1"; };
+  const days = DAYS.filter((x) => (tt[x] || []).length || ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(x));
+  const cell = (day, t) => (tt[day] || []).filter((c) => c.time === t).map((c) => `<div style="background:${colour(c.sub)}22;border-left:3px solid ${colour(c.sub)};border-radius:8px;padding:5px 6px;font-size:11px;line-height:1.25"><b>${E(c.sub)}</b>${c.room ? `<div style="opacity:.65">${E(c.room)}</div>` : ""}</div>`).join("");
+  return `<div style="${card};padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px"><b>Your week</b><span style="font-size:12px;opacity:.7">${total} classes a week</span></div>
+    <div style="overflow-x:auto"><table style="border-collapse:separate;border-spacing:4px;min-width:${70 + days.length * 92}px;width:100%;table-layout:fixed"><thead><tr><th style="width:52px"></th>${days.map((x) => `<th style="font-size:12px;padding:6px 0;border-radius:8px;${x === ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()] ? "background:#4f46e5;color:#fff" : "background:#f1f5f9"}">${x}</th>`).join("")}</tr></thead>
+    <tbody>${times.map((t) => `<tr><td style="font-size:11px;font-weight:700;color:#4f46e5;vertical-align:top;padding-top:6px">${E(t)}</td>${days.map((x) => `<td style="vertical-align:top">${cell(x, t)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
 }
 function timetable(d) {
   const tt = d.tt || {};
   const photo = `<div style="${card}"><b>📷 Timetable photo</b><div style="font-size:12px;opacity:.7;margin:4px 0 8px">Keep a picture of your official timetable handy. Saved on this device.</div>
     ${d.ttimg ? `<img src="${d.ttimg}" style="width:100%;border-radius:10px;margin-bottom:8px" alt="Timetable"><button class="btn-ghost" style="padding:6px 12px" onclick="campusDelPhoto()">Remove photo</button>` : `<input type="file" accept="image/*" onchange="campusPhoto(this)">`}</div>`;
   const opts = subs().map((s) => `<option value="${E(s.name)}">${E(s.name)}</option>`).join("");
-  return photo + `<div style="${card}"><b>Add a class</b><select id="cp-day" style="${inp}">${DAYS.map((x) => `<option>${x}</option>`).join("")}</select>
+  return ttGrid(d) + photo + `<div style="${card}"><b>Add a class</b><select id="cp-day" style="${inp}">${DAYS.map((x) => `<option>${x}</option>`).join("")}</select>
     <input id="cp-time" type="time" style="${inp}"><select id="cp-tsub" style="${inp}">${opts}</select><input id="cp-room" placeholder="Room (optional)" style="${inp}">
     <button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusAddClass()">Add</button></div>` +
-    DAYS.map((day) => {
+    `<div style="font-weight:700;margin:6px 2px 8px">Edit classes</div>` + DAYS.map((day) => {
       const l = (tt[day] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
       return `<div style="${card}"><b>${day}</b>${l.map((c, i) => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px">
         <span><b>${E(c.time)}</b> · ${E(c.sub)}${c.room ? " · " + E(c.room) : ""}</span><a href="#" onclick="campusDelClass('${day}',${i});return false" style="color:#d1342f">remove</a></div>`).join("") || "<div style='font-size:12px;opacity:.6;margin-top:6px'>No classes</div>"}</div>`;
@@ -89,9 +110,9 @@ function plan() {
   return { total, done, left, pctDone: total ? Math.round((done / total) * 100) : 0, weeks, perWeek: weeks && left ? Math.ceil(left / weeks) : null, end: d.semEnd,
     pct, need, spare, cpw, weeksNeeded: need && cpw ? Math.ceil(need / cpw) : null, sg, tg, sgpa: cr ? (pts / cr).toFixed(2) : null };
 }
-const scanBox = (kind) => `<div style="${card}"><b>📸 Scan ${kind === "timetable" ? "your timetable" : "your attendance sheet"}</b>
-  <div style="font-size:12px;opacity:.7;margin:4px 0 8px">Take a clear, straight photo or choose a screenshot. It is read on this phone and not uploaded. Always check the result before adding it.</div>
-  <input type="file" accept="image/*" onchange="campusScan('${kind}',this)"></div>`;
+const scanBox = (kind) => `<div style="${card};background:linear-gradient(135deg,#eef2ff,#fff)"><b>${kind === "timetable" ? "📥 Add your timetable" : "📥 Import attendance"}</b>
+  <div style="font-size:12px;opacity:.7;margin:4px 0 10px">Upload a ${kind === "timetable" ? "photo, PDF or Excel sheet of your timetable" : "photo, PDF or Excel sheet of your attendance"}. It is read on this phone and not uploaded. Check the result before adding it.</div>
+  <label class="btn-gold" style="display:inline-block;padding:10px 18px;cursor:pointer">Choose photo, PDF or Excel<input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv" style="display:none" onchange="campusScan('${kind}',this)"></label></div>`;
 function scanPanel() {
   if (!scan) return "";
   if (scan.busy) return `<div style="${card}"><b>Reading image…</b><div id="cp-scan-status" style="font-size:13px;margin-top:6px">${E(scan.msg)}</div></div>`;
@@ -113,6 +134,7 @@ function goals(d) {
   const p = plan();
   const line = (icon, t) => `<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border,#eef0f3);font-size:14px"><span>${icon}</span><span>${t}</span></div>`;
   return `<div style="${card}"><b>Set your goals</b><label style="display:block;font-size:12px;margin-top:10px">Semester end or exam start date</label><input id="cp-end" type="date" value="${E(d.semEnd || "")}" style="${inp}">
+    <label style="display:block;font-size:12px;margin-top:10px">Semester start date</label><input id="cp-ss" type="date" value="${E(d.semStart || "")}" style="${inp}">
     <label style="display:block;font-size:12px;margin-top:10px">Target SGPA (out of 10)</label><input id="cp-tg" type="number" step="0.1" min="0" max="10" value="${E(d.targetSgpa || "")}" style="${inp}">
     <button class="btn-gold" style="margin-top:12px;padding:9px 16px" onclick="campusSaveGoals()">Save goals</button></div>
     <div style="${card}"><b>Your weekly targets</b>${plan_lines(p, line)}</div>`;
@@ -133,11 +155,13 @@ function renderCampus() {
 const set = (fn) => { const d = load(); fn(d); save(d); redraw(); };
 Object.assign(window, {
   renderCampus, campusPlan: plan, campusPlanLines: (line) => plan_lines(plan(), line),
-  campusSaveGoals: () => set((d) => { d.semEnd = document.getElementById("cp-end").value; d.targetSgpa = document.getElementById("cp-tg").value; }),
+  campusSaveGoals: () => set((d) => { d.semEnd = document.getElementById("cp-end").value; d.semStart = document.getElementById("cp-ss").value; d.targetSgpa = document.getElementById("cp-tg").value; }),
   campusScanDiscard: () => { scan = null; redraw(); },
   campusScan: async (kind, inp) => { const file = inp.files && inp.files[0]; if (!file) return; scan = { kind, busy: true, msg: "Loading the scanner (first time takes a few seconds)…" }; redraw();
-    try { const text = await window.nfsuOcr.readText(file, (p) => { const el = document.getElementById("cp-scan-status"); if (el) el.textContent = `Reading text… ${p}%`; });
-      scan = { kind, raw: text, rows: kind === "timetable" ? window.nfsuOcr.parseTimetable(text, subs()) : window.nfsuOcr.parseAttendance(text, subs()) }; }
+    try { const O = window.nfsuOcr, got = await O.readFile(file, (p) => { const el = document.getElementById("cp-scan-status"); if (el) el.textContent = `Reading text… ${p}%`; }), text = got.text;
+      let rows = [];
+      if (kind === "timetable") { rows = (got.grids || []).flatMap((g) => O.parseGrid(g, subs())); if (!rows.length) rows = O.parseTimetable(text, subs()); } else rows = O.parseAttendance(text, subs());
+      scan = { kind, raw: text, rows }; }
     catch (e) { scan = { kind, err: String(e && e.message || e) }; } redraw(); },
   campusScanApply: () => { const sc = scan; if (!sc) return; set((d) => { sc.rows.forEach((r, i) => { if (!document.getElementById("cp-sk-" + i) || !document.getElementById("cp-sk-" + i).checked) return;
       const s = subs().find((x) => x.id === document.getElementById("cp-ss-" + i).value); if (!s) return;
@@ -148,6 +172,9 @@ Object.assign(window, {
     if (v === 1) { r.p++; r.t++; } else if (v === 0) { r.t++; } else if (r.t) { r.t--; if (r.p > r.t) r.p = r.t; } d.att[id] = r; }),
   campusAddTask: () => { const title = document.getElementById("cp-title").value.trim(); if (!title) return;
     set((d) => { (d.tasks = d.tasks || []).push({ id: "t" + Date.now(), title, sub: document.getElementById("cp-sub").value, due: document.getElementById("cp-due").value, done: false }); }); },
+  campusEstimate: () => { const v = document.getElementById("cp-start").value; if (!v) return; set((d) => { d.semStart = v; d.att = d.att || {}; const cnt = {}; const end = new Date(); end.setHours(0, 0, 0, 0);
+    for (let t = new Date(v + "T00:00:00"); t <= end; t.setDate(t.getDate() + 1)) { const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getDay()]; ((d.tt || {})[day] || []).forEach((c) => { cnt[c.sub] = (cnt[c.sub] || 0) + 1; }); }
+    subs().forEach((s) => { if (cnt[s.name] && !(d.att[s.id] && d.att[s.id].t)) d.att[s.id] = { p: cnt[s.name], t: cnt[s.name] }; }); d.estimated = true; }); },
   campusSetAtt: (id) => set((d) => { const p = Math.max(0, parseInt(document.getElementById("cp-ap-" + id).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-at-" + id).value, 10) || 0); (d.att = d.att || {})[id] = { p, t }; }),
   campusPhoto: (inp) => { const file = inp.files && inp.files[0]; if (!file) return; const img = new Image(); const url = URL.createObjectURL(file);
     img.onload = () => { const w = Math.min(1000, img.width), h = Math.round(img.height * (w / img.width)); const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
