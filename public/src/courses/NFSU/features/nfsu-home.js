@@ -13,7 +13,7 @@ const lnk = (txt, tab) => `<a href="#" style="font-size:13px;font-weight:600;col
 const ring = (pct) => { const r = 40, c = 2 * Math.PI * r, v = pct === null ? 0 : pct;
   return `<svg width="104" height="104" viewBox="0 0 104 104"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pct !== null && pct < 75 ? "#fda4af" : "#6ee7b7"}"/><stop offset="1" stop-color="${pct !== null && pct < 75 ? "#fb7185" : "#34d399"}"/></linearGradient></defs>
   <circle cx="52" cy="52" r="${r}" stroke="rgba(255,255,255,.18)" stroke-width="10" fill="none"/><circle cx="52" cy="52" r="${r}" stroke="url(#rg)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 52 52)"/>
-  <text x="52" y="${pct === null ? 58 : 56}" text-anchor="middle" font-size="${pct === null ? 22 : 24}" font-weight="800" fill="#fff">${pct === null ? "—" : pct + "%"}</text>${pct === null ? "" : `<text x="52" y="70" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.75)">attendance</text>`}</svg>`; };
+  <text x="52" y="${pct === null ? 58 : 56}" text-anchor="middle" font-size="${pct === null ? 22 : 24}" font-weight="800" fill="#fff">${pct === null ? "Add" : pct + "%"}</text><text x="52" y="70" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.75)">attendance</text></svg>`; };
 const when = (due) => { if (!due) return ""; const n = Math.round((new Date(due + "T00:00:00") - new Date(new Date().toDateString())) / 864e5);
   const chip = (t, bg, fg) => `<span style="background:${bg};color:${fg};padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap">${t}</span>`;
   return n < 0 ? chip("Overdue", "#ffe4e6", "#be123c") : n === 0 ? chip("Today", "#fef3c7", "#b45309") : chip(`${n} day${n > 1 ? "s" : ""}`, "#e0e7ff", "#3730a3"); };
@@ -45,6 +45,7 @@ function renderNfsuHome() {
   const week = DAYS.map((d, k) => { const n = ((c.tt || {})[d] || []).length, on = d === day, dt = new Date(mon); dt.setDate(mon.getDate() + k);
     return `<div style="flex:1;text-align:center;padding:9px 0;border-radius:14px;${on ? "background:linear-gradient(135deg,#1e3a8a,#3b5bdb);color:#fff;box-shadow:0 6px 14px rgba(30,58,138,.3)" : "background:#f1f5f9"}"><div style="font-size:11px;opacity:.8">${d}</div><div style="font-weight:800;font-size:18px;line-height:1.2">${dt.getDate()}</div><div style="font-size:10px;opacity:.7">${n ? n + (n > 1 ? " classes" : " class") : "free"}</div></div>`; }).join("");
   const tile = (icon, label, act, bg, fg) => `<button onclick="${act}" style="border:0;border-radius:18px;padding:14px 4px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px rgba(30,58,138,.07);cursor:pointer;font:inherit;color:inherit"><span style="width:42px;height:42px;border-radius:14px;background:${bg};display:grid;place-items:center;margin:0 auto">${ic(icon, fg, 22)}</span><div style="font-size:12px;font-weight:600;margin-top:8px">${label}</div></button>`;
+  setTimeout(() => showSetup(steps, doneN), 700);
   return `<div class="fade-in">
     <div style="position:relative;overflow:hidden;border-radius:26px;padding:20px;margin-bottom:14px;color:#fff;background:radial-gradient(circle at 85% 0%,#7c8df5 0,transparent 45%),radial-gradient(circle at 0% 100%,#2b4acb 0,transparent 50%),linear-gradient(135deg,#142a6b,#1e3a8a 55%,#3b5bdb);box-shadow:0 14px 30px rgba(30,58,138,.35)">
       <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800">${hello}</div><div style="font-size:13px;opacity:.8;margin-top:2px">${now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</div></div>
@@ -54,10 +55,6 @@ function renderNfsuHome() {
       ${[["check", "Attendance", pct === null ? "—" : pct + "%", GO("attendance"), "#dcfce7", "#15803d"], ["chart", "SGPA", P && P.sgpa ? P.sgpa : "—", GO("grades"), "#fef3c7", "#b45309"], ["list", "Assignments", tasks.length, GO("tasks"), "#ffe4e6", "#be123c"],
          ["cal", "Timetable", today.length + " today", GO("timetable"), "#e0e7ff", "#3730a3"], ["target", "Goals", P && P.tg ? "Aim " + P.tg : "Set", GO("goals"), "#fce7f3", "#be185d"], ["book", "Syllabus", P ? P.pctDone + "%" : "—", "switchView('subjects')", "#cffafe", "#0e7490"], ["folder", "Materials", "Notes", "switchView('files')", "#dcfce7", "#15803d"], ["bot", "AI Help", "Ask", "switchView('ai')", "#fce7f3", "#be185d"]]
         .map(([i, l, v, go, bg, fg]) => `<button onclick="${go}" style="text-align:left;border:0;border-radius:20px;padding:11px 8px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px rgba(30,58,138,.08);cursor:pointer;font:inherit;color:inherit"><span style="width:32px;height:32px;border-radius:10px;background:${bg};display:grid;place-items:center">${ic(i, fg, 17)}</span><div style="font-size:15px;font-weight:800;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</div><div style="font-size:11px;opacity:.65">${l}</div></button>`).join("")}</div>
-    ${doneN < steps.length ? `<div style="${box};background:linear-gradient(135deg,#eef2ff,#fff)">${head("check", "Set up your campus", `<span style="font-size:13px;font-weight:700;color:#3b5bdb">${doneN}/${steps.length}</span>`)}
-      <div style="height:6px;background:#e0e7ff;border-radius:9px;margin:4px 0 8px"><div style="height:6px;width:${(doneN / steps.length) * 100}%;background:#3b5bdb;border-radius:9px"></div></div>
-      ${steps.map(([t, tab, ok]) => `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;${ok ? "background:#3b5bdb" : "border:2px solid #c7d2fe"}">${ok ? ic("check", "#fff", 13) : ""}</span>
-        <span style="flex:1;${ok ? "opacity:.5;text-decoration:line-through" : "font-weight:600"}">${t}</span>${!ok && tab ? lnk("Open", tab) : ""}${!ok && !tab ? `<a href="#" style="font-size:13px;font-weight:600;color:#3b5bdb;text-decoration:none" onclick="switchView('subjects');return false">Open</a>` : ""}</div>`).join("")}</div>` : ""}
     ${low.length ? `<div style="${box};background:#fff1f2;border-color:#fecdd3"><b style="color:#be123c">${low.length} subject${low.length > 1 ? "s" : ""} below 75% attendance</b> ${lnk("Review", "attendance")}</div>` : ""}
     <div style="${box}">${head("cal", "Today · " + now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" }), lnk("Timetable", "timetable"))}
       ${today.map(classRow).join("") || `<div style="font-size:14px;opacity:.6;padding:6px 0 10px">No classes today. Enjoy the free time, or add your timetable.</div>`}
@@ -72,6 +69,21 @@ function renderNfsuHome() {
     ${c.ttimg ? `<div style="${box};padding:12px">${head("cal", "My timetable")}<img src="${c.ttimg}" onclick="campusTab('timetable');switchView('campus')" style="width:100%;border-radius:14px;cursor:pointer" alt="Timetable"></div>` : ""}
   </div>`;
 }
+function showSetup(steps, done) {
+  if (done >= steps.length || sessionStorage.getItem("nfsu_setup_seen") || localStorage.getItem("nfsu_setup_never") || window.state.view !== "dashboard" || document.getElementById("nfsu-setup")) return;
+  sessionStorage.setItem("nfsu_setup_seen", "1");
+  const row = ([t, tab, ok]) => `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eef0f5"><span style="width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;${ok ? "background:#4f46e5" : "border:2px solid #c7d2fe"}">${ok ? ic("check", "#fff", 13) : ""}</span>
+    <span style="flex:1;font-size:14px;${ok ? "opacity:.5;text-decoration:line-through" : "font-weight:600"}">${t}</span>${ok ? "" : `<button onclick="nfsuSetupGo('${tab}')" style="border:0;background:#eef2ff;color:#4338ca;font-weight:700;border-radius:10px;padding:7px 12px">Open</button>`}</div>`;
+  const el = document.createElement("div"); el.id = "nfsu-setup";
+  el.style.cssText = "position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px";
+  el.innerHTML = `<div style="width:100%;max-width:440px;background:var(--card,#fff);border-radius:24px;padding:20px;box-shadow:0 20px 50px rgba(15,23,42,.3)">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Set up your campus</b><span style="font-weight:700;color:#4f46e5">${done}/${steps.length}</span></div>
+    <div style="height:6px;background:#e0e7ff;border-radius:9px;margin:10px 0 6px"><div style="height:6px;width:${(done / steps.length) * 100}%;background:#4f46e5;border-radius:9px"></div></div>
+    ${steps.map(row).join("")}
+    <div style="display:flex;gap:8px;margin-top:14px"><button onclick="nfsuSetupLater()" class="btn-gold" style="flex:1;padding:11px">Later</button><button onclick="nfsuSetupNever()" style="flex:1;border:1px solid #e2e8f0;background:transparent;color:inherit;border-radius:12px;padding:11px">Don't show again</button></div></div>`;
+  document.body.appendChild(el);
+}
+const closeSetup = () => { const e = document.getElementById("nfsu-setup"); if (e) e.remove(); };
 const NAMES = { subjects: [/Study Subjects|Study\b/, "Syllabus"], dashboard: [/Overview/, "Home"] };
 function relabel() {
   if (!document.documentElement.classList.contains("site-nfsu")) return;
@@ -80,5 +92,8 @@ function relabel() {
   document.querySelectorAll("[onclick*='showCourseSelector']").forEach((el) => fix(el, /^\s*Course\b|\bCourse\s*$/, "Semester"));
 }
 setTimeout(relabel, 1500); setTimeout(relabel, 4000);
-Object.assign(window, { renderNfsuHome });
+Object.assign(window, { renderNfsuHome,
+  nfsuSetupLater: closeSetup,
+  nfsuSetupNever: () => { localStorage.setItem("nfsu_setup_never", "1"); closeSetup(); },
+  nfsuSetupGo: (tab) => { closeSetup(); if (tab) { window.campusTab(tab); window.switchView("campus"); } else window.switchView("subjects"); } });
 export { renderNfsuHome };
