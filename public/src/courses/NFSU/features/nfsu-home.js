@@ -92,6 +92,29 @@ function relabel() {
   document.querySelectorAll("[onclick*='showCourseSelector']").forEach((el) => fix(el, /^\s*Course\b|\bCourse\s*$/, "Semester"));
 }
 setTimeout(relabel, 1500); setTimeout(relabel, 4000);
+function tabbar() {
+  if (!document.documentElement.classList.contains("site-nfsu") || document.getElementById("nfsu-tabbar")) return;
+  const bar = document.createElement("nav"); bar.id = "nfsu-tabbar"; bar.setAttribute("aria-label", "Main");
+  bar.innerHTML = [["dashboard", "🏠", "Home"], ["subjects", "📚", "Syllabus"], ["campus", "🎓", "Campus"], ["files", "🗂️", "Materials"], ["ai", "🤖", "AI Help"]]
+    .map(([v, i, t]) => `<button data-v="${v}" onclick="switchView('${v}')"><span class="ic">${i}</span>${t}</button>`).join("");
+  const handle = document.createElement("button"); handle.id = "nfsu-handle"; handle.setAttribute("aria-label", "Show menu bar"); handle.textContent = "⌃";
+  const show = () => { bar.classList.remove("hide"); handle.classList.remove("on"); }, hide = () => { bar.classList.add("hide"); handle.classList.add("on"); };
+  handle.onclick = show; document.body.append(bar, handle);
+  let last = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY, d = y - last; last = y;
+    const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+    if (y < 60 || d < -6 || atEnd) show(); else if (d > 8) hide();
+  }, { passive: true });
+  setInterval(() => bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === (window.state && window.state.view))), 400);
+}
+function themeBtn() {
+  if (!document.documentElement.classList.contains("site-nfsu") || document.getElementById("nfsu-theme")) return;
+  const host = document.querySelector(".nav-hamburger"); if (!host || !host.parentNode) return;
+  const b = document.createElement("button"); b.id = "nfsu-theme"; b.setAttribute("aria-label", "Switch light or dark mode"); b.textContent = "🌓"; b.onclick = () => window.__toggleTheme && window.__toggleTheme();
+  host.parentNode.insertBefore(b, host);
+}
+setTimeout(tabbar, 600); setTimeout(themeBtn, 800);
 Object.assign(window, { renderNfsuHome,
   nfsuSetupLater: closeSetup,
   nfsuSetupNever: () => { localStorage.setItem("nfsu_setup_never", "1"); closeSetup(); },
