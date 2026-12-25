@@ -82,7 +82,7 @@ function grades(d) {
     <div style="position:relative;height:9px;background:rgba(255,255,255,.3);border-radius:9px;margin:8px 0"><div style="height:9px;width:${sg * 10}%;background:#fff;border-radius:9px"></div>${pl.tg ? `<div style="position:absolute;top:-3px;left:${pl.tg * 10}%;width:3px;height:15px;background:#1e293b;border-radius:2px"></div>` : ""}</div>
     <div style="font-size:13px">${pl.tg ? `Target ${pl.tg}. ${E(pl.sg ? pl.sg.text : "")}` : "Set a target SGPA in Goals to see the grades you need."}</div>
     <div style="font-size:12px;opacity:.85;margin-top:6px">${cr} of ${subs().reduce((n, s) => n + (Number(s.credits) || 4), 0)} credits graded</div></div>
-    <div style="font-size:11px;opacity:.6;margin:0 2px 10px">Uses a 10-point scale (O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0). Check your university's grade table.</div>${rows}`;
+    <div style="font-size:11px;opacity:.6;margin:0 2px 10px">Uses a 10-point scale (O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0). Check your university's grade table.</div>${cpiSection(d)}<div style="font-weight:700;margin:6px 2px 8px">This semester's grades</div>${rows}`;
 }
 function ttGrid(d) {
   const tt = d.tt || {}, times = [...new Set(DAYS.flatMap((x) => (tt[x] || []).map((c) => c.time)))].sort(), total = DAYS.reduce((n, x) => n + (tt[x] || []).length, 0);
@@ -108,6 +108,58 @@ function timetable(d) {
         <span><b>${E(c.time)}</b> · ${E(c.sub)}${c.room ? " · " + E(c.room) : ""}</span><a href="#" onclick="campusDelClass('${day}',${i});return false" style="color:#d1342f">remove</a></div>`).join("") || "<div style='font-size:12px;opacity:.6;margin-top:6px'>No classes</div>"}</div>`;
     }).join("");
 }
+const TOTAL = 10, CUR = { nfsu1: 1, nfsu: 2, nfsu3: 3, nfsu4: 4, nfsu5: 5, nfsu6: 6, nfsu7: 7, nfsu8: 8, nfsu9: 9, nfsu10: 10 };
+const RO = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+let whatIf = null;
+function cpiModel(d) {
+  const cur = CUR[localStorage.getItem("activeCourse")] || 0, S = subs(); let lp = 0, lc = 0;
+  S.forEach((s) => { const k = Number(s.credits) || 4, g = (d.grades || {})[s.id]; if (g && GP[g] !== undefined) { lp += GP[g] * k; lc += k; } });
+  const rows = []; for (let n = 1; n <= TOTAL; n++) { const h = (d.hist || {})[n];
+    if (n === cur && lc) rows.push({ n, sgpa: lp / lc, cr: lc, live: true }); else if (h && Number(h.sgpa) > 0) rows.push({ n, sgpa: Number(h.sgpa), cr: Number(h.credits) || 24 }); }
+  const pts = rows.reduce((a, r) => a + r.sgpa * r.cr, 0), C = rows.reduce((a, r) => a + r.cr, 0), cpi = C ? pts / C : null;
+  const avgCr = rows.length ? C / rows.length : 24, last = rows.length ? Math.max(...rows.map((r) => r.n)) : 0, fut = TOTAL - last, Cf = fut * avgCr, goal = Number(d.goalCpi) || 0;
+  const need = fut > 0 && goal ? (goal * (C + Cf) - pts) / Cf : null, best = fut > 0 && C ? (pts + 10 * Cf) / (C + Cf) : cpi;
+  const latest = rows.length ? rows[rows.length - 1].sgpa : null, pace = fut > 0 && C && latest ? (pts + latest * Cf) / (C + Cf) : cpi;
+  return { rows, cpi, C, avgCr, last, fut, Cf, pts, goal, need, best, pace, latest, cur };
+}
+function chart(M, w) {
+  const W = 330, H = 190, L = 26, B = 24, T = 10, ph = H - B - T, y = (v) => T + ((10 - Math.max(5, v)) / 5) * ph, bw = (W - L - 6) / TOTAL, x = (n) => L + (n - 0.5) * bw;
+  const by = Object.fromEntries(M.rows.map((r) => [r.n, r])); let run = 0, rc = 0; const line = [], proj = [], bars = [];
+  for (let n = 1; n <= TOTAL; n++) { const r = by[n];
+    if (r) { run += r.sgpa * r.cr; rc += r.cr; line.push([x(n), y(run / rc)]); bars.push(`<rect x="${x(n) - bw * 0.3}" y="${y(r.sgpa)}" width="${bw * 0.6}" height="${H - B - y(r.sgpa)}" rx="5" fill="${r.live ? "#6366f1" : "#a5b4fc"}"/>`); if (n === M.last) proj.push([x(n), y(run / rc)]); }
+    else if (n > M.last && w !== null && rc) { run += w * M.avgCr; rc += M.avgCr; proj.push([x(n), y(run / rc)]); bars.push(`<rect x="${x(n) - bw * 0.3}" y="${y(w)}" width="${bw * 0.6}" height="${H - B - y(w)}" rx="5" fill="#e0e7ff" stroke="#a5b4fc" stroke-dasharray="3 3"/>`); } }
+  const path = (a) => a.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${[6, 8, 10].map((v) => `<line x1="${L}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0"/><text x="2" y="${y(v) + 3}" font-size="9" fill="#94a3b8">${v}</text>`).join("")}
+    ${M.goal ? `<line x1="${L}" x2="${W - 4}" y1="${y(M.goal)}" y2="${y(M.goal)}" stroke="#10b981" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - 4}" y="${y(M.goal) - 4}" font-size="9" text-anchor="end" fill="#059669">Goal ${M.goal}</text>` : ""}
+    ${bars.join("")}${line.length > 1 ? `<path d="${path(line)}" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>` : ""}${proj.length > 1 ? `<path d="${path(proj)}" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/>` : ""}
+    ${line.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#f59e0b"/>`).join("")}
+    ${Array.from({ length: TOTAL }, (_, i) => `<text x="${x(i + 1)}" y="${H - 8}" font-size="9" text-anchor="middle" fill="#64748b">${RO[i + 1]}</text>`).join("")}</svg>`;
+}
+function cpiSection(d) {
+  const M = cpiModel(d), w = whatIf !== null ? whatIf : (M.need !== null && M.need > 0 ? Math.min(10, Math.max(5, M.need)) : (M.latest || 8));
+  const gap = M.goal && M.cpi !== null ? M.goal - M.cpi : null;
+  const verdict = M.cpi === null ? "Add your past semesters below to see your CPI." : !M.goal ? "Set a goal CPI to see how far you are." : gap <= 0 ? "You have reached your goal CPI. Keep it up." :
+    M.fut === 0 ? `You are ${gap.toFixed(2)} short of your goal, and no semesters are left.` : M.need > 10 ? `Even perfect 10s every semester would give a CPI of ${M.best.toFixed(2)}, below your goal.` : `You need an average SGPA of <b>${Math.max(M.need, 0).toFixed(2)}</b> in the next ${M.fut} semester${M.fut > 1 ? "s" : ""}.`;
+  const outcome = (v) => M.rows.length && M.fut > 0 ? ((M.pts + v * M.Cf) / (M.C + M.Cf)).toFixed(2) : M.cpi !== null ? M.cpi.toFixed(2) : "—";
+  const histRows = Array.from({ length: TOTAL }, (_, i) => { const n = i + 1, h = (d.hist || {})[n] || {}, live = M.rows.find((r) => r.n === n && r.live);
+    return `<div style="display:grid;grid-template-columns:48px 1fr 1fr;gap:8px;align-items:center;margin-top:8px"><b style="font-size:13px">Sem ${RO[n]}</b>${live ? `<span style="grid-column:2 / 4;font-size:12px;opacity:.7">Calculated from your grades below (${live.sgpa.toFixed(2)})</span>`
+      : `<input id="cp-h-s-${n}" type="number" step="0.01" min="0" max="10" value="${E(h.sgpa || "")}" placeholder="SGPA" style="${inp};margin:0"><input id="cp-h-c-${n}" type="number" min="0" value="${E(h.credits || "")}" placeholder="Credits (24)" style="${inp};margin:0">`}</div>`; }).join("");
+  return `<div style="${card};background:linear-gradient(135deg,#312e81,#4f46e5 60%,#7c3aed);color:#fff;border:0">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:12px;opacity:.8">Cumulative CPI</div><div style="font-size:44px;font-weight:800;line-height:1.1">${M.cpi === null ? "—" : M.cpi.toFixed(2)}</div></div>
+        <div style="text-align:right"><div style="font-size:12px;opacity:.8">Goal CPI</div><div style="font-size:26px;font-weight:800">${M.goal || "—"}</div>${gap !== null ? `<span style="font-size:11px;background:rgba(255,255,255,.2);border-radius:99px;padding:3px 10px">${gap <= 0 ? "Goal reached" : gap.toFixed(2) + " to go"}</span>` : ""}</div></div>
+      <div style="position:relative;height:9px;background:rgba(255,255,255,.25);border-radius:9px;margin:14px 0 8px"><div style="height:9px;width:${(M.cpi || 0) * 10}%;background:#fff;border-radius:9px"></div>${M.goal ? `<div style="position:absolute;top:-4px;left:${M.goal * 10}%;width:3px;height:17px;background:#34d399;border-radius:2px"></div>` : ""}</div>
+      <div style="font-size:13px">${verdict}</div>
+      <div style="display:flex;gap:8px;margin-top:12px"><input id="cp-gcpi" type="number" step="0.1" min="0" max="10" value="${E(d.goalCpi || "")}" placeholder="Goal CPI e.g. 8.5" style="${inp};margin:0;background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)"><button class="btn-gold" style="padding:0 16px;margin:0;background:#fff!important;color:#4338ca!important;box-shadow:none!important" onclick="campusSaveGoalCpi()">Save</button></div></div>
+    <div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center"><b>Your SGPA and CPI trend</b><span style="font-size:11px;opacity:.6">${M.rows.length} of ${TOTAL} semesters</span></div>
+      <div id="cp-chart" style="margin-top:8px">${chart(M, M.fut > 0 && M.rows.length ? w : null)}</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;opacity:.75;margin-top:6px"><span>▇ SGPA</span><span style="color:#d97706">━ CPI</span><span style="color:#059669">┅ Goal</span><span>▢ Projected</span></div></div>
+    ${M.rows.length && M.fut > 0 ? `<div style="${card}"><b>What if I score…</b><div style="font-size:12px;opacity:.7">Drag to see your CPI when you score this SGPA in each of the next ${M.fut} semesters.</div>
+      <input id="cp-wi" type="range" min="5" max="10" step="0.1" value="${w.toFixed(1)}" oninput="campusWhatIf(this.value)" style="width:100%;margin:12px 0">
+      <div id="cp-wi-out" style="font-size:14px">Every semester <b>${w.toFixed(1)}</b> → final CPI <b style="color:#4f46e5;font-size:20px">${outcome(w)}</b></div>
+      <div style="font-size:12px;opacity:.7;margin-top:6px">At your latest SGPA (${M.latest.toFixed(2)}) you would finish on <b>${M.pace.toFixed(2)}</b>. Best possible: <b>${M.best.toFixed(2)}</b>.</div></div>` : ""}
+    <details style="${card}" ${M.rows.length ? "" : "open"}><summary style="cursor:pointer;font-weight:700">Past semesters</summary><div style="font-size:12px;opacity:.7;margin-top:6px">Enter the SGPA from each marksheet. Credits default to 24.</div>${histRows}
+      <button class="btn-gold" style="margin-top:12px;padding:9px 16px" onclick="campusSaveHist()">Save semesters</button></details>`;
+}
 function plan() {
   const d = load(), S = subs(), prog = (window.state && window.state.progress) || {};
   let total = 0, done = 0; S.forEach((s) => (s.units || []).forEach((u) => (u.topics || []).forEach((_, i) => { total++; if (prog[`${s.id}-${u.id}-${i}`]) done++; })));
@@ -120,7 +172,8 @@ function plan() {
   const tg = Number(d.targetSgpa) || 0, rem = all - cr; let sg = null;
   if (tg && rem > 0) { const avg = (tg * all - pts) / rem; const gr = GRADES.find(([, v]) => v >= avg); sg = avg > 10 ? { text: `Target ${tg} is above the maximum for the remaining subjects` } : avg <= 4 ? { text: `You only need passing grades (P or better) to reach ${tg}` } : { text: `Aim for ${gr ? gr[0] : "O"} or better in the remaining subjects (average ${avg.toFixed(1)} points)` }; }
   else if (tg) sg = { text: `Your SGPA is ${(pts / cr).toFixed(2)} against a target of ${tg}` };
-  return { total, done, left, pctDone: total ? Math.round((done / total) * 100) : 0, weeks, perWeek: weeks && left ? Math.ceil(left / weeks) : null, end: d.semEnd,
+  const M = cpiModel(d);
+  return { cpi: M.cpi === null ? null : M.cpi.toFixed(2), goalCpi: M.goal, needAvg: M.need, futSem: M.fut, bestCpi: M.best, total, done, left, pctDone: total ? Math.round((done / total) * 100) : 0, weeks, perWeek: weeks && left ? Math.ceil(left / weeks) : null, end: d.semEnd,
     pct, need, spare, cpw, weeksNeeded: need && cpw ? Math.ceil(need / cpw) : null, sg, tg, sgpa: cr ? (pts / cr).toFixed(2) : null };
 }
 const scanBox = (kind) => `<div style="${card};background:linear-gradient(135deg,#eef2ff,#fff)"><b>${kind === "timetable" ? "📥 Add your timetable" : "📥 Import attendance"}</b>
@@ -155,11 +208,12 @@ function goals(d) {
 function plan_lines(p, line) {
   return line("📖", p.total ? (p.perWeek ? `Cover about <b>${p.perWeek} topics a week</b> to finish the syllabus by ${E(p.end)}. ${p.pctDone}% done, ${p.left} topics left.` : `${p.pctDone}% of the syllabus is done (${p.left} topics left). Set your semester end date to get a weekly target.`) : "Open the Syllabus section and tick topics as you finish them.")
     + line("🙋", p.pct === null ? "Add your attendance to get a target." : p.need ? `Attendance is ${p.pct}%. <b>Attend your next ${p.need} classes</b>${p.weeksNeeded ? ` (about ${p.weeksNeeded} week${p.weeksNeeded > 1 ? "s" : ""} of classes)` : ""} to reach 75%.` : `Attendance is ${p.pct}%. You can miss up to <b>${p.spare}</b> more classes and stay at 75%.`)
-    + line("🎯", p.sg ? p.sg.text : "Set a target SGPA to see the grades you need.");
+    + line("🎯", p.sg ? p.sg.text : "Set a target SGPA to see the grades you need.")
+    + (p.cpi ? line("📈", !p.goalCpi ? `Your CPI is ${p.cpi}. Set a goal CPI in the SGPA & CPI tab.` : Number(p.cpi) >= p.goalCpi ? `CPI ${p.cpi} meets your goal of ${p.goalCpi}.` : p.futSem === 0 ? `CPI ${p.cpi} is below your goal of ${p.goalCpi}.` : p.needAvg > 10 ? `Your goal CPI of ${p.goalCpi} is out of reach. The best possible is ${p.bestCpi.toFixed(2)}.` : `CPI ${p.cpi} → goal ${p.goalCpi}. Score an average SGPA of <b>${p.needAvg.toFixed(2)}</b> in the next ${p.futSem} semesters.`) : "");
 }
 function renderCampus() {
   const d = load();
-  const tabs = [["attendance", "Attendance"], ["tasks", "Assignments"], ["grades", "SGPA"], ["timetable", "Timetable"], ["goals", "Goals"]];
+  const tabs = [["attendance", "Attendance"], ["tasks", "Assignments"], ["grades", "SGPA & CPI"], ["timetable", "Timetable"], ["goals", "Goals"]];
   const body = ((tab === "attendance" || tab === "timetable") ? (scan && scan.kind === tab ? scanPanel() : scanBox(tab)) : "") + { attendance, tasks, grades, timetable, goals }[tab](d);
   return `<div class="fade-in"><h2 style="margin:0 0 4px">🎓 Campus</h2>
     <p style="margin:0 0 12px;font-size:13px;opacity:.7">Track attendance, deadlines, grades and your timetable. Saved on this device.</p>
@@ -188,6 +242,11 @@ Object.assign(window, {
   campusEstimate: () => { const v = document.getElementById("cp-start").value; if (!v) return; set((d) => { d.semStart = v; d.att = d.att || {}; const cnt = {}; const end = new Date(); end.setHours(0, 0, 0, 0);
     for (let t = new Date(v + "T00:00:00"); t <= end; t.setDate(t.getDate() + 1)) { const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getDay()]; ((d.tt || {})[day] || []).forEach((c) => { cnt[c.sub] = (cnt[c.sub] || 0) + 1; }); }
     subs().forEach((s) => { if (cnt[s.name] && !(d.att[s.id] && d.att[s.id].t)) d.att[s.id] = { p: cnt[s.name], t: cnt[s.name] }; }); d.estimated = true; }); },
+  campusSaveGoalCpi: () => set((d) => { d.goalCpi = document.getElementById("cp-gcpi").value; }),
+  campusSaveHist: () => set((d) => { d.hist = d.hist || {}; for (let n = 1; n <= TOTAL; n++) { const s = document.getElementById("cp-h-s-" + n); if (!s) continue; const v = parseFloat(s.value), c = parseInt(document.getElementById("cp-h-c-" + n).value, 10);
+      if (v > 0 && v <= 10) d.hist[n] = { sgpa: v, credits: c > 0 ? c : 24 }; else delete d.hist[n]; } }),
+  campusWhatIf: (v) => { whatIf = parseFloat(v); const d = load(), M = cpiModel(d), o = document.getElementById("cp-wi-out"), c = document.getElementById("cp-chart"); if (!o || !c) return;
+    const fin = M.rows.length && M.fut > 0 ? ((M.pts + whatIf * M.Cf) / (M.C + M.Cf)).toFixed(2) : "—"; o.innerHTML = `Every semester <b>${whatIf.toFixed(1)}</b> → final CPI <b style="color:#4f46e5;font-size:20px">${fin}</b>`; c.innerHTML = chart(M, whatIf); },
   campusSetAtt: (id) => set((d) => { const p = Math.max(0, parseInt(document.getElementById("cp-ap-" + id).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-at-" + id).value, 10) || 0); (d.att = d.att || {})[id] = { p, t }; }),
   campusPhoto: (inp) => { const file = inp.files && inp.files[0]; if (!file) return; const img = new Image(); const url = URL.createObjectURL(file);
     img.onload = () => { const w = Math.min(1000, img.width), h = Math.round(img.height * (w / img.width)); const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
