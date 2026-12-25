@@ -98,13 +98,16 @@ function tabbar() {
   bar.innerHTML = [["dashboard", "🏠", "Home"], ["subjects", "📚", "Syllabus"], ["campus", "🎓", "Campus"], ["files", "🗂️", "Materials"], ["ai", "🤖", "AI Help"]]
     .map(([v, i, t]) => `<button data-v="${v}" onclick="switchView('${v}')"><span class="ic">${i}</span>${t}</button>`).join("");
   const handle = document.createElement("button"); handle.id = "nfsu-handle"; handle.setAttribute("aria-label", "Show menu bar"); handle.textContent = "⌃";
-  const show = () => { bar.classList.remove("hide"); handle.classList.remove("on"); }, hide = () => { bar.classList.add("hide"); handle.classList.add("on"); };
-  handle.onclick = show; document.body.append(bar, handle);
+  let idle = 0;
+  const arm = () => { clearTimeout(idle); idle = setTimeout(() => hide(), 5000); };
+  const show = () => { bar.classList.remove("hide"); handle.classList.remove("on"); arm(); }, hide = () => { clearTimeout(idle); bar.classList.add("hide"); handle.classList.add("on"); };
+  handle.onclick = show; document.body.append(bar, handle); arm();
+  ["touchstart", "click", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (!bar.classList.contains("hide")) arm(); }, { passive: true }));
   let last = window.scrollY;
   window.addEventListener("scroll", () => {
     const y = window.scrollY, d = y - last; last = y;
     const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
-    if (y < 60 || d < -6 || atEnd) show(); else if (d > 8) hide();
+    if (d < -6 || atEnd) show(); else if (d > 8) hide(); else if (!bar.classList.contains("hide")) arm();
   }, { passive: true });
   setInterval(() => bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === (window.state && window.state.view))), 400);
 }

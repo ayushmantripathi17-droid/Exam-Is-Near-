@@ -6,8 +6,8 @@
 // structure) and fetch the new app fresh. See MIGRATION_NOTES.md.
 // ══════════════════════════════════════════════════════════
 
-const CACHE_NAME = 'exam-is-near-v12';
-const CACHE_STATIC = 'ein-static-v11';
+const CACHE_NAME = 'exam-is-near-v13';
+const CACHE_STATIC = 'ein-static-v12';
 
 // Core assets to pre-cache on install — NO external URLs (they fail in SW context)
 const PRECACHE_ASSETS = [

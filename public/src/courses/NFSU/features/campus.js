@@ -1,10 +1,14 @@
 // Campus tools for the NFSU site: attendance, assignments, SGPA, timetable. Stored on this device only.
 import "./ocr.js";
+import { AppStateShared } from "../../../core/app-state.js";
 const KEY = "nfsu_campus_v1";
 const GP = { "O": 10, "A+": 9, "A": 8, "B+": 7, "B": 6, "C": 5, "P": 4, "F": 0 };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let tab = "attendance";
 let scan = null;
+const up = {};
+const MB = (n) => (n / 1048576 >= 1 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+const toast = (m, t) => window.showToast && window.showToast(m, t || "info");
 const GRADES = [["P", 4], ["C", 5], ["B", 6], ["B+", 7], ["A", 8], ["A+", 9], ["O", 10]];
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const save = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* storage full or blocked */ } };
@@ -40,6 +44,15 @@ function attendance(d) {
       <button class="btn-ghost" style="padding:6px 10px" onclick="campusSetAtt('${s.id}')">Save</button></div></div>`;
   }).join("") || "<p>No subjects found.</p>";
 }
+function fileArea(x) {
+  const u = up[x.id];
+  if (u) return `<div style="margin:10px 0 0 28px;font-size:12px"><b>Uploading ${E(u.name)}… ${u.pct}%</b><div style="height:6px;background:#e0e7ff;border-radius:9px;margin-top:6px"><div style="height:6px;width:${u.pct}%;background:#4f46e5;border-radius:9px"></div></div></div>`;
+  if (x.file) return `<div style="margin:10px 0 0 28px;background:#f5f7ff;border:1px solid #e0e7ff;border-radius:14px;padding:10px"><div style="font-size:13px"><b>📎 ${E(x.file.name)}</b> <span style="opacity:.6">· ${MB(x.file.size)}</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn-gold" style="padding:7px 12px;font-size:12px" onclick="campusShare('${x.id}')">Share link</button><button class="btn-ghost" style="padding:7px 12px;font-size:12px" onclick="campusCopy('${x.id}')">Copy link</button>
+    <a class="btn-ghost" style="padding:7px 12px;font-size:12px;text-decoration:none" href="${E(x.file.url)}" target="_blank" rel="noopener">Open</a><button class="btn-ghost" style="padding:7px 12px;font-size:12px" onclick="campusRemoveFile('${x.id}')">Remove</button></div>
+    <div style="font-size:11px;opacity:.6;margin-top:6px">Anyone with this link can view the file. Remove it when you no longer need to share it.</div></div>`;
+  return `<label style="display:inline-block;margin:10px 0 0 28px;font-size:12px;font-weight:600;color:#4338ca;background:#eef2ff;border-radius:10px;padding:7px 12px;cursor:pointer">📎 Attach document<input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,image/*" style="display:none" onchange="campusUpload('${x.id}',this)"></label>`;
+}
 function tasks(d) {
   const t = (d.tasks || []).slice().sort((x, y) => (x.done - y.done) || String(x.due).localeCompare(String(y.due)));
   const opts = subs().map((s) => `<option value="${E(s.name)}">${E(s.name)}</option>`).join("");
@@ -51,7 +64,7 @@ function tasks(d) {
       <input type="checkbox" ${x.done ? "checked" : ""} onchange="campusToggleTask('${x.id}')" style="margin-top:4px">
       <div style="flex:1"><b style="${x.done ? "text-decoration:line-through" : ""}">${E(x.title)}</b>
       <div style="font-size:12px;opacity:.7">${E(x.sub)} · ${x.due ? (x.due < today && !x.done ? "<span style='color:#d1342f'>Overdue " : "<span>Due ") + E(x.due) + "</span>" : "No date"}</div></div>
-      <button class="btn-ghost" style="padding:4px 9px" onclick="campusDelTask('${x.id}')">✕</button></div></div>`).join("") || "<p style='opacity:.7'>Nothing pending. Add your first assignment above.</p>");
+      <button class="btn-ghost" style="padding:4px 9px" onclick="campusDelTask('${x.id}')">✕</button></div>${fileArea(x)}</div>`).join("") || "<p style='opacity:.7'>Nothing pending. Add your first assignment above.</p>");
 }
 function grades(d) {
   const g = d.grades || {};
@@ -182,6 +195,28 @@ Object.assign(window, {
   campusDelPhoto: () => set((d) => { delete d.ttimg; }),
   campusMarkClass: (time, subName, v) => set((d) => { const s = subs().find((x) => x.name === subName); if (!s) return; const key = new Date().toISOString().slice(0, 10) + "|" + time + "|" + subName;
     d.marks = d.marks || {}; if (d.marks[key] !== undefined) return; d.marks[key] = v; d.att = d.att || {}; const r = d.att[s.id] || { p: 0, t: 0 }; r.t++; if (v) r.p++; d.att[s.id] = r; }),
+  campusUpload: async (id, inp) => {
+    const file = inp.files && inp.files[0]; if (!file) return;
+    if (file.size > 10 * 1048576) { toast("That file is over 10 MB. Please choose a smaller one.", "error"); return; }
+    const u = AppStateShared.currentUser; if (!u) { toast("Sign in with Google to upload and share documents.", "error"); return; }
+    up[id] = { name: file.name, pct: 0 }; redraw();
+    try {
+      const { getApps } = await import("firebase/app"), { getStorage, ref, uploadBytesResumable, getDownloadURL } = await import("firebase/storage");
+      const path = `assignments/${u.uid}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, "_")}`, r = ref(getStorage(getApps()[0]), path);
+      await new Promise((ok, no) => { const t = uploadBytesResumable(r, file, { contentType: file.type || "application/octet-stream" });
+        t.on("state_changed", (s) => { up[id].pct = Math.round((s.bytesTransferred / s.totalBytes) * 100); const el = document.querySelector("#main-content b"); }, no, ok); });
+      const url = await getDownloadURL(r); delete up[id];
+      set((d) => { const t = (d.tasks || []).find((x) => x.id === id); if (t) t.file = { name: file.name, size: file.size, url, path }; }); toast("Uploaded. Your share link is ready.", "success");
+    } catch (e) { delete up[id]; redraw(); toast("Could not upload. Sharing online may not be switched on yet.", "error");
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: file.name }); } catch (x) { /* cancelled */ } } }
+  },
+  campusShare: async (id) => { const t = (load().tasks || []).find((x) => x.id === id); if (!t || !t.file) return;
+    if (navigator.share) { try { await navigator.share({ title: t.title, text: t.title + " (" + t.file.name + ")", url: t.file.url }); } catch (e) { /* cancelled */ } } else window.campusCopy(id); },
+  campusCopy: async (id) => { const t = (load().tasks || []).find((x) => x.id === id); if (!t || !t.file) return;
+    try { await navigator.clipboard.writeText(t.file.url); toast("Link copied", "success"); } catch (e) { window.prompt("Copy this link", t.file.url); } },
+  campusRemoveFile: async (id) => { const t = (load().tasks || []).find((x) => x.id === id); if (!t || !t.file) return;
+    try { const { getApps } = await import("firebase/app"), { getStorage, ref, deleteObject } = await import("firebase/storage"); await deleteObject(ref(getStorage(getApps()[0]), t.file.path)); } catch (e) { /* already gone or offline */ }
+    set((d) => { const x = (d.tasks || []).find((y) => y.id === id); if (x) delete x.file; }); toast("File removed and its link no longer works.", "success"); },
   campusToggleTask: (id) => set((d) => { const t = (d.tasks || []).find((x) => x.id === id); if (t) t.done = !t.done; }),
   campusDelTask: (id) => set((d) => { d.tasks = (d.tasks || []).filter((x) => x.id !== id); }),
   campusGrade: (id, v) => set((d) => { (d.grades = d.grades || {})[id] = v; }),

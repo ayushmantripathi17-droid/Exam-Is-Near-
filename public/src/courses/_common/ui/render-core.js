@@ -8,6 +8,7 @@ import { renderAI } from "../features/ai-assistant-view.js";
 import { renderFolderPicker, renderProfile, renderSectionModal, renderSubjectSectionTabs } from "../features/subjects-profile.js";
 import "../../NFSU/features/campus.js";
 import "../../NFSU/features/nfsu-home.js";
+import "../../NFSU/features/nfsu-profile.js";
 import { renderNeetJee, renderHubToolkit } from "../../JEE/features/neetjee-hub-renderer.js";
 import { AppStateShared, state } from "../../../core/app-state.js";
 import { RINGTONES, selectedRingtone, updateTimerDisplay } from "../features/clock-alarms-timer.js";
@@ -53,7 +54,7 @@ async function _doRender(){
     setTimeout(()=>{ sl.classList.add('hidden'); setTimeout(()=>{ sl.style.display='none'; },500); }, _delay);
   }
   const c=document.getElementById("main-content");
-  const views={dashboard:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuHome():renderDashboard(),subjects:renderSubjects,alarms:renderAlarms,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:renderProfile,neetjee:renderNeetJee,campus:()=>window.renderCampus()};
+  const views={dashboard:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuHome():renderDashboard(),subjects:renderSubjects,alarms:renderAlarms,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuProfile():renderProfile(),neetjee:renderNeetJee,campus:()=>window.renderCampus()};
   if(!c) return;
   const fn=views[state.view]||renderDashboard;
   try{

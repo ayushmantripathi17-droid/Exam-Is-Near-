@@ -1,0 +1,10 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Each student can add, read and delete only their own assignment files (max 10 MB).
+    match /assignments/{uid}/{file=**} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.size < 10 * 1024 * 1024;
+    }
+  }
+}
