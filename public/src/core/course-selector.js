@@ -266,50 +266,36 @@ const SITE_TREE = IS_NFSU ? COURSE_TREE.filter(g => g.id === 'nfsu_group')
   : COURSE_TREE.filter(g => g.id !== 'nfsu_group');
 
 function _csOverlayShell(content, breadcrumb){
-  return `<div id="course-selector-overlay" style="position:fixed;inset:0;background:#08080fee;z-index:9990;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);padding:20px">
-    <div style="background:#0f0f18;border:1px solid #FFE66D44;border-radius:20px;padding:0;max-width:440px;width:100%;max-height:90vh;display:flex;flex-direction:column;animation:fadeInUp 0.3s ease">
-      <div style="padding:22px 24px 16px;border-bottom:1px solid #ffffff08;flex-shrink:0">
-        <div style="text-align:center">
-          <div style="font-size:32px;margin-bottom:6px">🎯</div>
-          <div style="font-size:18px;font-weight:700;color:#FFE66D;margin-bottom:4px">${IS_NFSU?"Select Your Semester":"Select Your Course"}</div>
-          <div style="font-size:11px;color:#444;margin-bottom:10px">${IS_NFSU?"Choose your semester to see its subjects and track your progress":"Choose your exam to get the right subjects & tracking"}</div>
-          ${breadcrumb}
-        </div>
+  return `<div id="course-selector-overlay" class="cs-ov">
+    <div class="cs-card">
+      <div class="cs-head">
+        <div class="cs-ico">${IS_NFSU?"🎓":"🎯"}</div>
+        <div class="cs-title">${IS_NFSU?"Select Your Semester":"Select Your Course"}</div>
+        <div class="cs-sub">${IS_NFSU?"Choose your semester to see its subjects and track your progress":"Choose your exam to get the right subjects & tracking"}</div>
+        ${breadcrumb}
       </div>
-      <div style="padding:14px 20px;overflow-y:auto;flex:1">${content}</div>
+      <div class="cs-body">${content}</div>
     </div>
   </div>`;
 }
 
 function _csBreadcrumb(steps){
-  if(!steps.length) return '';
-  return `<div style="display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap">
-    <span onclick="showCourseSelector()" style="font-size:11px;color:#FFE66D88;cursor:pointer;transition:color 0.15s" onmouseover="this.style.color='#FFE66D'" onmouseout="this.style.color='#FFE66D88'">Home</span>
-    ${steps.map((s,i)=>`
-      <span style="font-size:11px;color:#333">›</span>
-      <span onclick="${s.onclick||''}" style="font-size:11px;color:${i===steps.length-1?'#EDE8E0':'#FFE66D88'};cursor:${s.onclick?'pointer':'default'};transition:color 0.15s"
-        ${s.onclick?`onmouseover="this.style.color='#FFE66D'" onmouseout="this.style.color='#FFE66D88'"`:''}>
-        ${s.label}
-      </span>`).join('')}
-  </div>`;
+  if(!steps.length || IS_NFSU) return '';
+  return `<div class="cs-crumb"><a onclick="showCourseSelector()">Home</a>${steps.map((s,i)=>` › ${s.onclick&&i<steps.length-1?`<a onclick="${s.onclick}">${s.label}</a>`:`<b>${s.label}</b>`}`).join('')}</div>`;
 }
 
 function _csBtn(onclick, icon, label, desc, isActive){
-  return `<button onclick="${onclick}"
-    style="background:${isActive?'#1c1a08':'#0c0c16'};border:1px solid ${isActive?'#FFE66D77':'#ffffff12'};border-radius:12px;padding:13px 16px;cursor:pointer;text-align:left;font-family:inherit;transition:all 0.18s;width:100%;display:flex;align-items:center;gap:13px;position:relative;margin-bottom:8px"
-    onmouseover="this.style.background='#13131f';this.style.borderColor='#FFE66D66'"
-    onmouseout="this.style.background='${isActive?'#1c1a08':'#0c0c16'}';this.style.borderColor='${isActive?'#FFE66D77':'#ffffff12'}'">
-    <span style="font-size:22px;flex-shrink:0">${icon}</span>
-    <span style="flex:1;min-width:0">
-      <span style="display:block;font-size:13px;font-weight:600;color:#EDE8E0;margin-bottom:2px">${label}</span>
-      <span style="display:block;font-size:11px;color:#555;line-height:1.45;white-space:normal">${desc}</span>
-    </span>
-    ${isActive?`<span style="font-size:9px;color:#FFE66D;background:#FFE66D18;border:1px solid #FFE66D44;border-radius:5px;padding:2px 6px;flex-shrink:0">Active</span>`:`<span style="font-size:14px;color:#333;flex-shrink:0">›</span>`}
+  return `<button class="cs-btn${isActive?' active':''}" onclick="${onclick}">
+    <span class="cs-ic">${icon}</span>
+    <span style="flex:1;min-width:0"><span class="cs-lab">${label}</span><span class="cs-desc">${desc}</span></span>
+    ${isActive?`<span class="cs-badge">Active</span>`:`<span class="cs-chev">›</span>`}
   </button>`;
 }
+const _csBack = (onclick, text) => `<button class="cs-back" onclick="${onclick}">${text}</button>`;
 
 function showCourseSelector(groupId, subId){
   if(IS_NFSU && !groupId) groupId = 'nfsu_group';
+  if(IS_NFSU && groupId==='nfsu_group' && !subId){ const g0 = COURSE_TREE.find(g=>g.id==='nfsu_group'); if(g0 && g0.children.length===1 && !g0.children[0].leaf) subId = g0.children[0].id; }
   document.getElementById('course-selector-overlay')?.remove();
   let html='', breadcrumb='';
 
@@ -320,7 +306,7 @@ function showCourseSelector(groupId, subId){
       ? _csBtn(`switchCourse('${g.id}')`, g.icon, g.label, g.desc, CourseSelectorShared.activeCourse===g.id)
       : _csBtn(`showCourseSelector('${g.id}')`, g.icon, g.label, g.desc, false)
     ).join('');
-    html += CourseSelectorShared.activeCourse ? `<button onclick="document.getElementById('course-selector-overlay').remove()" style="margin-top:6px;width:100%;background:none;border:1px solid #1e1e1e;color:#444;padding:9px;border-radius:10px;font-family:inherit;cursor:pointer;font-size:12px">Cancel</button>` : '';
+    html += CourseSelectorShared.activeCourse ? _csBack("document.getElementById('course-selector-overlay').remove()", "Cancel") : '';
 
   } else if(!subId){
     // Step 2 — children of selected group
@@ -334,7 +320,7 @@ function showCourseSelector(groupId, subId){
       }
       return _csBtn(`showCourseSelector('${groupId}','${child.id}')`, child.icon, child.label, child.desc, false);
     }).join('');
-    html += `<button onclick="showCourseSelector()" style="margin-top:6px;width:100%;background:none;border:1px solid #1e1e1e;color:#444;padding:9px;border-radius:10px;font-family:inherit;cursor:pointer;font-size:12px">← Back</button>`;
+    html += IS_NFSU ? (CourseSelectorShared.activeCourse ? _csBack("document.getElementById('course-selector-overlay').remove()", "Cancel") : '') : _csBack("showCourseSelector()", "← Back");
 
   } else {
     // Step 3 — final options
@@ -354,7 +340,7 @@ function showCourseSelector(groupId, subId){
       const action = item.cbse12stream ? `switchCbse12Stream('${item.id}')` : item.cbse11stream ? `switchCbse11Stream('${item.id}')` : `switchCourse('${item.id}')`;
       return _csBtn(action, item.icon, item.label, item.desc, isActive);
     }).join('');
-    html += `<button onclick="showCourseSelector('${groupId}')" style="margin-top:6px;width:100%;background:none;border:1px solid #1e1e1e;color:#444;padding:9px;border-radius:10px;font-family:inherit;cursor:pointer;font-size:12px">← Back</button>`;
+    html += IS_NFSU ? (CourseSelectorShared.activeCourse ? _csBack("document.getElementById('course-selector-overlay').remove()", "Cancel") : '') : _csBack(`showCourseSelector('${groupId}')`, "← Back");
   }
 
   document.body.insertAdjacentHTML('beforeend', _csOverlayShell(html, breadcrumb));

@@ -827,3 +827,23 @@ body.has-pro-bar footer.site-footer{padding-bottom:80px}
   .site-nfsu #nfsu-handle{position:fixed;left:50%;bottom:0;transform:translate(-50%,120%);z-index:299;width:64px;height:26px;border:0;border-radius:14px 14px 0 0;background:#4f46e5;color:#fff;font-size:16px;line-height:1;opacity:.9;transition:transform .25s ease;display:block;cursor:pointer}
   .site-nfsu #nfsu-handle.on{transform:translate(-50%,0)}
 }
+
+/* Course and semester picker: readable in light and dark mode */
+.cs-ov{--cs-bg:rgba(15,23,42,.5);--cs-card:#ffffff;--cs-border:#e2e8f0;--cs-title:#0f172a;--cs-sub:#64748b;--cs-btn:#f8fafc;--cs-btn-h:#eef2ff;--cs-accent:#4f46e5;--cs-solid:#4f46e5;--cs-label:#0f172a;--cs-desc:#475569;--cs-ic:#e0e7ff;
+  position:fixed;inset:0;z-index:9990;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--cs-bg);backdrop-filter:blur(8px)}
+[data-theme="dark"] .cs-ov{--cs-bg:rgba(2,6,23,.78);--cs-card:#111827;--cs-border:#2a3550;--cs-title:#f8fafc;--cs-sub:#a8b3c7;--cs-btn:#182033;--cs-btn-h:#1f2a47;--cs-accent:#a5b4fc;--cs-solid:#6366f1;--cs-label:#f8fafc;--cs-desc:#b6c0d4;--cs-ic:#26325a}
+.cs-card{background:var(--cs-card);border:1px solid var(--cs-border);border-radius:24px;max-width:440px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.28);animation:fadeInUp .3s ease}
+.cs-head{padding:22px 24px 14px;text-align:center;border-bottom:1px solid var(--cs-border);flex-shrink:0}
+.cs-ico{width:54px;height:54px;border-radius:17px;margin:0 auto 10px;display:grid;place-items:center;font-size:27px;background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 8px 20px rgba(79,70,229,.35)}
+.cs-title{font-size:20px;font-weight:800;color:var(--cs-title)}
+.cs-sub{font-size:13px;color:var(--cs-sub);margin-top:4px;line-height:1.4}
+.cs-body{padding:14px 18px 18px;overflow-y:auto;flex:1}
+.cs-btn{display:flex;align-items:center;gap:13px;width:100%;text-align:left;border:1px solid var(--cs-border);background:var(--cs-btn);border-radius:16px;padding:13px 15px;margin-bottom:9px;cursor:pointer;font-family:inherit;color:inherit;transition:background .15s,border-color .15s}
+.cs-btn:hover,.cs-btn:active,.cs-btn.active{background:var(--cs-btn-h);border-color:var(--cs-accent)}
+.cs-ic{font-size:23px;flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:var(--cs-ic)}
+.cs-lab{display:block;font-size:15px;font-weight:700;color:var(--cs-label)}
+.cs-desc{display:block;font-size:12.5px;color:var(--cs-desc);line-height:1.4;margin-top:2px;white-space:normal}
+.cs-chev{color:var(--cs-sub);font-size:20px;flex:none}
+.cs-badge{font-size:10px;font-weight:700;color:#fff;background:var(--cs-solid);border-radius:99px;padding:3px 10px;flex:none}
+.cs-back{width:100%;margin-top:4px;padding:12px;border-radius:14px;border:1px solid var(--cs-border);background:transparent;color:var(--cs-sub);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.cs-crumb{font-size:12px;color:var(--cs-sub);margin-top:8px}.cs-crumb a{color:var(--cs-accent);cursor:pointer;font-weight:600}.cs-crumb b{color:var(--cs-title)}
