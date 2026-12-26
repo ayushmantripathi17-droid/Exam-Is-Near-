@@ -18,23 +18,82 @@ const redraw = () => window.render && window.render();
 const card = "background:var(--card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:14px;padding:14px;margin-bottom:10px";
 const inp = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border,#d1d5db);background:transparent;color:inherit;font:inherit;margin-top:6px";
 
+let attView = "overview", attMonth = { y: new Date().getFullYear(), m: new Date().getMonth() }, attDay = null;
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const isoOf = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+const crit = (d) => { const v = Number(d.attCrit); return v >= 50 && v <= 100 ? v : 75; };
+const subName = (id) => { const s = subs().find((x) => x.id === id); return s ? s.name : ""; };
+function logMark(d, date, time, subId, v) {
+  d.log = d.log || []; d.att = d.att || {}; d.marks = d.marks || {}; const r = d.att[subId] || { p: 0, t: 0 }, e = d.log.find((x) => x.d === date && x.t === time && x.s === subId);
+  if (e) { if (e.p === v) return; if (v) r.p++; else r.p = Math.max(0, r.p - 1); e.p = v; delete e.est; } else { d.log.push({ d: date, t: time, s: subId, p: v }); r.t++; if (v) r.p++; }
+  d.att[subId] = r; d.marks[`${date}|${time}|${subName(subId)}`] = v;
+}
+function remaining(d) {
+  if (!d.semEnd) return null; const out = {}, end = new Date(d.semEnd + "T00:00:00"), t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + 1);
+  for (let k = 0; t <= end && k < 400; k++, t.setDate(t.getDate() + 1)) ((d.tt || {})[WD[t.getDay()]] || []).forEach((c) => { out[c.sub] = (out[c.sub] || 0) + 1; });
+  return out;
+}
+function needCard(d, C, CP) {
+  const S = subs().filter((s) => (d.att || {})[s.id] && d.att[s.id].t), rem = remaining(d);
+  const chips = [65, 70, 75, 80, 85].map((v) => `<button onclick="campusCrit(${v})" style="border:0;border-radius:99px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;${v === CP ? "background:#4f46e5;color:#fff" : "background:#eef2ff;color:#4338ca"}">${v}%</button>`).join("");
+  const rows = S.map((s) => { const r = d.att[s.id], pct = r.p / r.t, now = pct < C ? Math.ceil((C * r.t - r.p) / (1 - C)) : 0, spare = pct >= C ? Math.floor(r.p / C - r.t) : 0; let plan = "";
+    if (rem && rem[s.name]) { const R = rem[s.name], A = Math.ceil(C * (r.t + R)) - r.p, M = R - Math.max(A, 0);
+      plan = A > R ? `Even attending all ${R} remaining classes gives ${Math.round(((r.p + R) / (r.t + R)) * 100)}%.` : A <= 0 ? `Safe for the semester, even if you miss the ${R} classes left.` : `Of the ${R} classes left, attend at least <b>${A}</b> and miss at most ${M}.`; }
+    return `<div style="padding:10px 0;border-top:1px solid #eef0f5"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${E(s.name)}</b><span style="font-weight:800;color:${now ? "#e11d48" : "#059669"};white-space:nowrap">${now ? "Attend " + now + " in a row" : "Can miss " + spare}</span></div>
+      <div style="font-size:12px;opacity:.7;margin-top:3px">${Math.round(pct * 100)}% now (${r.p}/${r.t})${plan ? " · " + plan : ""}</div></div>`; }).join("");
+  if (!S.length) return "";
+  return `<div style="${card}"><b>To meet your attendance criteria</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px;align-items:center"><span style="font-size:12px;opacity:.7">Minimum required</span>${chips}</div>${rows}
+    ${rem ? "" : `<div style="font-size:12px;opacity:.7;margin-top:8px">Set your semester end date in Goals to also see how many of the remaining classes you must attend.</div>`}</div>`;
+}
+function monthly(d) {
+  const { y, m } = attMonth, key = `${y}-${String(m + 1).padStart(2, "0")}`, log = (d.log || []).filter((e) => e.d.startsWith(key)), byDay = {};
+  log.forEach((e) => { (byDay[e.d] = byDay[e.d] || []).push(e); });
+  const held = log.length, got = log.filter((e) => e.p).length, today = isoOf(new Date()), sel = attDay || today, lead = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  const cells = Array.from({ length: lead }, () => "<div></div>").concat(Array.from({ length: days }, (_, i) => { const dt = `${key}-${String(i + 1).padStart(2, "0")}`, es = byDay[dt] || [], ok = es.filter((e) => e.p).length;
+    const bg = !es.length ? "#f1f5f9" : ok === es.length ? "#bbf7d0" : ok === 0 ? "#fecdd3" : "#fde68a", fg = !es.length ? "#64748b" : ok === es.length ? "#166534" : ok === 0 ? "#9f1239" : "#92400e";
+    return `<button onclick="campusPickDate('${dt}')" style="aspect-ratio:1;border:${dt === sel ? "2px solid #4f46e5" : dt === today ? "2px solid #a5b4fc" : "0"};border-radius:12px;background:${bg};color:${fg};font:inherit;font-weight:700;font-size:13px;cursor:pointer">${i + 1}</button>`; }));
+  const bySub = {}; log.forEach((e) => { const r = bySub[e.s] || { p: 0, t: 0 }; r.t++; if (e.p) r.p++; bySub[e.s] = r; });
+  const months = {}; (d.log || []).forEach((e) => { const k = e.d.slice(0, 7), r = months[k] || { p: 0, t: 0 }; r.t++; if (e.p) r.p++; months[k] = r; });
+  const trend = Object.keys(months).sort().slice(-6).map((k) => { const r = months[k], pc = Math.round((r.p / r.t) * 100); return `<div style="display:grid;grid-template-columns:70px 1fr 74px;gap:8px;align-items:center;font-size:12px;margin-top:8px"><span>${MON[+k.slice(5) - 1].slice(0, 3)} ${k.slice(0, 4)}</span><div style="height:8px;background:#eef2f7;border-radius:9px"><div style="height:8px;width:${pc}%;background:${pc >= crit(d) ? "#10b981" : "#f43f5e"};border-radius:9px"></div></div><span style="text-align:right"><b>${pc}%</b> ${r.p}/${r.t}</span></div>`; }).join("");
+  const wd = WD[new Date(sel + "T00:00:00").getDay()], planned = ((d.tt || {})[wd] || []).map((c) => ({ t: c.time, s: (subs().find((x) => x.name === c.sub) || {}).id })).filter((c) => c.s);
+  (d.log || []).filter((e) => e.d === sel && !planned.some((c) => c.t === e.t && c.s === e.s)).forEach((e) => planned.push({ t: e.t, s: e.s }));
+  const stat = (e) => (d.log || []).find((x) => x.d === sel && x.t === e.t && x.s === e.s);
+  const dayRows = planned.map((c) => { const e = stat(c); return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #eef0f5"><div style="flex:1;font-size:14px"><b>${E(subName(c.s))}</b><div style="font-size:11px;opacity:.65">${/^\d/.test(c.t) ? E(c.t) : "Extra class"}</div></div>
+    <button onclick="campusLogMark('${sel}','${c.t}','${c.s}',1)" style="border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:${e && e.p ? "#16a34a" : "#dcfce7"};color:${e && e.p ? "#fff" : "#15803d"}">Present</button>
+    <button onclick="campusLogMark('${sel}','${c.t}','${c.s}',0)" style="border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:${e && !e.p ? "#e11d48" : "#ffe4e6"};color:${e && !e.p ? "#fff" : "#be123c"}">Absent</button></div>`; }).join("");
+  const opts = subs().map((s) => `<option value="${s.id}">${E(s.name)}</option>`).join("");
+  return `<div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center"><button class="btn-ghost" style="padding:6px 12px" onclick="campusMonth(-1)">‹</button><b>${MON[m]} ${y}</b><button class="btn-ghost" style="padding:6px 12px" onclick="campusMonth(1)">›</button></div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center;font-size:10px;opacity:.6">${["M", "T", "W", "T", "F", "S", "S"].map((x) => `<span>${x}</span>`).join("")}</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:6px">${cells.join("")}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11px;opacity:.75;margin-top:10px"><span>🟩 All present</span><span>🟨 Mixed</span><span>🟥 Absent</span><span>⬜ No record</span></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">${[[held, "Classes held", "#e0e7ff"], [got, "Attended", "#dcfce7"], [held ? Math.round((got / held) * 100) + "%" : "—", MON[m].slice(0, 3) + " attendance", "#fef3c7"]].map(([v, l, bg]) => `<div style="background:${bg};border-radius:16px;padding:12px;text-align:center;color:#1e293b"><div style="font-size:20px;font-weight:800">${v}</div><div style="font-size:11px;opacity:.75">${l}</div></div>`).join("")}</div>
+    <div style="${card}"><b>Mark attendance for ${new Date(sel + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</b>
+      ${dayRows || `<div style="font-size:13px;opacity:.65;margin-top:8px">No classes in your timetable for this day.</div>`}
+      <div style="display:flex;gap:6px;margin-top:12px"><select id="cp-xs" style="${inp};margin:0">${opts}</select><button class="btn-gold" style="padding:0 14px;white-space:nowrap" onclick="campusLogExtra('${sel}')">Add class</button></div></div>
+    ${Object.keys(bySub).length ? `<div style="${card}"><b>${MON[m]} by subject</b>${Object.entries(bySub).map(([id, r]) => { const pc = Math.round((r.p / r.t) * 100); return `<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px"><span>${E(subName(id))}</span><span><b>${pc}%</b> <span style="opacity:.6">${r.p}/${r.t}</span></span></div>`; }).join("")}</div>` : ""}
+    ${trend ? `<div style="${card}"><b>Month by month</b>${trend}</div>` : ""}
+    <div style="font-size:11px;opacity:.6;margin:0 2px 10px">The calendar shows classes you marked or estimated. Totals typed directly into a subject have no dates.</div>`;
+}
 function attendance(d) {
-  const a = d.att || {}, p = plan(), n = subs().filter((s) => a[s.id] && a[s.id].t && a[s.id].p / a[s.id].t < 0.75).length;
-  const hero = `<div style="${card};background:linear-gradient(135deg,#4338ca,#6366f1);color:#fff;border:0"><div style="font-size:12px;opacity:.8">Overall attendance</div>
+  const CP = crit(d), C = CP / 100, a = d.att || {}, p = plan(), n = subs().filter((s) => a[s.id] && a[s.id].t && a[s.id].p / a[s.id].t < C).length;
+  const toggle = `<div style="display:flex;gap:6px;margin-bottom:10px">${[["overview", "Overview"], ["monthly", "Monthly"]].map(([k, v]) => `<button onclick="campusAttView('${k}')" style="flex:1;border:0;border-radius:12px;padding:9px;font:inherit;font-weight:700;cursor:pointer;${attView === k ? "background:#4f46e5;color:#fff" : "background:#eef2ff;color:#4338ca"}">${v}</button>`).join("")}</div>`;
+  if (attView === "monthly") return toggle + monthly(d);
+  const hero = `<div style="${card};background:linear-gradient(135deg,#4338ca,#6366f1);color:#fff;border:0"><div style="font-size:12px;opacity:.8">Overall attendance · criteria ${CP}%</div>
     <div style="font-size:38px;font-weight:800">${p.pct === null ? "—" : p.pct + "%"}</div>
-    <div style="font-size:13px;opacity:.9">${p.pct === null ? "Add your classes below, or import a sheet." : n ? `${n} subject${n > 1 ? "s are" : " is"} below 75%` : "All subjects are safe at 75% or above"}</div></div>`;
-  const est = d.estimated ? `<div style="${card};background:#fffbeb;border-color:#fde68a;font-size:13px">Some totals were <b>estimated from your timetable</b> and assume you attended every class. Fix the attended count for each subject.</div>` : "";
+    <div style="font-size:13px;opacity:.9">${p.pct === null ? "Add your classes below, or import a sheet." : n ? `${n} subject${n > 1 ? "s are" : " is"} below ${CP}%` : `All subjects are safe at ${CP}% or above`}</div></div>`;
+  const est = d.estimated ? `<div style="${card};background:#fffbeb;border-color:#fde68a;font-size:13px">Some totals were <b>estimated from your timetable</b> and assume you attended every class. Fix them in the Monthly view or in each subject below.</div>` : "";
   const estBtn = !d.estimated && Object.values(d.tt || {}).some((l) => l.length) ? `<div style="${card}"><b>Not sure how many classes were held?</b><div style="font-size:12px;opacity:.7;margin:4px 0 8px">Enter the date your semester began and the app counts classes from your timetable.</div>
     <input id="cp-start" type="date" value="${E(d.semStart || "")}" style="${inp}"><button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusEstimate()">Estimate classes held</button></div>` : "";
-  return hero + est + estBtn + subs().map((s) => {
+  return toggle + hero + needCard(d, C, CP) + est + estBtn + 
+subs().map((s) => {
     const r = a[s.id] || { p: 0, t: 0 };
     const pct = r.t ? Math.round((r.p / r.t) * 100) : null;
-    const need = r.t && pct < 75 ? Math.ceil((0.75 * r.t - r.p) / 0.25) : 0;
-    const spare = r.t && pct >= 75 ? Math.floor(r.p / 0.75 - r.t) : 0;
-    const note = !r.t ? "No classes marked yet" : need ? `Attend the next ${need} classes to reach 75%` : `You can miss ${spare} more and stay at 75%`;
+    const need = r.t && pct < CP ? Math.ceil((C * r.t - r.p) / (1 - C)) : 0;
+    const spare = r.t && pct >= CP ? Math.floor(r.p / C - r.t) : 0;
+    const note = !r.t ? "No classes marked yet" : need ? `Attend the next ${need} classes to reach ${CP}%` : `You can miss ${spare} more and stay at ${CP}%`;
     return `<div style="${card}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${s.icon || "📘"} ${E(s.name)}</b>
-      <b style="color:${pct === null ? "inherit" : pct >= 75 ? "#0a8f5b" : "#d1342f"}">${pct === null ? "–" : pct + "%"}</b></div>
-      <div style="position:relative;height:8px;background:#eef2f7;border-radius:9px;margin:10px 0 6px"><div style="height:8px;width:${pct || 0}%;background:${pct === null || pct >= 75 ? "#10b981" : "#f43f5e"};border-radius:9px"></div><div style="position:absolute;top:-3px;left:75%;width:2px;height:14px;background:#334155"></div></div>
+      <b style="color:${pct === null ? "inherit" : pct >= CP ? "#0a8f5b" : "#d1342f"}">${pct === null ? "–" : pct + "%"}</b></div>
+      <div style="position:relative;height:8px;background:#eef2f7;border-radius:9px;margin:10px 0 6px"><div style="height:8px;width:${pct || 0}%;background:${pct === null || pct >= CP ? "#10b981" : "#f43f5e"};border-radius:9px"></div><div style="position:absolute;top:-3px;left:${CP}%;width:2px;height:14px;background:#334155"></div></div>
       <div style="font-size:12px;opacity:.7;margin:0 0 8px">${r.p}/${r.t} classes · ${note}</div>
       <button class="btn-gold" style="padding:7px 14px" onclick="campusMark('${s.id}',1)">Present</button>
       <button class="btn-ghost" style="padding:7px 14px" onclick="campusMark('${s.id}',0)">Absent</button>
@@ -56,7 +115,7 @@ function fileArea(x) {
 function tasks(d) {
   const t = (d.tasks || []).slice().sort((x, y) => (x.done - y.done) || String(x.due).localeCompare(String(y.due)));
   const opts = subs().map((s) => `<option value="${E(s.name)}">${E(s.name)}</option>`).join("");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoOf(new Date());
   return `<div style="${card}"><b>Add assignment or test</b>
     <input id="cp-title" placeholder="e.g. Moot memorial draft" style="${inp}"><select id="cp-sub" style="${inp}">${opts}</select>
     <input id="cp-due" type="date" style="${inp}"><button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusAddTask()">Add</button></div>` +
@@ -167,13 +226,13 @@ function plan() {
   const weeks = end ? Math.max(1, Math.ceil((end - new Date(new Date().toDateString())) / 6048e5)) : null;
   const att = Object.values(d.att || {}).reduce((n, r) => ({ p: n.p + r.p, t: n.t + r.t }), { p: 0, t: 0 });
   const cpw = Object.values(d.tt || {}).reduce((n, l) => n + l.length, 0), pct = att.t ? Math.round((att.p / att.t) * 100) : null;
-  const need = att.t && att.p / att.t < 0.75 ? Math.ceil((0.75 * att.t - att.p) / 0.25) : 0, spare = att.t && !need ? Math.floor(att.p / 0.75 - att.t) : 0;
+  const CP = crit(d), C = CP / 100, need = att.t && att.p / att.t < C ? Math.ceil((C * att.t - att.p) / (1 - C)) : 0, spare = att.t && !need ? Math.floor(att.p / C - att.t) : 0;
   let pts = 0, cr = 0, all = 0; S.forEach((s) => { const k = Number(s.credits) || 4; all += k; const g = (d.grades || {})[s.id]; if (g && GP[g] !== undefined) { pts += GP[g] * k; cr += k; } });
   const tg = Number(d.targetSgpa) || 0, rem = all - cr; let sg = null;
   if (tg && rem > 0) { const avg = (tg * all - pts) / rem; const gr = GRADES.find(([, v]) => v >= avg); sg = avg > 10 ? { text: `Target ${tg} is above the maximum for the remaining subjects` } : avg <= 4 ? { text: `You only need passing grades (P or better) to reach ${tg}` } : { text: `Aim for ${gr ? gr[0] : "O"} or better in the remaining subjects (average ${avg.toFixed(1)} points)` }; }
   else if (tg) sg = { text: `Your SGPA is ${(pts / cr).toFixed(2)} against a target of ${tg}` };
   const M = cpiModel(d);
-  return { cpi: M.cpi === null ? null : M.cpi.toFixed(2), goalCpi: M.goal, needAvg: M.need, futSem: M.fut, bestCpi: M.best, total, done, left, pctDone: total ? Math.round((done / total) * 100) : 0, weeks, perWeek: weeks && left ? Math.ceil(left / weeks) : null, end: d.semEnd,
+  return { crit: CP, cpi: M.cpi === null ? null : M.cpi.toFixed(2), goalCpi: M.goal, needAvg: M.need, futSem: M.fut, bestCpi: M.best, total, done, left, pctDone: total ? Math.round((done / total) * 100) : 0, weeks, perWeek: weeks && left ? Math.ceil(left / weeks) : null, end: d.semEnd,
     pct, need, spare, cpw, weeksNeeded: need && cpw ? Math.ceil(need / cpw) : null, sg, tg, sgpa: cr ? (pts / cr).toFixed(2) : null };
 }
 const scanBox = (kind) => `<div style="${card};background:linear-gradient(135deg,#eef2ff,#fff)"><b>${kind === "timetable" ? "📥 Add your timetable" : "📥 Import attendance"}</b>
@@ -207,14 +266,14 @@ function goals(d) {
 }
 function plan_lines(p, line) {
   return line("📖", p.total ? (p.perWeek ? `Cover about <b>${p.perWeek} topics a week</b> to finish the syllabus by ${E(p.end)}. ${p.pctDone}% done, ${p.left} topics left.` : `${p.pctDone}% of the syllabus is done (${p.left} topics left). Set your semester end date to get a weekly target.`) : "Open the Syllabus section and tick topics as you finish them.")
-    + line("🙋", p.pct === null ? "Add your attendance to get a target." : p.need ? `Attendance is ${p.pct}%. <b>Attend your next ${p.need} classes</b>${p.weeksNeeded ? ` (about ${p.weeksNeeded} week${p.weeksNeeded > 1 ? "s" : ""} of classes)` : ""} to reach 75%.` : `Attendance is ${p.pct}%. You can miss up to <b>${p.spare}</b> more classes and stay at 75%.`)
+    + line("🙋", p.pct === null ? "Add your attendance to get a target." : p.need ? `Attendance is ${p.pct}%. <b>Attend your next ${p.need} classes</b>${p.weeksNeeded ? ` (about ${p.weeksNeeded} week${p.weeksNeeded > 1 ? "s" : ""} of classes)` : ""} to reach ${p.crit}%.` : `Attendance is ${p.pct}%. You can miss up to <b>${p.spare}</b> more classes and stay at ${p.crit}%.`)
     + line("🎯", p.sg ? p.sg.text : "Set a target SGPA to see the grades you need.")
     + (p.cpi ? line("📈", !p.goalCpi ? `Your CPI is ${p.cpi}. Set a goal CPI in the SGPA & CPI tab.` : Number(p.cpi) >= p.goalCpi ? `CPI ${p.cpi} meets your goal of ${p.goalCpi}.` : p.futSem === 0 ? `CPI ${p.cpi} is below your goal of ${p.goalCpi}.` : p.needAvg > 10 ? `Your goal CPI of ${p.goalCpi} is out of reach. The best possible is ${p.bestCpi.toFixed(2)}.` : `CPI ${p.cpi} → goal ${p.goalCpi}. Score an average SGPA of <b>${p.needAvg.toFixed(2)}</b> in the next ${p.futSem} semesters.`) : "");
 }
 function renderCampus() {
   const d = load();
   const tabs = [["attendance", "Attendance"], ["tasks", "Assignments"], ["grades", "SGPA & CPI"], ["timetable", "Timetable"], ["goals", "Goals"]];
-  const body = ((tab === "attendance" || tab === "timetable") ? (scan && scan.kind === tab ? scanPanel() : scanBox(tab)) : "") + { attendance, tasks, grades, timetable, goals }[tab](d);
+  const body = ((tab === "attendance" || tab === "timetable") ? (scan && scan.kind === tab ? scanPanel() : (tab === "attendance" && attView === "monthly" ? "" : scanBox(tab))) : "") + { attendance, tasks, grades, timetable, goals }[tab](d);
   return `<div class="fade-in"><h2 style="margin:0 0 4px">🎓 Campus</h2>
     <p style="margin:0 0 12px;font-size:13px;opacity:.7">Track attendance, deadlines, grades and your timetable. Saved on this device.</p>
     <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px">${tabs.map(([k, v]) => `<button class="pill-btn ${tab === k ? "on" : ""}" style="white-space:nowrap;${tab === k ? "background:#1e3a8a;color:#fff" : ""}" onclick="campusTab('${k}')">${v}</button>`).join("")}</div>${body}</div>`;
@@ -235,25 +294,32 @@ Object.assign(window, {
       if (sc.kind === "timetable") { const day = document.getElementById("cp-sd-" + i).value, time = document.getElementById("cp-st-" + i).value; if (!day || !time) return; ((d.tt = d.tt || {})[day] = d.tt[day] || []).push({ time, sub: s.name, room: "" }); }
       else { const p = Math.max(0, parseInt(document.getElementById("cp-sp-" + i).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-sq-" + i).value, 10) || 0); (d.att = d.att || {})[s.id] = { p, t }; } }); }); scan = null; },
   campusTab: (k) => { tab = k; redraw(); },
-  campusMark: (id, v) => set((d) => { d.att = d.att || {}; const r = d.att[id] || { p: 0, t: 0 };
-    if (v === 1) { r.p++; r.t++; } else if (v === 0) { r.t++; } else if (r.t) { r.t--; if (r.p > r.t) r.p = r.t; } d.att[id] = r; }),
+  campusMark: (id, v) => set((d) => { const today = isoOf(new Date());
+    if (v === -1) { const k = (d.log || []).map((e) => e.s).lastIndexOf(id); d.att = d.att || {}; const r = d.att[id] || { p: 0, t: 0 };
+      if (k >= 0) { const e = d.log.splice(k, 1)[0]; if (d.marks) delete d.marks[`${e.d}|${e.t}|${subName(id)}`]; r.t = Math.max(0, r.t - 1); if (e.p) r.p = Math.max(0, r.p - 1); } else if (r.t) { r.t--; if (r.p > r.t) r.p = r.t; } d.att[id] = r; }
+    else logMark(d, today, "m" + Date.now(), id, v); }),
   campusAddTask: () => { const title = document.getElementById("cp-title").value.trim(); if (!title) return;
     set((d) => { (d.tasks = d.tasks || []).push({ id: "t" + Date.now(), title, sub: document.getElementById("cp-sub").value, due: document.getElementById("cp-due").value, done: false }); }); },
-  campusEstimate: () => { const v = document.getElementById("cp-start").value; if (!v) return; set((d) => { d.semStart = v; d.att = d.att || {}; const cnt = {}; const end = new Date(); end.setHours(0, 0, 0, 0);
-    for (let t = new Date(v + "T00:00:00"); t <= end; t.setDate(t.getDate() + 1)) { const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getDay()]; ((d.tt || {})[day] || []).forEach((c) => { cnt[c.sub] = (cnt[c.sub] || 0) + 1; }); }
-    subs().forEach((s) => { if (cnt[s.name] && !(d.att[s.id] && d.att[s.id].t)) d.att[s.id] = { p: cnt[s.name], t: cnt[s.name] }; }); d.estimated = true; }); },
+  campusEstimate: () => { const v = document.getElementById("cp-start").value; if (!v) return; set((d) => { d.semStart = v; d.att = d.att || {}; const cnt = {}, ents = {}; const end = new Date(); end.setHours(0, 0, 0, 0);
+    for (let t = new Date(v + "T00:00:00"); t <= end; t.setDate(t.getDate() + 1)) { const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getDay()]; ((d.tt || {})[day] || []).forEach((c) => { cnt[c.sub] = (cnt[c.sub] || 0) + 1; (ents[c.sub] = ents[c.sub] || []).push({ d: isoOf(t), t: c.time, p: 1, est: 1 }); }); }
+    subs().forEach((s) => { if (cnt[s.name] && !(d.att[s.id] && d.att[s.id].t)) { d.att[s.id] = { p: cnt[s.name], t: cnt[s.name] }; d.log = d.log || []; ents[s.name].forEach((e) => d.log.push({ ...e, s: s.id })); } }); d.estimated = true; }); },
   campusSaveGoalCpi: () => set((d) => { d.goalCpi = document.getElementById("cp-gcpi").value; }),
   campusSaveHist: () => set((d) => { d.hist = d.hist || {}; for (let n = 1; n <= TOTAL; n++) { const s = document.getElementById("cp-h-s-" + n); if (!s) continue; const v = parseFloat(s.value), c = parseInt(document.getElementById("cp-h-c-" + n).value, 10);
       if (v > 0 && v <= 10) d.hist[n] = { sgpa: v, credits: c > 0 ? c : 24 }; else delete d.hist[n]; } }),
   campusWhatIf: (v) => { whatIf = parseFloat(v); const d = load(), M = cpiModel(d), o = document.getElementById("cp-wi-out"), c = document.getElementById("cp-chart"); if (!o || !c) return;
     const fin = M.rows.length && M.fut > 0 ? ((M.pts + whatIf * M.Cf) / (M.C + M.Cf)).toFixed(2) : "—"; o.innerHTML = `Every semester <b>${whatIf.toFixed(1)}</b> → final CPI <b style="color:#4f46e5;font-size:20px">${fin}</b>`; c.innerHTML = chart(M, whatIf); },
+  campusAttView: (v) => { attView = v; redraw(); },
+  campusMonth: (k) => { let { y, m } = attMonth; m += k; if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; } attMonth = { y, m }; redraw(); },
+  campusPickDate: (iso) => { attDay = iso; redraw(); },
+  campusCrit: (v) => set((d) => { d.attCrit = v; }),
+  campusLogMark: (date, time, subId, v) => set((d) => { logMark(d, date, time, subId, v); }),
+  campusLogExtra: (date) => { const id = document.getElementById("cp-xs").value; set((d) => { logMark(d, date, "x" + Date.now(), id, 1); }); },
   campusSetAtt: (id) => set((d) => { const p = Math.max(0, parseInt(document.getElementById("cp-ap-" + id).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-at-" + id).value, 10) || 0); (d.att = d.att || {})[id] = { p, t }; }),
   campusPhoto: (inp) => { const file = inp.files && inp.files[0]; if (!file) return; const img = new Image(); const url = URL.createObjectURL(file);
     img.onload = () => { const w = Math.min(1000, img.width), h = Math.round(img.height * (w / img.width)); const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
       cv.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url); const data = cv.toDataURL("image/jpeg", 0.7); set((d) => { d.ttimg = data; }); }; img.src = url; },
   campusDelPhoto: () => set((d) => { delete d.ttimg; }),
-  campusMarkClass: (time, subName, v) => set((d) => { const s = subs().find((x) => x.name === subName); if (!s) return; const key = new Date().toISOString().slice(0, 10) + "|" + time + "|" + subName;
-    d.marks = d.marks || {}; if (d.marks[key] !== undefined) return; d.marks[key] = v; d.att = d.att || {}; const r = d.att[s.id] || { p: 0, t: 0 }; r.t++; if (v) r.p++; d.att[s.id] = r; }),
+  campusMarkClass: (time, subName2, v) => set((d) => { const s = subs().find((x) => x.name === subName2); if (!s) return; const date = isoOf(new Date()); if ((d.marks || {})[`${date}|${time}|${subName2}`] !== undefined) return; logMark(d, date, time, s.id, v); }),
   campusUpload: async (id, inp) => {
     const file = inp.files && inp.files[0]; if (!file) return;
     if (file.size > 10 * 1048576) { toast("That file is over 10 MB. Please choose a smaller one.", "error"); return; }

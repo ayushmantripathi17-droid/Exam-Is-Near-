@@ -16,7 +16,7 @@ async function renderNfsuProfile() {
   const exp = _proCache && _proCache.expiresAt ? new Date(_proCache.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
   let c = {}; try { c = JSON.parse(localStorage.getItem("nfsu_campus_v1")) || {}; } catch (e) { /* ignore */ }
   const open = (c.tasks || []).filter((t) => !t.done).length, hrs = Number(getTotalHours() || 0).toFixed(1), streak = getStreak() || 0;
-  const tip = P.pct !== null && P.pct < 75 && P.pct !== undefined ? `Your attendance is ${P.pct}%. Attend your next ${P.need} classes to get back to 75%.`
+  const tip = P.pct !== null && P.pct !== undefined && P.pct < (P.crit || 75) ? `Your attendance is ${P.pct}%. Attend your next ${P.need} classes to get back to ${P.crit || 75}%.`
     : open ? `You have ${open} pending assignment${open > 1 ? "s" : ""}. Add a document and share it from the Assignments tab.`
     : !P.total ? "Open the Syllabus and tick topics as you finish them." : `You are ${P.pctDone}% through the syllabus${P.perWeek ? `. About ${P.perWeek} topics a week keeps you on track.` : "."}`;
   const stat = (v, l, bg, go) => `<button onclick="${go}" style="border:0;border-radius:16px;padding:12px 6px;background:${bg};font:inherit;color:#1e293b;cursor:pointer"><div style="font-size:19px;font-weight:800">${v}</div><div style="font-size:11px;opacity:.75">${l}</div></button>`;

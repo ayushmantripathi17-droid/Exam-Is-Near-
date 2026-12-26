@@ -10,8 +10,8 @@ const box = "background:var(--card,#fff);border:1px solid var(--border,#eef0f5);
 const head = (icon, title, link) => `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:11px;background:#eef2ff;display:grid;place-items:center">${ic(icon)}</span><b style="font-size:16px">${title}</b></div>${link || ""}</div>`;
 const GO = (t) => `campusTab('${t}');switchView('campus')`;
 const lnk = (txt, tab) => `<a href="#" style="font-size:13px;font-weight:600;color:#3b5bdb;text-decoration:none" onclick="campusTab('${tab}');switchView('campus');return false">${txt}</a>`;
-const ring = (pct) => { const r = 40, c = 2 * Math.PI * r, v = pct === null ? 0 : pct;
-  return `<svg width="104" height="104" viewBox="0 0 104 104"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pct !== null && pct < 75 ? "#fda4af" : "#6ee7b7"}"/><stop offset="1" stop-color="${pct !== null && pct < 75 ? "#fb7185" : "#34d399"}"/></linearGradient></defs>
+const ring = (pct, crit = 75) => { const r = 40, c = 2 * Math.PI * r, v = pct === null ? 0 : pct;
+  return `<svg width="104" height="104" viewBox="0 0 104 104"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pct !== null && pct < crit ? "#fda4af" : "#6ee7b7"}"/><stop offset="1" stop-color="${pct !== null && pct < crit ? "#fb7185" : "#34d399"}"/></linearGradient></defs>
   <circle cx="52" cy="52" r="${r}" stroke="rgba(255,255,255,.18)" stroke-width="10" fill="none"/><circle cx="52" cy="52" r="${r}" stroke="url(#rg)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 52 52)"/>
   <text x="52" y="${pct === null ? 58 : 56}" text-anchor="middle" font-size="${pct === null ? 22 : 24}" font-weight="800" fill="#fff">${pct === null ? "Add" : pct + "%"}</text><text x="52" y="70" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.75)">attendance</text></svg>`; };
 const when = (due) => { if (!due) return ""; const n = Math.round((new Date(due + "T00:00:00") - new Date(new Date().toDateString())) / 864e5);
@@ -19,13 +19,14 @@ const when = (due) => { if (!due) return ""; const n = Math.round((new Date(due 
   return n < 0 ? chip("Overdue", "#ffe4e6", "#be123c") : n === 0 ? chip("Today", "#fef3c7", "#b45309") : chip(`${n} day${n > 1 ? "s" : ""}`, "#e0e7ff", "#3730a3"); };
 function renderNfsuHome() {
   setTimeout(relabel, 50);
+  const CRIT = (window.campusPlan && window.campusPlan().crit) || 75;
   let c = {}; try { c = JSON.parse(localStorage.getItem("nfsu_campus_v1")) || {}; } catch (e) { /* ignore */ }
   const subs = getSubjects(), sem = ROMAN[course()] || "", now = new Date(), hr = now.getHours();
   const hello = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
   const att = Object.values(c.att || {}).reduce((n, r) => ({ p: n.p + r.p, t: n.t + r.t }), { p: 0, t: 0 });
   const pct = att.t ? Math.round((att.p / att.t) * 100) : null;
-  const low = subs.filter((s) => { const r = (c.att || {})[s.id]; return r && r.t && r.p / r.t < 0.75; });
-  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()], iso = now.toISOString().slice(0, 10);
+  const low = subs.filter((s) => { const r = (c.att || {})[s.id]; return r && r.t && r.p / r.t < CRIT / 100; });
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()], iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
   const today = ((c.tt || {})[day] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
   const tasks = (c.tasks || []).filter((t) => !t.done).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")));
   const hm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
@@ -50,18 +51,18 @@ function renderNfsuHome() {
     <div style="position:relative;overflow:hidden;border-radius:26px;padding:20px;margin-bottom:14px;color:#fff;background:radial-gradient(circle at 85% 0%,#7c8df5 0,transparent 45%),radial-gradient(circle at 0% 100%,#2b4acb 0,transparent 50%),linear-gradient(135deg,#142a6b,#1e3a8a 55%,#3b5bdb);box-shadow:0 14px 30px rgba(30,58,138,.35)">
       <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800">${hello}</div><div style="font-size:13px;opacity:.8;margin-top:2px">${now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</div></div>
         ${sem ? `<span style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700">Semester ${sem}</span>` : ""}</div>
-      <div style="display:flex;align-items:center;gap:14px;margin-top:14px"><div onclick="${GO('attendance')}" style="cursor:pointer">${ring(pct)}</div><div style="flex:1;display:flex;gap:8px">${chipStat(P && P.sgpa ? P.sgpa : "—", "SGPA", GO("grades"))}${chipStat(tasks.length, "Pending", GO("tasks"))}${chipStat(today.length, "Today", GO("timetable"))}</div></div></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:14px"><div onclick="${GO('attendance')}" style="cursor:pointer">${ring(pct, CRIT)}</div><div style="flex:1;display:flex;gap:8px">${chipStat(P && P.sgpa ? P.sgpa : "—", "SGPA", GO("grades"))}${chipStat(tasks.length, "Pending", GO("tasks"))}${chipStat(today.length, "Today", GO("timetable"))}</div></div></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px">
       ${[["check", "Attendance", pct === null ? "—" : pct + "%", GO("attendance"), "#dcfce7", "#15803d"], ["chart", "SGPA", P && P.sgpa ? P.sgpa : "—", GO("grades"), "#fef3c7", "#b45309"], ["list", "Assignments", tasks.length, GO("tasks"), "#ffe4e6", "#be123c"],
          ["cal", "Timetable", today.length + " today", GO("timetable"), "#e0e7ff", "#3730a3"], ["target", "Goals", P && P.tg ? "Aim " + P.tg : "Set", GO("goals"), "#fce7f3", "#be185d"], ["book", "Syllabus", P ? P.pctDone + "%" : "—", "switchView('subjects')", "#cffafe", "#0e7490"], ["folder", "Materials", "Notes", "switchView('files')", "#dcfce7", "#15803d"], ["bot", "AI Help", "Ask", "switchView('ai')", "#fce7f3", "#be185d"]]
         .map(([i, l, v, go, bg, fg]) => `<button onclick="${go}" style="text-align:left;border:0;border-radius:20px;padding:11px 8px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px rgba(30,58,138,.08);cursor:pointer;font:inherit;color:inherit"><span style="width:32px;height:32px;border-radius:10px;background:${bg};display:grid;place-items:center">${ic(i, fg, 17)}</span><div style="font-size:15px;font-weight:800;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</div><div style="font-size:11px;opacity:.65">${l}</div></button>`).join("")}</div>
-    ${low.length ? `<div style="${box};background:#fff1f2;border-color:#fecdd3"><b style="color:#be123c">${low.length} subject${low.length > 1 ? "s" : ""} below 75% attendance</b> ${lnk("Review", "attendance")}</div>` : ""}
+    ${low.length ? `<div style="${box};background:#fff1f2;border-color:#fecdd3"><b style="color:#be123c">${low.length} subject${low.length > 1 ? "s" : ""} below ${CRIT}% attendance</b> ${lnk("Review", "attendance")}</div>` : ""}
     <div style="${box}">${head("cal", "Today · " + now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" }), lnk("Timetable", "timetable"))}
       ${today.map(classRow).join("") || `<div style="font-size:14px;opacity:.6;padding:6px 0 10px">No classes today. Enjoy the free time, or add your timetable.</div>`}
       <div style="display:flex;gap:6px;margin-top:10px">${week}</div></div>
     ${P ? `<div style="${box}">${head("chart", "Your progress", lnk("Goals", "goals"))}
       ${bar("Syllabus covered", P.pctDone, `${P.pctDone}% · ${P.left} topics left`, "linear-gradient(90deg,#3b5bdb,#6d83f2)", 0, "switchView('subjects')")}
-      ${bar("Attendance", P.pct || 0, P.pct === null ? "not added yet" : `${P.pct}% · goal 75%`, P.pct === null || P.pct >= 75 ? "linear-gradient(90deg,#10b981,#34d399)" : "linear-gradient(90deg,#f43f5e,#fb7185)", 75, GO("attendance"))}
+      ${bar("Attendance", P.pct || 0, P.pct === null ? "not added yet" : `${P.pct}% · goal ${CRIT}%`, P.pct === null || P.pct >= CRIT ? "linear-gradient(90deg,#10b981,#34d399)" : "linear-gradient(90deg,#f43f5e,#fb7185)", CRIT, GO("attendance"))}
       ${P.cpi ? bar("CPI", Number(P.cpi) * 10, `${P.cpi}${P.goalCpi ? " · goal " + P.goalCpi : ""}`, "linear-gradient(90deg,#4f46e5,#8b5cf6)", P.goalCpi ? P.goalCpi * 10 : 0, GO("grades")) : ""}${P.sgpa || P.tg ? bar("SGPA", (Number(P.sgpa) || 0) * 10, `${P.sgpa || "—"}${P.tg ? " · target " + P.tg : ""}`, "linear-gradient(90deg,#f59e0b,#fbbf24)", P.tg ? P.tg * 10 : 0, GO("grades")) : ""}</div>
     <div style="${box}">${head("target", "This week's targets")}${window.campusPlanLines((i, t) => `<div style="display:flex;gap:12px;padding:12px 0;border-top:1px solid #eef0f5;font-size:14px;line-height:1.45"><span style="font-size:18px">${i}</span><span>${t}</span></div>`)}</div>` : ""}
     <div style="${box}">${head("list", "Assignments and tests", lnk("Add", "tasks"))}
