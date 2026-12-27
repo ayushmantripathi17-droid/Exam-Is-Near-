@@ -8,6 +8,7 @@
 // enforced. The Admin SDK here fixes all three.
 
 const admin = require("./_lib/firebaseAdmin");
+const { userCode } = require("./_lib/userCode");
 const { handleCORS } = require("./_lib/cors");
 const { verifyToken } = require("./_lib/auth");
 const { dayKey } = require("./_lib/quotaRules");
@@ -26,7 +27,7 @@ const PERMS = {
   content: CONTENT,
   support: ["whoami"], // no user data: admins only
   admin: ADMIN,
-  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon", "dbGet", "dbSave", "dbDelete", "userData", "getCourses", "saveCourses", "broadcast", "signOutUser", "exportUsers", "dbExport"],
+  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon", "dbGet", "dbSave", "dbDelete", "userData", "getCourses", "saveCourses", "broadcast", "signOutUser", "exportUsers", "dbExport", "retention"],
 };
 
 async function roleOf(decoded) {
@@ -55,7 +56,7 @@ function shape(rec, pro) {
   const now = Date.now();
   const active = !!pro && pro.isPro === true && pro.expiresAt > now;
   return {
-    uid: rec.uid, email: rec.email || "", name: rec.displayName || "", photo: rec.photoURL || "",
+    uid: rec.uid, code: userCode(rec.uid), email: rec.email || "", name: rec.displayName || "", photo: rec.photoURL || "",
     disabled: !!rec.disabled, created: rec.metadata.creationTime, lastLogin: rec.metadata.lastSignInTime,
     isPro: active, plan: active ? pro.plan || pro.planType : null, expiresAt: pro?.expiresAt || 0,
     manual: !!pro?.grantedManually,
@@ -102,7 +103,15 @@ const actions = {
   async listUsers(p) {
     let recs = [], next = null;
     const q = typeof p.query === "string" ? p.query.trim() : "";
-    if (q) {
+    if (/^AS-/i.test(q)) { // IDs are derived from uids, so look through the accounts
+      const want = q.toUpperCase().replace(/^AS-[A-Z0-9]+-(?=[^-]{4}-[^-]{4}$)/, "AS-"); // drop the course tag
+      let token;
+      do {
+        const page = await admin.auth().listUsers(1000, token);
+        recs = page.users.filter((u) => userCode(u.uid) === want);
+        token = page.pageToken;
+      } while (!recs.length && token);
+    } else if (q) {
       try { recs = [await (q.includes("@") ? admin.auth().getUserByEmail(q) : admin.auth().getUser(q))]; }
       catch (e) { recs = []; }
     } else {

@@ -1,6 +1,7 @@
 // Super-admin data tools: full user export, Firestore explorer, course manager config.
 const admin = require("./firebaseAdmin");
 const db = admin.firestore();
+const { userCode } = require("./userCode");
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const LOCKED = ["payments", "payment_logs", "admin_audit", "coupons"]; // accounting, audit trail, coupon guards
 
@@ -24,7 +25,43 @@ const list = (q) => q.get().then((r) => r.docs.map((d) => ({ id: d.id, ...enc(d.
 const clean = (v) => typeof v === "string" ? v.replace(/'/g, "’").replace(/[<>"`\\]/g, "").slice(0, 500)
   : Array.isArray(v) ? v.map(clean) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [clean(k), clean(x)])) : v;
 
+const DAY = 86400000;
+const dayNo = (v) => { const t = new Date(v).getTime(); return Number.isNaN(t) ? null : Math.floor((t + 19800000) / DAY); }; // India days
+// users: [{ joined, lastSeen, practised, days: Set of India day numbers }]
+function retentionOf(users, today) {
+  const d1 = users.filter((u) => today - u.joined >= 2), d7 = users.filter((u) => today - u.joined >= 7);
+  return {
+    signups: users.length, practised: users.filter((u) => u.practised).length,
+    d1: d1.filter((u) => u.days.has(u.joined + 1)).length, d1Of: d1.length,
+    d7: d7.filter((u) => u.lastSeen - u.joined >= 7 || [...u.days].some((d) => d - u.joined >= 7)).length, d7Of: d7.length,
+  };
+}
+
 module.exports = (audit) => ({
+  async retention() {
+    const today = dayNo(Date.now()), map = new Map();
+    let token;
+    do {
+      const page = await admin.auth().listUsers(1000, token);
+      for (const u of page.users) {
+        const joined = dayNo(u.metadata.creationTime);
+        if (today - joined <= 90) map.set(u.uid, { joined, lastSeen: dayNo(u.metadata.lastRefreshTime || u.metadata.lastSignInTime) ?? joined, practised: false, days: new Set() });
+      }
+      token = page.pageToken;
+    } while (token);
+    const [st, mock] = await Promise.all([db.collection("study_tracker").limit(2000).get(), db.collection("mock_attempts").limit(5000).get()]);
+    const seen = (u, v) => { const d = dayNo(v); if (d !== null) u.days.add(d); };
+    st.docs.forEach((doc) => {
+      const u = map.get(doc.id);
+      if (!u) return;
+      for (const [k, v] of Object.entries(doc.data())) {
+        if (/^studyLog(_|$)/.test(k)) Object.entries(v || {}).forEach(([date, x]) => x?.hours > 0 && seen(u, date));
+        if (/^quizLog(_|$)/.test(k) && Array.isArray(v)) v.forEach((q) => { u.practised = true; seen(u, q.date); });
+      }
+    });
+    mock.docs.forEach((doc) => { const m = doc.data(), u = map.get(m.uid); if (u) { u.practised = true; seen(u, m.createdAt?.toDate?.() || m.createdAt); } });
+    return retentionOf([...map.values()], today);
+  },
   async dbGet(p, by) {
     const s = parts(p.path);
     if (!s.length) return { collections: (await db.listCollections()).map((c) => c.id) };
@@ -92,7 +129,7 @@ module.exports = (audit) => ({
       const page = await admin.auth().listUsers(1000, token);
       for (const u of page.users) {
         const x = pro[u.uid], on = x?.isPro === true && x.expiresAt > Date.now();
-        users.push({ uid: u.uid, email: u.email || "", name: u.displayName || "", plan: on ? x.plan || x.planType : "free",
+        users.push({ id: userCode(u.uid), uid: u.uid, email: u.email || "", name: u.displayName || "", plan: on ? x.plan || x.planType : "free",
           joined: u.metadata.creationTime, lastLogin: u.metadata.lastSignInTime || "", disabled: u.disabled });
       }
       token = page.pageToken;
@@ -118,3 +155,4 @@ module.exports = (audit) => ({
     return { config };
   },
 });
+module.exports.retentionOf = retentionOf;

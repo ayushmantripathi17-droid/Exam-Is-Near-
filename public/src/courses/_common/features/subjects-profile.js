@@ -1,3 +1,4 @@
+import { userIdCard } from "../../../shared/user-id.mjs";
 import { AppStateShared, state } from "../../../core/app-state.js";
 import { LS, S, driveAccessToken, driveFolderId, driveStatus } from "../../../core/firebase-sync.js";
 import { render } from "../ui/render-core.js";
@@ -415,6 +416,7 @@ async function renderProfile(){
   </div>`;
 
   return `${css}<div class="pf fade-in">
+    ${userIdCard(AppStateShared.currentUser)}
 
     <div class="pf-card pf-hero">
       <div class="pf-id">
