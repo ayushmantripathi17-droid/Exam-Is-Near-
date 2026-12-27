@@ -26,7 +26,7 @@ const PERMS = {
   content: CONTENT,
   support: ["whoami"], // no user data: admins only
   admin: ADMIN,
-  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon", "dbGet", "dbSave", "dbDelete", "userData", "getCourses", "saveCourses"],
+  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon", "dbGet", "dbSave", "dbDelete", "userData", "getCourses", "saveCourses", "broadcast", "signOutUser", "exportUsers", "dbExport"],
 };
 
 async function roleOf(decoded) {
@@ -223,8 +223,11 @@ const actions = {
   async resetStudy(p, by) {
     const uid = uidOf(p);
     const rec = await admin.auth().getUser(uid).catch(() => { throw fail(404, "User not found."); });
-    await db.collection("study_tracker").doc(uid).set(
-      { studyLog: {}, streak: 0, totalHours: 0, progress: {}, resetAt: Date.now(), resetBy: by.email }, { merge: true });
+    const ref = db.collection("study_tracker").doc(uid);
+    // The app keeps a copy per course (studyLog_jee, quizLog_neet, ...): remove those too.
+    const perCourse = Object.keys((await ref.get()).data() || {}).filter((k) => /^(studyLog|quizLog|flashLog|hoursToday)_/.test(k));
+    await ref.set(
+      { ...Object.fromEntries(perCourse.map((k) => [k, admin.firestore.FieldValue.delete()])), quizLog: [], flashLog: [], studyLog: {}, streak: 0, totalHours: 0, progress: {}, resetAt: Date.now(), resetBy: by.email }, { merge: true });
     await audit(by, "reset_study", uid, "", rec);
     return { uid };
   },

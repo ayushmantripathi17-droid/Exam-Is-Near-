@@ -31,10 +31,13 @@ export function applyOverrides(tree, sets, streams, cfg = read()) {
   return hidden;
 }
 
+// Firestore does not keep key order, so compare with sorted keys.
+const stable = (v) => Array.isArray(v) ? v.map(stable) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, stable(v[k])])) : v;
+
 // Called with the Firestore snapshot; reloads once when the settings have changed.
 export function syncOverrides(snap) {
   const next = JSON.stringify(snap.data()?.config || {});
-  if (next === (localStorage.getItem(KEY) || "{}")) return;
+  if (JSON.stringify(stable(JSON.parse(next))) === JSON.stringify(stable(read()))) return;
   localStorage.setItem(KEY, next);
   if (localStorage.getItem(KEY) === next) location.reload();
 }

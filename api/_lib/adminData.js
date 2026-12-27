@@ -65,6 +65,48 @@ module.exports = (audit) => ({
     await audit(by, "view_user_data", uid, "", rec);
     return { data };
   },
+  async broadcast(p, by) {
+    const title = String(p.title || "").trim().slice(0, 100), body = String(p.body || "").trim().slice(0, 300);
+    if (!title || !body) throw fail(400, "Title and message are required.");
+    const tokens = (await db.collection("fcm_tokens").limit(10000).get()).docs.map((d) => d.data().token).filter(Boolean);
+    let sent = 0;
+    for (let i = 0; i < tokens.length; i += 500) {
+      const r = await admin.messaging().sendEach(tokens.slice(i, i + 500).map((token) => ({ token, data: { title, body, url: "/" } })));
+      sent += r.successCount;
+    }
+    await audit(by, "broadcast", null, `${title} (${sent}/${tokens.length})`);
+    return { sent, total: tokens.length };
+  },
+  async signOutUser(p, by) {
+    const uid = String(p.uid || "");
+    const rec = await admin.auth().getUser(uid).catch(() => { throw fail(404, "User not found."); });
+    await admin.auth().revokeRefreshTokens(uid);
+    await audit(by, "sign_out_user", uid, "", rec);
+    return {};
+  },
+  async exportUsers(p, by) {
+    const pro = Object.fromEntries((await db.collection("proUsers").get()).docs.map((d) => [d.id, d.data()]));
+    const users = [];
+    let token;
+    do {
+      const page = await admin.auth().listUsers(1000, token);
+      for (const u of page.users) {
+        const x = pro[u.uid], on = x?.isPro === true && x.expiresAt > Date.now();
+        users.push({ uid: u.uid, email: u.email || "", name: u.displayName || "", plan: on ? x.plan || x.planType : "free",
+          joined: u.metadata.creationTime, lastLogin: u.metadata.lastSignInTime || "", disabled: u.disabled });
+      }
+      token = page.pageToken;
+    } while (token && users.length < 20000);
+    await audit(by, "export_users", null, `${users.length} users`);
+    return { users };
+  },
+  async dbExport(p, by) {
+    const s = parts(p.path);
+    if (!(s.length % 2)) throw fail(400, "Open a collection first.");
+    const docs = await list(db.collection(s.join("/")).limit(5000));
+    await audit(by, "db_export", null, `${s.join("/")} (${docs.length})`);
+    return { docs };
+  },
   async getCourses() {
     return { config: (await db.collection("app_config").doc("courses").get()).data()?.config || {} };
   },
