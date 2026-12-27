@@ -10,13 +10,17 @@ const up = {};
 const MB = (n) => (n / 1048576 >= 1 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
 const toast = (m, t) => window.showToast && window.showToast(m, t || "info");
 const GRADES = [["P", 4], ["C", 5], ["B", 6], ["B+", 7], ["A", 8], ["A+", 9], ["O", 10]];
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+const load = () => { let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { d = {}; }
+  if (typeof d !== "object" || Array.isArray(d)) d = {};
+  ["att", "tt", "grades", "hist", "marks"].forEach((k) => { if (!d[k] || typeof d[k] !== "object" || Array.isArray(d[k])) delete d[k]; });
+  ["tasks", "log"].forEach((k) => { if (!Array.isArray(d[k])) delete d[k]; });
+  return d; };
 const save = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* storage full or blocked */ } };
 const E = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const subs = () => (typeof getSubjects === "function" ? getSubjects() : []);
 const redraw = () => window.render && window.render();
-const card = "background:var(--card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:14px;padding:14px;margin-bottom:10px";
-const inp = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border,#d1d5db);background:transparent;color:inherit;font:inherit;margin-top:6px";
+const card = "background:var(--n-card);border:1px solid var(--n-line);border-radius:14px;padding:14px;margin-bottom:10px";
+const inp = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--n-line);background:transparent;color:inherit;font:inherit;margin-top:6px";
 
 let attView = "overview", attMonth = { y: new Date().getFullYear(), m: new Date().getMonth() }, attDay = null;
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -35,82 +39,108 @@ function remaining(d) {
 }
 function needCard(d, C, CP) {
   const S = subs().filter((s) => (d.att || {})[s.id] && d.att[s.id].t), rem = remaining(d);
-  const chips = [65, 70, 75, 80, 85].map((v) => `<button onclick="campusCrit(${v})" style="border:0;border-radius:99px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;${v === CP ? "background:#4f46e5;color:#fff" : "background:#eef2ff;color:#4338ca"}">${v}%</button>`).join("");
+  const chips = [65, 70, 75, 80, 85].map((v) => `<button onclick="campusCrit(${v})" style="border:0;border-radius:99px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;${v === CP ? "background:#4f46e5;color:#fff" : "background:var(--n-ind-bg);color:var(--n-ind-fg)"}">${v}%</button>`).join("");
   const rows = S.map((s) => { const r = d.att[s.id], pct = r.p / r.t, now = pct < C ? Math.ceil((C * r.t - r.p) / (1 - C)) : 0, spare = pct >= C ? Math.floor(r.p / C - r.t) : 0; let plan = "";
     if (rem && rem[s.name]) { const R = rem[s.name], A = Math.ceil(C * (r.t + R)) - r.p, M = R - Math.max(A, 0);
       plan = A > R ? `Even attending all ${R} remaining classes gives ${Math.round(((r.p + R) / (r.t + R)) * 100)}%.` : A <= 0 ? `Safe for the semester, even if you miss the ${R} classes left.` : `Of the ${R} classes left, attend at least <b>${A}</b> and miss at most ${M}.`; }
-    return `<div style="padding:10px 0;border-top:1px solid #eef0f5"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${E(s.name)}</b><span style="font-weight:800;color:${now ? "#e11d48" : "#059669"};white-space:nowrap">${now ? "Attend " + now + " in a row" : "Can miss " + spare}</span></div>
-      <div style="font-size:12px;opacity:.7;margin-top:3px">${Math.round(pct * 100)}% now (${r.p}/${r.t})${plan ? " · " + plan : ""}</div></div>`; }).join("");
+    return `<div style="padding:10px 0;border-top:1px solid var(--n-line)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${E(s.name)}</b><span style="font-weight:800;color:${now ? "var(--n-red-fg)" : "var(--n-grn-fg)"};white-space:nowrap">${now ? "Attend " + now + " in a row" : "Can miss " + spare}</span></div>
+      <div style="font-size:12px;opacity:.78;margin-top:3px">${Math.round(pct * 100)}% now (${r.p}/${r.t})${plan ? " · " + plan : ""}</div></div>`; }).join("");
   if (!S.length) return "";
-  return `<div style="${card}"><b>To meet your attendance criteria</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px;align-items:center"><span style="font-size:12px;opacity:.7">Minimum required</span>${chips}</div>${rows}
-    ${rem ? "" : `<div style="font-size:12px;opacity:.7;margin-top:8px">Set your semester end date in Goals to also see how many of the remaining classes you must attend.</div>`}</div>`;
+  return `<div style="${card}"><b>To meet your attendance criteria</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px;align-items:center"><span style="font-size:12px;opacity:.78">Minimum required</span>${chips}</div>${rows}
+    ${rem ? "" : `<div style="font-size:12px;opacity:.78;margin-top:8px">Set your semester end date in Goals to also see how many of the remaining classes you must attend.</div>`}</div>`;
+}
+function absentCard(log, byDay) {
+  const days = Object.keys(byDay).filter((k) => byDay[k].some((e) => !e.p)).sort();
+  if (!days.length) return `<div style="${card};background:var(--n-grn-bg);border-color:var(--n-grn-bg2)"><b style="color:var(--n-grn-fg)">No absences this month 🎉</b></div>`;
+  return `<div style="${card}"><b>Days you were absent</b><div style="font-size:12px;color:var(--n-sub);margin:2px 0 4px">Tap a day to open it in the calendar.</div>${days.map((k) => `<button onclick="campusPickDate('${k}')" style="display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--n-line);background:none;color:inherit;font:inherit;cursor:pointer"><b style="font-size:14px;white-space:nowrap">${fmtD(k)}</b><span style="font-size:12px;color:var(--n-red-fg);text-align:right">${byDay[k].filter((e) => !e.p).map((e) => E(subName(e.s))).join(", ")}</span></button>`).join("")}</div>`;
 }
 function monthly(d) {
   const { y, m } = attMonth, key = `${y}-${String(m + 1).padStart(2, "0")}`, log = (d.log || []).filter((e) => e.d.startsWith(key)), byDay = {};
   log.forEach((e) => { (byDay[e.d] = byDay[e.d] || []).push(e); });
   const held = log.length, got = log.filter((e) => e.p).length, today = isoOf(new Date()), sel = attDay || today, lead = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
   const cells = Array.from({ length: lead }, () => "<div></div>").concat(Array.from({ length: days }, (_, i) => { const dt = `${key}-${String(i + 1).padStart(2, "0")}`, es = byDay[dt] || [], ok = es.filter((e) => e.p).length;
-    const bg = !es.length ? "#f1f5f9" : ok === es.length ? "#bbf7d0" : ok === 0 ? "#fecdd3" : "#fde68a", fg = !es.length ? "#64748b" : ok === es.length ? "#166534" : ok === 0 ? "#9f1239" : "#92400e";
+    const bg = !es.length ? "var(--n-soft)" : ok === es.length ? "var(--n-grn-bg2)" : ok === 0 ? "var(--n-red-bg2)" : "var(--n-amb-bg2)", fg = !es.length ? "var(--n-sub)" : ok === es.length ? "var(--n-grn-fg)" : ok === 0 ? "var(--n-red-fg)" : "var(--n-amb-fg)";
     return `<button onclick="campusPickDate('${dt}')" style="aspect-ratio:1;border:${dt === sel ? "2px solid #4f46e5" : dt === today ? "2px solid #a5b4fc" : "0"};border-radius:12px;background:${bg};color:${fg};font:inherit;font-weight:700;font-size:13px;cursor:pointer">${i + 1}</button>`; }));
   const bySub = {}; log.forEach((e) => { const r = bySub[e.s] || { p: 0, t: 0 }; r.t++; if (e.p) r.p++; bySub[e.s] = r; });
   const months = {}; (d.log || []).forEach((e) => { const k = e.d.slice(0, 7), r = months[k] || { p: 0, t: 0 }; r.t++; if (e.p) r.p++; months[k] = r; });
-  const trend = Object.keys(months).sort().slice(-6).map((k) => { const r = months[k], pc = Math.round((r.p / r.t) * 100); return `<div style="display:grid;grid-template-columns:70px 1fr 74px;gap:8px;align-items:center;font-size:12px;margin-top:8px"><span>${MON[+k.slice(5) - 1].slice(0, 3)} ${k.slice(0, 4)}</span><div style="height:8px;background:#eef2f7;border-radius:9px"><div style="height:8px;width:${pc}%;background:${pc >= crit(d) ? "#10b981" : "#f43f5e"};border-radius:9px"></div></div><span style="text-align:right"><b>${pc}%</b> ${r.p}/${r.t}</span></div>`; }).join("");
+  const trend = Object.keys(months).sort().slice(-6).map((k) => { const r = months[k], pc = Math.round((r.p / r.t) * 100); return `<div style="display:grid;grid-template-columns:70px 1fr 74px;gap:8px;align-items:center;font-size:12px;margin-top:8px"><span>${MON[+k.slice(5) - 1].slice(0, 3)} ${k.slice(0, 4)}</span><div style="height:8px;background:var(--n-line);border-radius:9px"><div style="height:8px;width:${pc}%;background:${pc >= crit(d) ? "#10b981" : "#f43f5e"};border-radius:9px"></div></div><span style="text-align:right"><b>${pc}%</b> ${r.p}/${r.t}</span></div>`; }).join("");
   const wd = WD[new Date(sel + "T00:00:00").getDay()], planned = ((d.tt || {})[wd] || []).map((c) => ({ t: c.time, s: (subs().find((x) => x.name === c.sub) || {}).id })).filter((c) => c.s);
   (d.log || []).filter((e) => e.d === sel && !planned.some((c) => c.t === e.t && c.s === e.s)).forEach((e) => planned.push({ t: e.t, s: e.s }));
   const stat = (e) => (d.log || []).find((x) => x.d === sel && x.t === e.t && x.s === e.s);
-  const dayRows = planned.map((c) => { const e = stat(c); return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #eef0f5"><div style="flex:1;font-size:14px"><b>${E(subName(c.s))}</b><div style="font-size:11px;opacity:.65">${/^\d/.test(c.t) ? E(c.t) : "Extra class"}</div></div>
-    <button onclick="campusLogMark('${sel}','${c.t}','${c.s}',1)" style="border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:${e && e.p ? "#16a34a" : "#dcfce7"};color:${e && e.p ? "#fff" : "#15803d"}">Present</button>
-    <button onclick="campusLogMark('${sel}','${c.t}','${c.s}',0)" style="border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:${e && !e.p ? "#e11d48" : "#ffe4e6"};color:${e && !e.p ? "#fff" : "#be123c"}">Absent</button></div>`; }).join("");
+  const dayRows = planned.map((c) => { const e = stat(c); return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--n-line)"><div style="flex:1;font-size:14px"><b>${E(subName(c.s))}</b><div style="font-size:11px;opacity:.74">${/^\d/.test(c.t) ? E(c.t) : "Extra class"}</div></div>
+    <button onclick="campusLogMark('${sel}','${c.t}','${c.s}',1)" style="border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:${e && e.p ? "#16a34a" : "var(--n-grn-bg)"};color:${e && e.p ? "#fff" : "var(--n-grn-fg)"}">Present</button>
+    <button onclick="campusLogMark('${sel}','${c.t}','${c.s}',0)" style="border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:${e && !e.p ? "#e11d48" : "var(--n-red-bg)"};color:${e && !e.p ? "#fff" : "var(--n-red-fg)"}">Absent</button></div>`; }).join("");
   const opts = subs().map((s) => `<option value="${s.id}">${E(s.name)}</option>`).join("");
   return `<div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center"><button class="btn-ghost" style="padding:6px 12px" onclick="campusMonth(-1)">‹</button><b>${MON[m]} ${y}</b><button class="btn-ghost" style="padding:6px 12px" onclick="campusMonth(1)">›</button></div>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center;font-size:10px;opacity:.6">${["M", "T", "W", "T", "F", "S", "S"].map((x) => `<span>${x}</span>`).join("")}</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center;font-size:10px;opacity:.74">${["M", "T", "W", "T", "F", "S", "S"].map((x) => `<span>${x}</span>`).join("")}</div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:6px">${cells.join("")}</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11px;opacity:.75;margin-top:10px"><span>🟩 All present</span><span>🟨 Mixed</span><span>🟥 Absent</span><span>⬜ No record</span></div></div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">${[[held, "Classes held", "#e0e7ff"], [got, "Attended", "#dcfce7"], [held ? Math.round((got / held) * 100) + "%" : "—", MON[m].slice(0, 3) + " attendance", "#fef3c7"]].map(([v, l, bg]) => `<div style="background:${bg};border-radius:16px;padding:12px;text-align:center;color:#1e293b"><div style="font-size:20px;font-weight:800">${v}</div><div style="font-size:11px;opacity:.75">${l}</div></div>`).join("")}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11px;opacity:.8;margin-top:10px"><span>🟩 All present</span><span>🟨 Mixed</span><span>🟥 Absent</span><span>⬜ No record</span></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">${[[held, "Classes held", "var(--n-ind-bg2)"], [got, "Attended", "var(--n-grn-bg)"], [held ? Math.round((got / held) * 100) + "%" : "—", MON[m].slice(0, 3) + " attendance", "var(--n-amb-bg)"]].map(([v, l, bg]) => `<div style="background:${bg};border-radius:16px;padding:12px;text-align:center;color:var(--n-text)"><div style="font-size:20px;font-weight:800">${v}</div><div style="font-size:11px;opacity:.8">${l}</div></div>`).join("")}</div>
+    ${held ? absentCard(log, byDay) : ""}
     <div style="${card}"><b>Mark attendance for ${new Date(sel + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</b>
-      ${dayRows || `<div style="font-size:13px;opacity:.65;margin-top:8px">No classes in your timetable for this day.</div>`}
+      ${dayRows || `<div style="font-size:13px;opacity:.74;margin-top:8px">No classes in your timetable for this day.</div>`}
       <div style="display:flex;gap:6px;margin-top:12px"><select id="cp-xs" style="${inp};margin:0">${opts}</select><button class="btn-gold" style="padding:0 14px;white-space:nowrap" onclick="campusLogExtra('${sel}')">Add class</button></div></div>
-    ${Object.keys(bySub).length ? `<div style="${card}"><b>${MON[m]} by subject</b>${Object.entries(bySub).map(([id, r]) => { const pc = Math.round((r.p / r.t) * 100); return `<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px"><span>${E(subName(id))}</span><span><b>${pc}%</b> <span style="opacity:.6">${r.p}/${r.t}</span></span></div>`; }).join("")}</div>` : ""}
+    ${Object.keys(bySub).length ? `<div style="${card}"><b>${MON[m]} by subject</b>${Object.entries(bySub).map(([id, r]) => { const pc = Math.round((r.p / r.t) * 100); return `<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px"><span>${E(subName(id))}</span><span><b>${pc}%</b> <span style="opacity:.74">${r.p}/${r.t}</span></span></div>`; }).join("")}</div>` : ""}
     ${trend ? `<div style="${card}"><b>Month by month</b>${trend}</div>` : ""}
-    <div style="font-size:11px;opacity:.6;margin:0 2px 10px">The calendar shows classes you marked or estimated. Totals typed directly into a subject have no dates.</div>`;
+    <div style="font-size:11px;opacity:.74;margin:0 2px 10px">The calendar shows classes you marked or estimated. Totals typed directly into a subject have no dates.</div>`;
 }
+const fmtD = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+let recAll = false, recAbsent = false;
+const chip = (p) => `<span style="font-size:11px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap;background:${p ? "var(--n-grn-bg)" : "var(--n-red-bg)"};color:${p ? "var(--n-grn-fg)" : "var(--n-red-fg)"}">${p ? "✓ Present" : "✕ Absent"}</span>`;
+const recRow = (e) => `<button onclick="campusFlip('${e.d}','${e.t}','${e.s}')" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--n-line);background:none;color:inherit;font:inherit;cursor:pointer">
+  <span style="flex:1;min-width:0"><b style="font-size:14px">${fmtD(e.d)}</b><span style="display:block;font-size:12px;color:var(--n-sub)">${E(subName(e.s))}${/^\d/.test(e.t) ? " · " + E(e.t) : ""}${e.est ? " · estimated" : ""}</span></span>${chip(e.p)}</button>`;
+const sortLog = (l) => l.slice().sort((x, y) => (y.d + y.t).localeCompare(x.d + x.t));
 function attendance(d) {
-  const CP = crit(d), C = CP / 100, a = d.att || {}, p = plan(), n = subs().filter((s) => a[s.id] && a[s.id].t && a[s.id].p / a[s.id].t < C).length;
-  const toggle = `<div style="display:flex;gap:6px;margin-bottom:10px">${[["overview", "Overview"], ["monthly", "Monthly"]].map(([k, v]) => `<button onclick="campusAttView('${k}')" style="flex:1;border:0;border-radius:12px;padding:9px;font:inherit;font-weight:700;cursor:pointer;${attView === k ? "background:#4f46e5;color:#fff" : "background:#eef2ff;color:#4338ca"}">${v}</button>`).join("")}</div>`;
+  const CP = crit(d), C = CP / 100, a = d.att || {}, S = subs(), log = d.log || [];
+  const has = S.filter((s) => a[s.id] && a[s.id].t > 0), low = has.filter((s) => a[s.id].p / a[s.id].t < C), held = has.reduce((n, s) => n + a[s.id].t, 0), got = has.reduce((n, s) => n + a[s.id].p, 0), pct = held ? Math.round((got / held) * 100) : null;
+  const toggle = `<div style="display:flex;gap:6px;margin-bottom:12px;background:var(--n-soft);padding:4px;border-radius:14px">${[["overview", "Overview"], ["monthly", "Calendar"]].map(([k, v]) => `<button onclick="campusAttView('${k}')" style="flex:1;border:0;border-radius:11px;padding:9px;font:inherit;font-weight:700;cursor:pointer;${attView === k ? "background:var(--n-card);color:var(--n-ind-fg);box-shadow:var(--n-shadow)" : "background:transparent;color:var(--n-sub)"}">${v}</button>`).join("")}</div>`;
   if (attView === "monthly") return toggle + monthly(d);
-  const hero = `<div style="${card};background:linear-gradient(135deg,#4338ca,#6366f1);color:#fff;border:0"><div style="font-size:12px;opacity:.8">Overall attendance · criteria ${CP}%</div>
-    <div style="font-size:38px;font-weight:800">${p.pct === null ? "—" : p.pct + "%"}</div>
-    <div style="font-size:13px;opacity:.9">${p.pct === null ? "Add your classes below, or import a sheet." : n ? `${n} subject${n > 1 ? "s are" : " is"} below ${CP}%` : `All subjects are safe at ${CP}% or above`}</div></div>`;
-  const est = d.estimated ? `<div style="${card};background:#fffbeb;border-color:#fde68a;font-size:13px">Some totals were <b>estimated from your timetable</b> and assume you attended every class. Fix them in the Monthly view or in each subject below.</div>` : "";
-  const estBtn = !d.estimated && Object.values(d.tt || {}).some((l) => l.length) ? `<div style="${card}"><b>Not sure how many classes were held?</b><div style="font-size:12px;opacity:.7;margin:4px 0 8px">Enter the date your semester began and the app counts classes from your timetable.</div>
-    <input id="cp-start" type="date" value="${E(d.semStart || "")}" style="${inp}"><button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusEstimate()">Estimate classes held</button></div>` : "";
-  return toggle + hero + needCard(d, C, CP) + est + estBtn + 
-subs().map((s) => {
-    const r = a[s.id] || { p: 0, t: 0 };
-    const pct = r.t ? Math.round((r.p / r.t) * 100) : null;
-    const need = r.t && pct < CP ? Math.ceil((C * r.t - r.p) / (1 - C)) : 0;
-    const spare = r.t && pct >= CP ? Math.floor(r.p / C - r.t) : 0;
+  const R = 34, circ = 2 * Math.PI * R, col = pct === null ? "#94a3b8" : pct >= CP ? "#34d399" : "#fb7185";
+  const hero = `<div style="border-radius:22px;padding:18px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#312e81,#4f46e5 60%,#7c3aed);box-shadow:0 10px 26px rgba(79,70,229,.28)">
+    <div style="display:flex;align-items:center;gap:16px"><svg width="92" height="92" viewBox="0 0 92 92" style="flex:none"><circle cx="46" cy="46" r="${R}" stroke="rgba(255,255,255,.25)" stroke-width="9" fill="none"/><circle cx="46" cy="46" r="${R}" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${((circ * (pct || 0)) / 100).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 46 46)"/>
+      <text x="46" y="52" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">${pct === null ? "—" : pct + "%"}</text></svg>
+      <div style="min-width:0"><div style="font-size:13px;opacity:.9">Overall attendance</div><div style="font-size:12px;opacity:.85;margin-top:2px">${held ? `${got} of ${held} classes attended` : "No classes recorded yet"}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><span style="background:rgba(255,255,255,.18);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:700">Criteria ${CP}%</span><span style="background:rgba(255,255,255,.18);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:700">${has.length} of ${S.length} subjects</span>${low.length ? `<span style="background:#fb7185;color:#4c0519;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800">${low.length} below</span>` : ""}</div></div></div>
+    ${held && has.length < S.length ? `<div style="font-size:12px;margin-top:12px;background:rgba(255,255,255,.14);border-radius:12px;padding:9px 11px">This figure uses only ${has.length} of your ${S.length} subjects, so it is not your full attendance yet. Add the other subjects for an accurate overall number.</div>` : ""}</div>`;
+  const today = isoOf(new Date()), wd = WD[new Date().getDay()], plannedToday = ((d.tt || {})[wd] || []).map((c) => ({ t: c.time, s: (S.find((x) => x.name === c.sub) || {}).id })).filter((c) => c.s);
+  log.filter((e) => e.d === today && !plannedToday.some((c) => c.t === e.t && c.s === e.s)).forEach((e) => plannedToday.push({ t: e.t, s: e.s }));
+  const todayCard = `<div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center"><b>Mark today</b><span style="font-size:12px;color:var(--n-sub)">${fmtD(today)}</span></div>
+    ${plannedToday.map((c) => { const e = log.find((x) => x.d === today && x.t === c.t && x.s === c.s); return `<div style="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--n-line)"><div style="flex:1;min-width:0;font-size:14px"><b>${E(subName(c.s))}</b><div style="font-size:11px;color:var(--n-sub)">${/^\d/.test(c.t) ? E(c.t) : "Extra class"}</div></div>
+      <button onclick="campusLogMark('${today}','${c.t}','${c.s}',1)" style="border:0;border-radius:10px;padding:8px 12px;font-weight:700;background:${e && e.p ? "#16a34a" : "var(--n-grn-bg)"};color:${e && e.p ? "#fff" : "var(--n-grn-fg)"}">Present</button>
+      <button onclick="campusLogMark('${today}','${c.t}','${c.s}',0)" style="border:0;border-radius:10px;padding:8px 12px;font-weight:700;background:${e && !e.p ? "#e11d48" : "var(--n-red-bg)"};color:${e && !e.p ? "#fff" : "var(--n-red-fg)"}">Absent</button></div>`; }).join("") || `<div style="font-size:13px;color:var(--n-sub);margin-top:8px">No classes in your timetable for today.</div>`}
+    <div style="display:flex;gap:6px;margin-top:12px"><select id="cp-xs" style="${inp};margin:0">${S.map((s) => `<option value="${s.id}">${E(s.name)}</option>`).join("")}</select><button class="btn-gold" style="padding:0 14px;white-space:nowrap" onclick="campusLogExtra('${today}')">Add class</button></div></div>`;
+  const dated = sortLog(log.filter((e) => !recAbsent || !e.p)), shown = recAll ? dated : dated.slice(0, 8), undated = has.reduce((n, s) => n + Math.max(0, a[s.id].t - log.filter((e) => e.s === s.id).length), 0);
+  const filt = (on, l, f) => `<button onclick="campusRec('${f}')" style="border:0;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;${on ? "background:var(--n-ind-fg);color:var(--n-card)" : "background:var(--n-ind-bg);color:var(--n-ind-fg)"}">${l}</button>`;
+  const records = `<div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Attendance record</b><div style="display:flex;gap:6px">${filt(!recAbsent, "All", "all")}${filt(recAbsent, "Absent only", "absent")}</div></div>
+    <div style="font-size:12px;color:var(--n-sub);margin:4px 0 6px">Every day you were present or absent. Tap a row to switch it.</div>
+    ${shown.map(recRow).join("") || `<div style="font-size:13px;color:var(--n-sub);padding:10px 0">${recAbsent ? "No absences recorded." : "No dated records yet. Mark today's classes above to start your record."}</div>`}
+    ${dated.length > 8 ? `<button onclick="campusRec('${recAll ? "less" : "more"}')" style="width:100%;border:0;background:none;color:var(--n-ind-fg);font:inherit;font-weight:700;padding:10px 0 0;cursor:pointer">${recAll ? "Show fewer" : `Show all ${dated.length}`}</button>` : ""}
+    ${undated ? `<div style="font-size:11px;color:var(--n-sub);margin-top:8px">${undated} class${undated > 1 ? "es" : ""} came from totals typed in by hand, so their dates are unknown.</div>` : ""}</div>`;
+  const est = d.estimated ? `<div style="${card};background:var(--n-amb-bg);border-color:var(--n-amb-bg2);font-size:13px">Some totals were <b>estimated from your timetable</b> and assume you attended every class. Switch any day in the record above.</div>` : "";
+  const estBtn = !d.estimated && Object.values(d.tt || {}).some((l) => l.length) ? `<details style="${card}"><summary style="cursor:pointer;font-weight:700">Estimate classes held so far</summary><div style="font-size:12px;color:var(--n-sub);margin:8px 0">Enter the date your semester began and the app counts classes from your timetable.</div>
+    <input id="cp-start" type="date" value="${E(d.semStart || "")}" style="${inp}"><button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusEstimate()">Estimate classes held</button></details>` : "";
+  const cards = S.map((s) => { const r = a[s.id] || { p: 0, t: 0 }, pc = r.t ? Math.round((r.p / r.t) * 100) : null, need = r.t && pc < CP ? Math.ceil((C * r.t - r.p) / (1 - C)) : 0, spare = r.t && pc >= CP ? Math.floor(r.p / C - r.t) : 0;
+    const sl = sortLog(log.filter((e) => e.s === s.id)), dots = sl.slice(0, 12).reverse().map((e) => `<span title="${fmtD(e.d)}" style="width:10px;height:10px;border-radius:50%;background:${e.p ? "#10b981" : "#f43f5e"};display:inline-block"></span>`).join("");
     const note = !r.t ? "No classes marked yet" : need ? `Attend the next ${need} classes to reach ${CP}%` : `You can miss ${spare} more and stay at ${CP}%`;
-    return `<div style="${card}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${s.icon || "📘"} ${E(s.name)}</b>
-      <b style="color:${pct === null ? "inherit" : pct >= CP ? "#0a8f5b" : "#d1342f"}">${pct === null ? "–" : pct + "%"}</b></div>
-      <div style="position:relative;height:8px;background:#eef2f7;border-radius:9px;margin:10px 0 6px"><div style="height:8px;width:${pct || 0}%;background:${pct === null || pct >= CP ? "#10b981" : "#f43f5e"};border-radius:9px"></div><div style="position:absolute;top:-3px;left:${CP}%;width:2px;height:14px;background:#334155"></div></div>
-      <div style="font-size:12px;opacity:.7;margin:0 0 8px">${r.p}/${r.t} classes · ${note}</div>
-      <button class="btn-gold" style="padding:7px 14px" onclick="campusMark('${s.id}',1)">Present</button>
-      <button class="btn-ghost" style="padding:7px 14px" onclick="campusMark('${s.id}',0)">Absent</button>
-      <button class="btn-ghost" style="padding:7px 10px" onclick="campusMark('${s.id}',-1)">Undo</button>
-      <div style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px"><span>Attended</span><input id="cp-ap-${s.id}" type="number" min="0" value="${r.p}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--border,#d1d5db);background:transparent;color:inherit">
-      <span>of</span><input id="cp-at-${s.id}" type="number" min="0" value="${r.t}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--border,#d1d5db);background:transparent;color:inherit">
-      <button class="btn-ghost" style="padding:6px 10px" onclick="campusSetAtt('${s.id}')">Save</button></div></div>`;
-  }).join("") || "<p>No subjects found.</p>";
+    return `<div style="${card}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${s.icon || "📘"} ${E(s.name)}</b><b style="font-size:17px;color:${pc === null ? "var(--n-sub)" : pc >= CP ? "var(--n-grn-fg)" : "var(--n-red-fg)"}">${pc === null ? "–" : pc + "%"}</b></div>
+      <div style="position:relative;height:8px;background:var(--n-line);border-radius:9px;margin:10px 0 6px"><div style="height:8px;width:${pc || 0}%;background:${pc === null || pc >= CP ? "#10b981" : "#f43f5e"};border-radius:9px"></div><div style="position:absolute;top:-3px;left:${CP}%;width:2px;height:14px;background:var(--n-text)"></div></div>
+      <div style="font-size:12px;color:var(--n-sub)">${r.p}/${r.t} classes · ${note}</div>
+      ${dots ? `<div style="display:flex;gap:4px;align-items:center;margin-top:8px"><span style="font-size:11px;color:var(--n-sub);margin-right:4px">Last ${Math.min(12, sl.length)}</span>${dots}</div>` : ""}
+      <div style="display:flex;gap:6px;margin-top:10px"><button class="btn-gold" style="padding:8px 14px;font-size:13px" onclick="campusMark('${s.id}',1)">Present</button><button class="btn-ghost" style="padding:8px 14px;font-size:13px" onclick="campusMark('${s.id}',0)">Absent</button><button class="btn-ghost" style="padding:8px 12px;font-size:13px" onclick="campusMark('${s.id}',-1)">Undo</button></div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--n-ind-fg)">Class records (${sl.length}) and edit totals</summary>
+        ${sl.slice(0, 20).map(recRow).join("") || `<div style="font-size:12px;color:var(--n-sub);padding:8px 0">No dated records yet.</div>`}
+        <div style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px"><span>Attended</span><input id="cp-ap-${s.id}" type="number" min="0" value="${r.p}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--n-line);background:transparent;color:inherit"><span>of</span><input id="cp-at-${s.id}" type="number" min="0" value="${r.t}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--n-line);background:transparent;color:inherit"><button class="btn-ghost" style="padding:6px 10px" onclick="campusSetAtt('${s.id}')">Save</button></div></details></div>`; }).join("");
+  return toggle + hero + todayCard + needCard(d, C, CP) + records + est + estBtn + `<div style="font-weight:700;margin:6px 2px 8px">By subject</div>` + (cards || "<p>No subjects found.</p>");
 }
+
 function fileArea(x) {
   const u = up[x.id];
-  if (u) return `<div style="margin:10px 0 0 28px;font-size:12px"><b>Uploading ${E(u.name)}… ${u.pct}%</b><div style="height:6px;background:#e0e7ff;border-radius:9px;margin-top:6px"><div style="height:6px;width:${u.pct}%;background:#4f46e5;border-radius:9px"></div></div></div>`;
-  if (x.file) return `<div style="margin:10px 0 0 28px;background:#f5f7ff;border:1px solid #e0e7ff;border-radius:14px;padding:10px"><div style="font-size:13px"><b>📎 ${E(x.file.name)}</b> <span style="opacity:.6">· ${MB(x.file.size)}</span></div>
+  if (u) return `<div style="margin:10px 0 0 28px;font-size:12px"><b>Uploading ${E(u.name)}… ${u.pct}%</b><div style="height:6px;background:var(--n-ind-bg2);border-radius:9px;margin-top:6px"><div style="height:6px;width:${u.pct}%;background:#4f46e5;border-radius:9px"></div></div></div>`;
+  if (x.file) return `<div style="margin:10px 0 0 28px;background:var(--n-ind-bg);border:1px solid var(--n-ind-bg2);border-radius:14px;padding:10px"><div style="font-size:13px"><b>📎 ${E(x.file.name)}</b> <span style="opacity:.74">· ${MB(x.file.size)}</span></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn-gold" style="padding:7px 12px;font-size:12px" onclick="campusShare('${x.id}')">Share link</button><button class="btn-ghost" style="padding:7px 12px;font-size:12px" onclick="campusCopy('${x.id}')">Copy link</button>
     <a class="btn-ghost" style="padding:7px 12px;font-size:12px;text-decoration:none" href="${E(x.file.url)}" target="_blank" rel="noopener">Open</a><button class="btn-ghost" style="padding:7px 12px;font-size:12px" onclick="campusRemoveFile('${x.id}')">Remove</button></div>
-    <div style="font-size:11px;opacity:.6;margin-top:6px">Anyone with this link can view the file. Remove it when you no longer need to share it.</div></div>`;
-  return `<label style="display:inline-block;margin:10px 0 0 28px;font-size:12px;font-weight:600;color:#4338ca;background:#eef2ff;border-radius:10px;padding:7px 12px;cursor:pointer">📎 Attach document<input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,image/*" style="display:none" onchange="campusUpload('${x.id}',this)"></label>`;
+    <div style="font-size:11px;opacity:.74;margin-top:6px">Anyone with this link can view the file. Remove it when you no longer need to share it.</div></div>`;
+  return `<label style="display:inline-block;margin:10px 0 0 28px;font-size:12px;font-weight:600;color:var(--n-ind-fg);background:var(--n-ind-bg);border-radius:10px;padding:7px 12px;cursor:pointer">📎 Attach document<input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,image/*" style="display:none" onchange="campusUpload('${x.id}',this)"></label>`;
 }
 function tasks(d) {
   const t = (d.tasks || []).slice().sort((x, y) => (x.done - y.done) || String(x.due).localeCompare(String(y.due)));
@@ -119,10 +149,10 @@ function tasks(d) {
   return `<div style="${card}"><b>Add assignment or test</b>
     <input id="cp-title" placeholder="e.g. Moot memorial draft" style="${inp}"><select id="cp-sub" style="${inp}">${opts}</select>
     <input id="cp-due" type="date" style="${inp}"><button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusAddTask()">Add</button></div>` +
-    (t.map((x) => `<div style="${card};${x.done ? "opacity:.55" : ""}"><div style="display:flex;gap:10px;align-items:flex-start">
+    (t.map((x) => `<div style="${card};${x.done ? "opacity:.74" : ""}"><div style="display:flex;gap:10px;align-items:flex-start">
       <input type="checkbox" ${x.done ? "checked" : ""} onchange="campusToggleTask('${x.id}')" style="margin-top:4px">
       <div style="flex:1"><b style="${x.done ? "text-decoration:line-through" : ""}">${E(x.title)}</b>
-      <div style="font-size:12px;opacity:.7">${E(x.sub)} · ${x.due ? (x.due < today && !x.done ? "<span style='color:#d1342f'>Overdue " : "<span>Due ") + E(x.due) + "</span>" : "No date"}</div></div>
+      <div style="font-size:12px;opacity:.78">${E(x.sub)} · ${x.due ? (x.due < today && !x.done ? "<span style='color:var(--n-red-fg)'>Overdue " : "<span>Due ") + E(x.due) + "</span>" : "No date"}</div></div>
       <button class="btn-ghost" style="padding:4px 9px" onclick="campusDelTask('${x.id}')">✕</button></div>${fileArea(x)}</div>`).join("") || "<p style='opacity:.7'>Nothing pending. Add your first assignment above.</p>");
 }
 function grades(d) {
@@ -131,31 +161,31 @@ function grades(d) {
   const rows = subs().map((s) => {
     const c = Number(s.credits) || 4, v = g[s.id];
     if (v && GP[v] !== undefined) { pts += GP[v] * c; cr += c; }
-    return `<div style="${card};display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${E(s.name)}</b><div style="font-size:12px;opacity:.7">${c} credits</div></div>
-      <select onchange="campusGrade('${s.id}',this.value)" style="padding:8px;border-radius:10px;border:1px solid var(--border,#d1d5db);background:transparent;color:inherit">
+    return `<div style="${card};display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${E(s.name)}</b><div style="font-size:12px;opacity:.78">${c} credits</div></div>
+      <select onchange="campusGrade('${s.id}',this.value)" style="padding:8px;border-radius:10px;border:1px solid var(--n-line);background:transparent;color:inherit">
       <option value="">Grade</option>${Object.keys(GP).map((k) => `<option ${v === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>`;
   }).join("");
   const pl = plan(), sg = cr ? pts / cr : 0;
-  return `<div style="${card};background:linear-gradient(135deg,#b45309,#f59e0b);color:#fff;border:0"><div style="font-size:12px;opacity:.85">SGPA this semester</div>
+  return `<div style="${card};background:linear-gradient(135deg,var(--n-amb-fg),#f59e0b);color:#fff;border:0"><div style="font-size:12px;opacity:.85">SGPA this semester</div>
     <div style="font-size:42px;font-weight:800">${cr ? sg.toFixed(2) : "—"}</div>
-    <div style="position:relative;height:9px;background:rgba(255,255,255,.3);border-radius:9px;margin:8px 0"><div style="height:9px;width:${sg * 10}%;background:#fff;border-radius:9px"></div>${pl.tg ? `<div style="position:absolute;top:-3px;left:${pl.tg * 10}%;width:3px;height:15px;background:#1e293b;border-radius:2px"></div>` : ""}</div>
+    <div style="position:relative;height:9px;background:rgba(255,255,255,.3);border-radius:9px;margin:8px 0"><div style="height:9px;width:${sg * 10}%;background:#fff;border-radius:9px"></div>${pl.tg ? `<div style="position:absolute;top:-3px;left:${pl.tg * 10}%;width:3px;height:15px;background:var(--n-text);border-radius:2px"></div>` : ""}</div>
     <div style="font-size:13px">${pl.tg ? `Target ${pl.tg}. ${E(pl.sg ? pl.sg.text : "")}` : "Set a target SGPA in Goals to see the grades you need."}</div>
     <div style="font-size:12px;opacity:.85;margin-top:6px">${cr} of ${subs().reduce((n, s) => n + (Number(s.credits) || 4), 0)} credits graded</div></div>
-    <div style="font-size:11px;opacity:.6;margin:0 2px 10px">Uses a 10-point scale (O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0). Check your university's grade table.</div>${cpiSection(d)}<div style="font-weight:700;margin:6px 2px 8px">This semester's grades</div>${rows}`;
+    <div style="font-size:11px;opacity:.74;margin:0 2px 10px">Uses a 10-point scale (O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0). Check your university's grade table.</div>${cpiSection(d)}<div style="font-weight:700;margin:6px 2px 8px">This semester's grades</div>${rows}`;
 }
 function ttGrid(d) {
   const tt = d.tt || {}, times = [...new Set(DAYS.flatMap((x) => (tt[x] || []).map((c) => c.time)))].sort(), total = DAYS.reduce((n, x) => n + (tt[x] || []).length, 0);
-  if (!total) return `<div style="${card};text-align:center;padding:22px"><div style="font-size:34px">🗓️</div><b>No timetable yet</b><div style="font-size:13px;opacity:.7;margin-top:4px">Upload your timetable above, or add classes by hand below.</div></div>`;
+  if (!total) return `<div style="${card};text-align:center;padding:22px"><div style="font-size:34px">🗓️</div><b>No timetable yet</b><div style="font-size:13px;opacity:.78;margin-top:4px">Upload your timetable above, or add classes by hand below.</div></div>`;
   const colour = (name) => { const s = subs().find((x) => x.name === name); return (s && s.color) || "#6366f1"; };
   const days = DAYS.filter((x) => (tt[x] || []).length || ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(x));
-  const cell = (day, t) => (tt[day] || []).filter((c) => c.time === t).map((c) => `<div style="background:${colour(c.sub)}22;border-left:3px solid ${colour(c.sub)};border-radius:8px;padding:5px 6px;font-size:11px;line-height:1.25"><b>${E(c.sub)}</b>${c.room ? `<div style="opacity:.65">${E(c.room)}</div>` : ""}</div>`).join("");
-  return `<div style="${card};padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px"><b>Your week</b><span style="font-size:12px;opacity:.7">${total} classes a week</span></div>
-    <div style="overflow-x:auto"><table style="border-collapse:separate;border-spacing:4px;min-width:${70 + days.length * 92}px;width:100%;table-layout:fixed"><thead><tr><th style="width:52px"></th>${days.map((x) => `<th style="font-size:12px;padding:6px 0;border-radius:8px;${x === ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()] ? "background:#4f46e5;color:#fff" : "background:#f1f5f9"}">${x}</th>`).join("")}</tr></thead>
-    <tbody>${times.map((t) => `<tr><td style="font-size:11px;font-weight:700;color:#4f46e5;vertical-align:top;padding-top:6px">${E(t)}</td>${days.map((x) => `<td style="vertical-align:top">${cell(x, t)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+  const cell = (day, t) => (tt[day] || []).filter((c) => c.time === t).map((c) => `<div style="background:${colour(c.sub)}22;border-left:3px solid ${colour(c.sub)};border-radius:8px;padding:5px 6px;font-size:11px;line-height:1.25"><b>${E(c.sub)}</b>${c.room ? `<div style="opacity:.74">${E(c.room)}</div>` : ""}</div>`).join("");
+  return `<div style="${card};padding:10px"><div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px"><b>Your week</b><span style="font-size:12px;opacity:.78">${total} classes a week</span></div>
+    <div style="overflow-x:auto"><table style="border-collapse:separate;border-spacing:4px;min-width:${70 + days.length * 92}px;width:100%;table-layout:fixed"><thead><tr><th style="width:52px"></th>${days.map((x) => `<th style="font-size:12px;padding:6px 0;border-radius:8px;${x === ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()] ? "background:#4f46e5;color:#fff" : "background:var(--n-soft)"}">${x}</th>`).join("")}</tr></thead>
+    <tbody>${times.map((t) => `<tr><td style="font-size:11px;font-weight:700;color:var(--n-ind-fg);vertical-align:top;padding-top:6px">${E(t)}</td>${days.map((x) => `<td style="vertical-align:top">${cell(x, t)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
 }
 function timetable(d) {
   const tt = d.tt || {};
-  const photo = `<div style="${card}"><b>📷 Timetable photo</b><div style="font-size:12px;opacity:.7;margin:4px 0 8px">Keep a picture of your official timetable handy. Saved on this device.</div>
+  const photo = `<div style="${card}"><b>📷 Timetable photo</b><div style="font-size:12px;opacity:.78;margin:4px 0 8px">Keep a picture of your official timetable handy. Saved on this device.</div>
     ${d.ttimg ? `<img src="${d.ttimg}" style="width:100%;border-radius:10px;margin-bottom:8px" alt="Timetable"><button class="btn-ghost" style="padding:6px 12px" onclick="campusDelPhoto()">Remove photo</button>` : `<input type="file" accept="image/*" onchange="campusPhoto(this)">`}</div>`;
   const opts = subs().map((s) => `<option value="${E(s.name)}">${E(s.name)}</option>`).join("");
   return ttGrid(d) + photo + `<div style="${card}"><b>Add a class</b><select id="cp-day" style="${inp}">${DAYS.map((x) => `<option>${x}</option>`).join("")}</select>
@@ -164,7 +194,7 @@ function timetable(d) {
     `<div style="font-weight:700;margin:6px 2px 8px">Edit classes</div>` + DAYS.map((day) => {
       const l = (tt[day] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
       return `<div style="${card}"><b>${day}</b>${l.map((c, i) => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px">
-        <span><b>${E(c.time)}</b> · ${E(c.sub)}${c.room ? " · " + E(c.room) : ""}</span><a href="#" onclick="campusDelClass('${day}',${i});return false" style="color:#d1342f">remove</a></div>`).join("") || "<div style='font-size:12px;opacity:.6;margin-top:6px'>No classes</div>"}</div>`;
+        <span><b>${E(c.time)}</b> · ${E(c.sub)}${c.room ? " · " + E(c.room) : ""}</span><a href="#" onclick="campusDelClass('${day}',${i});return false" style="color:var(--n-red-fg)">remove</a></div>`).join("") || "<div style='font-size:12px;opacity:.74;margin-top:6px'>No classes</div>"}</div>`;
     }).join("");
 }
 const TOTAL = 10, CUR = { nfsu1: 1, nfsu: 2, nfsu3: 3, nfsu4: 4, nfsu5: 5, nfsu6: 6, nfsu7: 7, nfsu8: 8, nfsu9: 9, nfsu10: 10 };
@@ -186,9 +216,9 @@ function chart(M, w) {
   const by = Object.fromEntries(M.rows.map((r) => [r.n, r])); let run = 0, rc = 0; const line = [], proj = [], bars = [];
   for (let n = 1; n <= TOTAL; n++) { const r = by[n];
     if (r) { run += r.sgpa * r.cr; rc += r.cr; line.push([x(n), y(run / rc)]); bars.push(`<rect x="${x(n) - bw * 0.3}" y="${y(r.sgpa)}" width="${bw * 0.6}" height="${H - B - y(r.sgpa)}" rx="5" fill="${r.live ? "#6366f1" : "#a5b4fc"}"/>`); if (n === M.last) proj.push([x(n), y(run / rc)]); }
-    else if (n > M.last && w !== null && rc) { run += w * M.avgCr; rc += M.avgCr; proj.push([x(n), y(run / rc)]); bars.push(`<rect x="${x(n) - bw * 0.3}" y="${y(w)}" width="${bw * 0.6}" height="${H - B - y(w)}" rx="5" fill="#e0e7ff" stroke="#a5b4fc" stroke-dasharray="3 3"/>`); } }
+    else if (n > M.last && w !== null && rc) { run += w * M.avgCr; rc += M.avgCr; proj.push([x(n), y(run / rc)]); bars.push(`<rect x="${x(n) - bw * 0.3}" y="${y(w)}" width="${bw * 0.6}" height="${H - B - y(w)}" rx="5" style="fill:var(--n-ind-bg2)" stroke="#a5b4fc" stroke-dasharray="3 3"/>`); } }
   const path = (a) => a.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${[6, 8, 10].map((v) => `<line x1="${L}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0"/><text x="2" y="${y(v) + 3}" font-size="9" fill="#94a3b8">${v}</text>`).join("")}
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${[6, 8, 10].map((v) => `<line x1="${L}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--n-line)"/><text x="2" y="${y(v) + 3}" font-size="9" fill="#94a3b8">${v}</text>`).join("")}
     ${M.goal ? `<line x1="${L}" x2="${W - 4}" y1="${y(M.goal)}" y2="${y(M.goal)}" stroke="#10b981" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - 4}" y="${y(M.goal) - 4}" font-size="9" text-anchor="end" fill="#059669">Goal ${M.goal}</text>` : ""}
     ${bars.join("")}${line.length > 1 ? `<path d="${path(line)}" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>` : ""}${proj.length > 1 ? `<path d="${path(proj)}" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/>` : ""}
     ${line.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#f59e0b"/>`).join("")}
@@ -201,22 +231,22 @@ function cpiSection(d) {
     M.fut === 0 ? `You are ${gap.toFixed(2)} short of your goal, and no semesters are left.` : M.need > 10 ? `Even perfect 10s every semester would give a CPI of ${M.best.toFixed(2)}, below your goal.` : `You need an average SGPA of <b>${Math.max(M.need, 0).toFixed(2)}</b> in the next ${M.fut} semester${M.fut > 1 ? "s" : ""}.`;
   const outcome = (v) => M.rows.length && M.fut > 0 ? ((M.pts + v * M.Cf) / (M.C + M.Cf)).toFixed(2) : M.cpi !== null ? M.cpi.toFixed(2) : "—";
   const histRows = Array.from({ length: TOTAL }, (_, i) => { const n = i + 1, h = (d.hist || {})[n] || {}, live = M.rows.find((r) => r.n === n && r.live);
-    return `<div style="display:grid;grid-template-columns:48px 1fr 1fr;gap:8px;align-items:center;margin-top:8px"><b style="font-size:13px">Sem ${RO[n]}</b>${live ? `<span style="grid-column:2 / 4;font-size:12px;opacity:.7">Calculated from your grades below (${live.sgpa.toFixed(2)})</span>`
+    return `<div style="display:grid;grid-template-columns:48px 1fr 1fr;gap:8px;align-items:center;margin-top:8px"><b style="font-size:13px">Sem ${RO[n]}</b>${live ? `<span style="grid-column:2 / 4;font-size:12px;opacity:.78">Calculated from your grades below (${live.sgpa.toFixed(2)})</span>`
       : `<input id="cp-h-s-${n}" type="number" step="0.01" min="0" max="10" value="${E(h.sgpa || "")}" placeholder="SGPA" style="${inp};margin:0"><input id="cp-h-c-${n}" type="number" min="0" value="${E(h.credits || "")}" placeholder="Credits (24)" style="${inp};margin:0">`}</div>`; }).join("");
   return `<div style="${card};background:linear-gradient(135deg,#312e81,#4f46e5 60%,#7c3aed);color:#fff;border:0">
       <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:12px;opacity:.8">Cumulative CPI</div><div style="font-size:44px;font-weight:800;line-height:1.1">${M.cpi === null ? "—" : M.cpi.toFixed(2)}</div></div>
         <div style="text-align:right"><div style="font-size:12px;opacity:.8">Goal CPI</div><div style="font-size:26px;font-weight:800">${M.goal || "—"}</div>${gap !== null ? `<span style="font-size:11px;background:rgba(255,255,255,.2);border-radius:99px;padding:3px 10px">${gap <= 0 ? "Goal reached" : gap.toFixed(2) + " to go"}</span>` : ""}</div></div>
       <div style="position:relative;height:9px;background:rgba(255,255,255,.25);border-radius:9px;margin:14px 0 8px"><div style="height:9px;width:${(M.cpi || 0) * 10}%;background:#fff;border-radius:9px"></div>${M.goal ? `<div style="position:absolute;top:-4px;left:${M.goal * 10}%;width:3px;height:17px;background:#34d399;border-radius:2px"></div>` : ""}</div>
       <div style="font-size:13px">${verdict}</div>
-      <div style="display:flex;gap:8px;margin-top:12px"><input id="cp-gcpi" type="number" step="0.1" min="0" max="10" value="${E(d.goalCpi || "")}" placeholder="Goal CPI e.g. 8.5" style="${inp};margin:0;background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)"><button class="btn-gold" style="padding:0 16px;margin:0;background:#fff!important;color:#4338ca!important;box-shadow:none!important" onclick="campusSaveGoalCpi()">Save</button></div></div>
-    <div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center"><b>Your SGPA and CPI trend</b><span style="font-size:11px;opacity:.6">${M.rows.length} of ${TOTAL} semesters</span></div>
+      <div style="display:flex;gap:8px;margin-top:12px"><input id="cp-gcpi" type="number" step="0.1" min="0" max="10" value="${E(d.goalCpi || "")}" placeholder="Goal CPI e.g. 8.5" style="${inp};margin:0;background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.35)"><button class="btn-gold" style="padding:0 16px;margin:0;background:#fff!important;color:#312e81!important;box-shadow:none!important" onclick="campusSaveGoalCpi()">Save</button></div></div>
+    <div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center"><b>Your SGPA and CPI trend</b><span style="font-size:11px;opacity:.74">${M.rows.length} of ${TOTAL} semesters</span></div>
       <div id="cp-chart" style="margin-top:8px">${chart(M, M.fut > 0 && M.rows.length ? w : null)}</div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;opacity:.75;margin-top:6px"><span>▇ SGPA</span><span style="color:#d97706">━ CPI</span><span style="color:#059669">┅ Goal</span><span>▢ Projected</span></div></div>
-    ${M.rows.length && M.fut > 0 ? `<div style="${card}"><b>What if I score…</b><div style="font-size:12px;opacity:.7">Drag to see your CPI when you score this SGPA in each of the next ${M.fut} semesters.</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;opacity:.92;margin-top:6px"><span>▇ SGPA</span><span style="color:var(--n-amb-fg)">━ CPI</span><span style="color:var(--n-grn-fg)">┅ Goal</span><span>▢ Projected</span></div></div>
+    ${M.rows.length && M.fut > 0 ? `<div style="${card}"><b>What if I score…</b><div style="font-size:12px;opacity:.78">Drag to see your CPI when you score this SGPA in each of the next ${M.fut} semesters.</div>
       <input id="cp-wi" type="range" min="5" max="10" step="0.1" value="${w.toFixed(1)}" oninput="campusWhatIf(this.value)" style="width:100%;margin:12px 0">
-      <div id="cp-wi-out" style="font-size:14px">Every semester <b>${w.toFixed(1)}</b> → final CPI <b style="color:#4f46e5;font-size:20px">${outcome(w)}</b></div>
-      <div style="font-size:12px;opacity:.7;margin-top:6px">At your latest SGPA (${M.latest.toFixed(2)}) you would finish on <b>${M.pace.toFixed(2)}</b>. Best possible: <b>${M.best.toFixed(2)}</b>.</div></div>` : ""}
-    <details style="${card}" ${M.rows.length ? "" : "open"}><summary style="cursor:pointer;font-weight:700">Past semesters</summary><div style="font-size:12px;opacity:.7;margin-top:6px">Enter the SGPA from each marksheet. Credits default to 24.</div>${histRows}
+      <div id="cp-wi-out" style="font-size:14px">Every semester <b>${w.toFixed(1)}</b> → final CPI <b style="color:var(--n-ind-fg);font-size:20px">${outcome(w)}</b></div>
+      <div style="font-size:12px;opacity:.78;margin-top:6px">At your latest SGPA (${M.latest.toFixed(2)}) you would finish on <b>${M.pace.toFixed(2)}</b>. Best possible: <b>${M.best.toFixed(2)}</b>.</div></div>` : ""}
+    <details style="${card}" ${M.rows.length ? "" : "open"}><summary style="cursor:pointer;font-weight:700">Past semesters</summary><div style="font-size:12px;opacity:.78;margin-top:6px">Enter the SGPA from each marksheet. Credits default to 24.</div>${histRows}
       <button class="btn-gold" style="margin-top:12px;padding:9px 16px" onclick="campusSaveHist()">Save semesters</button></details>`;
 }
 function plan() {
@@ -232,16 +262,16 @@ function plan() {
   if (tg && rem > 0) { const avg = (tg * all - pts) / rem; const gr = GRADES.find(([, v]) => v >= avg); sg = avg > 10 ? { text: `Target ${tg} is above the maximum for the remaining subjects` } : avg <= 4 ? { text: `You only need passing grades (P or better) to reach ${tg}` } : { text: `Aim for ${gr ? gr[0] : "O"} or better in the remaining subjects (average ${avg.toFixed(1)} points)` }; }
   else if (tg) sg = { text: `Your SGPA is ${(pts / cr).toFixed(2)} against a target of ${tg}` };
   const M = cpiModel(d);
-  return { crit: CP, cpi: M.cpi === null ? null : M.cpi.toFixed(2), goalCpi: M.goal, needAvg: M.need, futSem: M.fut, bestCpi: M.best, total, done, left, pctDone: total ? Math.round((done / total) * 100) : 0, weeks, perWeek: weeks && left ? Math.ceil(left / weeks) : null, end: d.semEnd,
+  return { attSubs: S.filter((x) => (d.att || {})[x.id] && d.att[x.id].t > 0).length, subsTotal: S.length, crit: CP, cpi: M.cpi === null ? null : M.cpi.toFixed(2), goalCpi: M.goal, needAvg: M.need, futSem: M.fut, bestCpi: M.best, total, done, left, pctDone: total ? Math.round((done / total) * 100) : 0, weeks, perWeek: weeks && left ? Math.ceil(left / weeks) : null, end: d.semEnd,
     pct, need, spare, cpw, weeksNeeded: need && cpw ? Math.ceil(need / cpw) : null, sg, tg, sgpa: cr ? (pts / cr).toFixed(2) : null };
 }
-const scanBox = (kind) => `<div style="${card};background:linear-gradient(135deg,#eef2ff,#fff)"><b>${kind === "timetable" ? "📥 Add your timetable" : "📥 Import attendance"}</b>
-  <div style="font-size:12px;opacity:.7;margin:4px 0 10px">Upload a ${kind === "timetable" ? "photo, PDF or Excel sheet of your timetable" : "photo, PDF or Excel sheet of your attendance"}. It is read on this phone and not uploaded. Check the result before adding it.</div>
+const scanBox = (kind) => `<div style="${card};background:linear-gradient(135deg,var(--n-ind-bg),#fff)"><b>${kind === "timetable" ? "📥 Add your timetable" : "📥 Import attendance"}</b>
+  <div style="font-size:12px;opacity:.78;margin:4px 0 10px">Upload a ${kind === "timetable" ? "photo, PDF or Excel sheet of your timetable" : "photo, PDF or Excel sheet of your attendance"}. It is read on this phone and not uploaded. Check the result before adding it.</div>
   <label class="btn-gold" style="display:inline-block;padding:10px 18px;cursor:pointer">Choose photo, PDF or Excel<input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv" style="display:none" onchange="campusScan('${kind}',this)"></label></div>`;
 function scanPanel() {
   if (!scan) return "";
   if (scan.busy) return `<div style="${card}"><b>Reading image…</b><div id="cp-scan-status" style="font-size:13px;margin-top:6px">${E(scan.msg)}</div></div>`;
-  if (scan.err) return `<div style="${card};border-color:#fecdd3"><b style="color:#be123c">Could not read the image</b><div style="font-size:13px;margin-top:6px">${E(scan.err)}</div><button class="btn-ghost" style="margin-top:8px;padding:6px 12px" onclick="campusScanDiscard()">Close</button></div>`;
+  if (scan.err) return `<div style="${card};border-color:var(--n-red-bg2)"><b style="color:var(--n-red-fg)">Could not read the image</b><div style="font-size:13px;margin-top:6px">${E(scan.err)}</div><button class="btn-ghost" style="margin-top:8px;padding:6px 12px" onclick="campusScanDiscard()">Close</button></div>`;
   const opts = (sel) => subs().map((s) => `<option value="${s.id}" ${s.id === sel ? "selected" : ""}>${E(s.name)}</option>`).join("");
   const rows = scan.rows.map((r, i) => scan.kind === "timetable"
     ? `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin-top:8px;align-items:center"><input type="checkbox" id="cp-sk-${i}" ${r.ok ? "checked" : ""}>
@@ -251,13 +281,13 @@ function scanPanel() {
         <select id="cp-ss-${i}" style="${inp};margin:0;grid-column:2 / 4">${opts(r.subId)}</select><span></span>
         <input id="cp-sp-${i}" type="number" min="0" value="${r.p}" style="${inp};margin:0" aria-label="Attended"><input id="cp-sq-${i}" type="number" min="0" value="${r.t}" style="${inp};margin:0" aria-label="Total"></div>`).join("");
   return `<div style="${card};border-color:#93c5fd"><b>${scan.rows.length ? `Found ${scan.rows.length} ${scan.kind === "timetable" ? (scan.rows.length > 1 ? "classes" : "class") : (scan.rows.length > 1 ? "subjects" : "subject")}. Check and fix before adding.` : "Nothing recognisable found."}</b>
-    ${scan.kind === "attendance" && scan.rows.length ? `<div style="font-size:12px;opacity:.7">Left box: classes attended. Right box: classes held.</div>` : ""}${rows}
+    ${scan.kind === "attendance" && scan.rows.length ? `<div style="font-size:12px;opacity:.78">Left box: classes attended. Right box: classes held.</div>` : ""}${rows}
     <div style="margin-top:10px;display:flex;gap:8px">${scan.rows.length ? `<button class="btn-gold" style="padding:8px 16px" onclick="campusScanApply()">Add selected</button>` : ""}<button class="btn-ghost" style="padding:8px 14px" onclick="campusScanDiscard()">Discard</button></div>
-    <details style="margin-top:10px"><summary style="font-size:12px;opacity:.7">What the scanner read</summary><pre style="white-space:pre-wrap;font-size:11px">${E(scan.raw)}</pre></details></div>`;
+    <details style="margin-top:10px"><summary style="font-size:12px;opacity:.78">What the scanner read</summary><pre style="white-space:pre-wrap;font-size:11px">${E(scan.raw)}</pre></details></div>`;
 }
 function goals(d) {
   const p = plan();
-  const line = (icon, t) => `<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border,#eef0f3);font-size:14px"><span>${icon}</span><span>${t}</span></div>`;
+  const line = (icon, t) => `<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--n-line);font-size:14px"><span>${icon}</span><span>${t}</span></div>`;
   return `<div style="${card}"><b>Set your goals</b><label style="display:block;font-size:12px;margin-top:10px">Semester end or exam start date</label><input id="cp-end" type="date" value="${E(d.semEnd || "")}" style="${inp}">
     <label style="display:block;font-size:12px;margin-top:10px">Semester start date</label><input id="cp-ss" type="date" value="${E(d.semStart || "")}" style="${inp}">
     <label style="display:block;font-size:12px;margin-top:10px">Target SGPA (out of 10)</label><input id="cp-tg" type="number" step="0.1" min="0" max="10" value="${E(d.targetSgpa || "")}" style="${inp}">
@@ -271,12 +301,18 @@ function plan_lines(p, line) {
     + (p.cpi ? line("📈", !p.goalCpi ? `Your CPI is ${p.cpi}. Set a goal CPI in the SGPA & CPI tab.` : Number(p.cpi) >= p.goalCpi ? `CPI ${p.cpi} meets your goal of ${p.goalCpi}.` : p.futSem === 0 ? `CPI ${p.cpi} is below your goal of ${p.goalCpi}.` : p.needAvg > 10 ? `Your goal CPI of ${p.goalCpi} is out of reach. The best possible is ${p.bestCpi.toFixed(2)}.` : `CPI ${p.cpi} → goal ${p.goalCpi}. Score an average SGPA of <b>${p.needAvg.toFixed(2)}</b> in the next ${p.futSem} semesters.`) : "");
 }
 function renderCampus() {
-  const d = load();
-  const tabs = [["attendance", "Attendance"], ["tasks", "Assignments"], ["grades", "SGPA & CPI"], ["timetable", "Timetable"], ["goals", "Goals"]];
-  const body = ((tab === "attendance" || tab === "timetable") ? (scan && scan.kind === tab ? scanPanel() : (tab === "attendance" && attView === "monthly" ? "" : scanBox(tab))) : "") + { attendance, tasks, grades, timetable, goals }[tab](d);
-  return `<div class="fade-in"><h2 style="margin:0 0 4px">🎓 Campus</h2>
-    <p style="margin:0 0 12px;font-size:13px;opacity:.7">Track attendance, deadlines, grades and your timetable. Saved on this device.</p>
-    <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px">${tabs.map(([k, v]) => `<button class="pill-btn ${tab === k ? "on" : ""}" style="white-space:nowrap;${tab === k ? "background:#1e3a8a;color:#fff" : ""}" onclick="campusTab('${k}')">${v}</button>`).join("")}</div>${body}</div>`;
+  try { return renderCampusInner(); } catch (e) {
+    return `<div style="${card}"><b>This section hit a problem</b><div style="font-size:13px;color:var(--n-sub);margin:6px 0 10px">Your saved campus data may be damaged. You can try again, or clear this section's data and start fresh.</div>
+      <button class="btn-gold" style="padding:9px 16px" onclick="campusReset()">Clear campus data</button></div>`; }
+}
+function renderCampusInner() {
+  const d = load(), CURN = { nfsu1: "I", nfsu: "II", nfsu3: "III", nfsu4: "IV", nfsu5: "V", nfsu6: "VI", nfsu7: "VII", nfsu8: "VIII", nfsu9: "IX", nfsu10: "X" }[localStorage.getItem("activeCourse")] || "";
+  const tabs = [["attendance", "✅", "Attendance"], ["tasks", "📝", "Assignments"], ["grades", "📈", "SGPA & CPI"], ["timetable", "🗓️", "Timetable"], ["goals", "🎯", "Goals"]];
+  const body = ((tab === "attendance" || tab === "timetable") ? (scan && scan.kind === tab ? scanPanel() : (tab === "attendance" ? "" : scanBox(tab))) : "") + { attendance, tasks, grades, timetable, goals }[tab](d)
+    + (tab === "attendance" && attView === "overview" ? (scan && scan.kind === "attendance" ? "" : `<details style="${card}"><summary style="cursor:pointer;font-weight:700">Import attendance from a photo, PDF or Excel</summary><div style="margin-top:10px">${scanBox("attendance")}</div></details>`) : "");
+  setTimeout(() => { const h = document.querySelector(".header"); if (h) document.documentElement.style.setProperty("--hdr-h", h.offsetHeight + "px"); }, 0);
+  return `<div class="fade-in"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:6px"><div><div style="font-size:24px;font-weight:800;line-height:1.1">Campus</div><div style="font-size:12px;color:var(--n-sub);margin-top:3px">${CURN ? "Semester " + CURN + " · " : ""}${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</div></div><span style="font-size:11px;color:var(--n-sub)">Saved on this device</span></div>
+    <div class="cp-tabs">${tabs.map(([k, i, v]) => `<button class="cp-tab${tab === k ? " on" : ""}" onclick="campusTab('${k}')"><span>${i}</span>${v}</button>`).join("")}</div>${body}</div>`;
 }
 const set = (fn) => { const d = load(); fn(d); save(d); redraw(); };
 Object.assign(window, {
@@ -307,7 +343,10 @@ Object.assign(window, {
   campusSaveHist: () => set((d) => { d.hist = d.hist || {}; for (let n = 1; n <= TOTAL; n++) { const s = document.getElementById("cp-h-s-" + n); if (!s) continue; const v = parseFloat(s.value), c = parseInt(document.getElementById("cp-h-c-" + n).value, 10);
       if (v > 0 && v <= 10) d.hist[n] = { sgpa: v, credits: c > 0 ? c : 24 }; else delete d.hist[n]; } }),
   campusWhatIf: (v) => { whatIf = parseFloat(v); const d = load(), M = cpiModel(d), o = document.getElementById("cp-wi-out"), c = document.getElementById("cp-chart"); if (!o || !c) return;
-    const fin = M.rows.length && M.fut > 0 ? ((M.pts + whatIf * M.Cf) / (M.C + M.Cf)).toFixed(2) : "—"; o.innerHTML = `Every semester <b>${whatIf.toFixed(1)}</b> → final CPI <b style="color:#4f46e5;font-size:20px">${fin}</b>`; c.innerHTML = chart(M, whatIf); },
+    const fin = M.rows.length && M.fut > 0 ? ((M.pts + whatIf * M.Cf) / (M.C + M.Cf)).toFixed(2) : "—"; o.innerHTML = `Every semester <b>${whatIf.toFixed(1)}</b> → final CPI <b style="color:var(--n-ind-fg);font-size:20px">${fin}</b>`; c.innerHTML = chart(M, whatIf); },
+  campusReset: () => { if (window.confirm("Clear attendance, assignments, grades and timetable saved on this device?")) { localStorage.removeItem(KEY); redraw(); } },
+  campusFlip: (date, time, subId) => set((d) => { const e = (d.log || []).find((x) => x.d === date && x.t === time && x.s === subId); if (e) logMark(d, date, time, subId, e.p ? 0 : 1); }),
+  campusRec: (k) => { if (k === "all") recAbsent = false; else if (k === "absent") recAbsent = true; else recAll = k === "more"; redraw(); },
   campusAttView: (v) => { attView = v; redraw(); },
   campusMonth: (k) => { let { y, m } = attMonth; m += k; if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; } attMonth = { y, m }; redraw(); },
   campusPickDate: (iso) => { attDay = iso; redraw(); },

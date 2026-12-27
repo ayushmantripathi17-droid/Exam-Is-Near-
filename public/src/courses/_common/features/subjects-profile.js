@@ -7,6 +7,10 @@ import { getSubjects } from "../../../core/course-selector.js";
 import { _proCache, isProUser, openProModal } from "./payments-pro.js";
 import { getDaysLeft, getExamDate, getStreak, getSubjectPct, getTotalHours, getTotalPct } from "./exam-dates-actions.js";
 import { askAI } from "./ai-assistant-setup.js";
+// Text colour that stays readable on a subject's accent colour, in either theme.
+function readableOn(hex){ const h=String(hex||"#888").replace("#",""); const v=h.length===3?h.split("").map(x=>x+x).join(""):h; const n=parseInt(v,16)||0;
+  const f=(c)=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)}; const L=.2126*f((n>>16)&255)+.7152*f((n>>8)&255)+.0722*f(n&255);
+  return (1.05)/(L+.05) > (L+.05)/.05 ? "#ffffff" : "#0b0b12"; }
 
 // ══════════════════════════════════════════════════════════════
 function getSubjectSection(sid){
@@ -142,9 +146,9 @@ function renderSubjectSectionTabs(sub){
   const tabBar=`<div class="sub-tab-bar">
     ${tabDefs.map(t=>`<button class="sub-tab ${tab===t.key?"active":""}"
       onclick="setActiveTab('${sid}','${t.key}')"
-      style="${tab===t.key?`background:${sub.color};`:""}">
+      style="${tab===t.key?`background:${sub.color};color:${readableOn(sub.color)};`:""}">
       ${t.icon} ${t.label}
-      <sup style="font-size:9px;opacity:0.7">${sec[t.key]?.length||0}</sup>
+      <sup style="font-size:9px;opacity:0.9">${sec[t.key]?.length||0}</sup>
     </button>`).join("")}
   </div>`;
 

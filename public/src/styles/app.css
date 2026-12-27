@@ -137,7 +137,7 @@ input[type=time]{color-scheme:dark}
 .mat-card{background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);border-radius:12px;padding:16px;transition:all 0.25s;position:relative;margin-bottom:12px}
 .mat-card:hover{border-color:var(--border-3);transform:translateY(-2px);box-shadow:0 6px 20px #00000033}
 .mat-card.pinned{border-color:#FFE66D55;box-shadow:0 0 15px #FFE66D08}
-.empty-state{text-align:center;padding:48px 0;color:var(--border-3)}
+.empty-state{text-align:center;padding:48px 0;color:var(--text-5)}
 .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .flex-wrap{display:flex;flex-wrap:wrap;gap:6px}
@@ -831,7 +831,7 @@ body.has-pro-bar footer.site-footer{padding-bottom:80px}
 /* Course and semester picker: readable in light and dark mode */
 .cs-ov{--cs-bg:rgba(15,23,42,.5);--cs-card:#ffffff;--cs-border:#e2e8f0;--cs-title:#0f172a;--cs-sub:#64748b;--cs-btn:#f8fafc;--cs-btn-h:#eef2ff;--cs-accent:#4f46e5;--cs-solid:#4f46e5;--cs-label:#0f172a;--cs-desc:#475569;--cs-ic:#e0e7ff;
   position:fixed;inset:0;z-index:9990;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--cs-bg);backdrop-filter:blur(8px)}
-[data-theme="dark"] .cs-ov{--cs-bg:rgba(2,6,23,.78);--cs-card:#111827;--cs-border:#2a3550;--cs-title:#f8fafc;--cs-sub:#a8b3c7;--cs-btn:#182033;--cs-btn-h:#1f2a47;--cs-accent:#a5b4fc;--cs-solid:#6366f1;--cs-label:#f8fafc;--cs-desc:#b6c0d4;--cs-ic:#26325a}
+[data-theme="dark"] .cs-ov{--cs-bg:rgba(2,6,23,.78);--cs-card:#111827;--cs-border:#2a3550;--cs-title:#f8fafc;--cs-sub:#a8b3c7;--cs-btn:#182033;--cs-btn-h:#1f2a47;--cs-accent:#a5b4fc;--cs-solid:#4f46e5;--cs-label:#f8fafc;--cs-desc:#b6c0d4;--cs-ic:#26325a}
 .cs-card{background:var(--cs-card);border:1px solid var(--cs-border);border-radius:24px;max-width:440px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.28);animation:fadeInUp .3s ease}
 .cs-head{padding:22px 24px 14px;text-align:center;border-bottom:1px solid var(--cs-border);flex-shrink:0}
 .cs-ico{width:54px;height:54px;border-radius:17px;margin:0 auto 10px;display:grid;place-items:center;font-size:27px;background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 8px 20px rgba(79,70,229,.35)}
@@ -847,3 +847,40 @@ body.has-pro-bar footer.site-footer{padding-bottom:80px}
 .cs-badge{font-size:10px;font-weight:700;color:#fff;background:var(--cs-solid);border-radius:99px;padding:3px 10px;flex:none}
 .cs-back{width:100%;margin-top:4px;padding:12px;border-radius:14px;border:1px solid var(--cs-border);background:transparent;color:var(--cs-sub);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .cs-crumb{font-size:12px;color:var(--cs-sub);margin-top:8px}.cs-crumb a{color:var(--cs-accent);cursor:pointer;font-weight:600}.cs-crumb b{color:var(--cs-title)}
+
+/* ===== NFSU theme tokens: every NFSU screen reads these, so light and dark both stay readable ===== */
+html.site-nfsu{--n-card:#ffffff;--n-text:#0f172a;--n-sub:#475569;--n-line:#e2e8f0;--n-soft:#f1f5f9;
+  --n-ind-bg:#eef2ff;--n-ind-bg2:#e0e7ff;--n-ind-fg:#4338ca;--n-grn-bg:#dcfce7;--n-grn-bg2:#bbf7d0;--n-grn-fg:#166534;
+  --n-red-bg:#ffe4e6;--n-red-bg2:#fecdd3;--n-red-fg:#9f1239;--n-amb-bg:#fef3c7;--n-amb-bg2:#fde68a;--n-amb-fg:#92400e;
+  --n-pnk-bg:#fce7f3;--n-pnk-fg:#9d174d;--n-cya-bg:#cffafe;--n-cya-fg:#0e7490;--n-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 20px rgba(30,58,138,.07);
+  --text-4:#4b5163;--text-5:#556074;--text-6:#5d667c;--text-7:#667087;--text-8:#6f7890}
+html.site-nfsu[data-theme="dark"]{--n-card:#121827;--n-text:#f1f5f9;--n-sub:#a9b4c9;--n-line:#27324a;--n-soft:#1a2238;
+  --n-ind-bg:#1b2145;--n-ind-bg2:#2a3266;--n-ind-fg:#c7d2fe;--n-grn-bg:#0f2e22;--n-grn-bg2:#14532d;--n-grn-fg:#86efac;
+  --n-red-bg:#3a1520;--n-red-bg2:#5b1d2c;--n-red-fg:#fda4af;--n-amb-bg:#3a2a0c;--n-amb-bg2:#5a4210;--n-amb-fg:#fcd34d;
+  --n-pnk-bg:#3a1530;--n-pnk-fg:#f9a8d4;--n-cya-bg:#0b2f3a;--n-cya-fg:#67e8f9;--n-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 20px rgba(0,0,0,.35);
+  --text-4:#b4bccb;--text-5:#a2abbe;--text-6:#939cb1;--text-7:#8690a7;--text-8:#7b859d;color-scheme:dark}
+.site-nfsu #nfsu-tabbar{background:var(--n-card)!important;border-top-color:var(--n-line)!important}
+.site-nfsu #nfsu-tabbar button{color:var(--n-sub)}
+.site-nfsu #nfsu-tabbar button.on{color:var(--n-ind-fg)}
+.site-nfsu #nfsu-tabbar button.on .ic{background:var(--n-ind-bg2)}
+.site-nfsu #nfsu-theme{background:var(--n-card)!important;border-color:var(--n-line)!important}
+.site-nfsu #user-badge button{background:var(--n-card)!important;color:var(--n-text)!important;border-color:var(--n-line)!important}
+
+/* subject accent colours, lightened on dark backgrounds so names stay readable */
+html.site-nfsu[data-theme="dark"] [style*="color:#4361EE"]{color:#9fb0ff!important}
+html.site-nfsu[data-theme="dark"] [style*="color:#8338EC"]{color:#c4a6fa!important}
+html.site-nfsu[data-theme="dark"] [style*="color:#118AB2"]{color:#5ec9ec!important}
+
+/* variables the reference panels rely on, defined for both themes so nothing falls back to dark-only colours */
+[data-theme="dark"]{--border-color:#2a2a3a;--card-bg:#0f0f18;--panel-bg:#0a0a14;--text-dim:#b4bccb;--text-muted:#a2abbe;--text-primary:#EDE8E0}
+[data-theme="light"]{--border-color:#d5d9e8;--card-bg:#ffffff;--panel-bg:#f4f5fb;--text-dim:#4b5163;--text-muted:#556074;--text-primary:#1a1a24}
+html.site-nfsu[data-theme="dark"] [style*="--c:#4361EE"]{--c:#9fb0ff!important}
+html.site-nfsu[data-theme="dark"] [style*="--c:#8338EC"]{--c:#c4a6fa!important}
+html.site-nfsu[data-theme="dark"] [style*="--c:#118AB2"]{--c:#5ec9ec!important}
+
+/* Campus: sticky icon tabs */
+.cp-tabs{position:sticky;top:var(--hdr-h,64px);z-index:20;display:flex;gap:8px;overflow-x:auto;padding:8px 2px 10px;margin:4px -2px 8px;background:var(--bg);scrollbar-width:none}
+.cp-tabs::-webkit-scrollbar{display:none}
+.cp-tab{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:14px;border:1px solid var(--n-line);background:var(--n-card);color:var(--n-text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.cp-tab.on{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(79,70,229,.3)}
+.site-nfsu .sub-tab sup{font-size:10px!important;opacity:1!important}
