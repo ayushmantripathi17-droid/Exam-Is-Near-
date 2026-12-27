@@ -1,3 +1,4 @@
+import { applyOverrides } from "./course-overrides.js";
 import { CourseRuntime } from "./course-runtime.js";
 import { SUBJECTS_CBSE10, SUBJECTS_JEE, SUBJECTS_NEET, SUBJECTS_NFSU, SUBJECTS_NFSU1, SUBJECTS_NFSU3, SUBJECTS_NFSU4, SUBJECTS_NFSU5, SUBJECTS_NFSU6, SUBJECTS_NFSU8, _subjectsFromIds } from "../courses/subjects-bridge.js";
 import { AppStateShared, state } from "./app-state.js";
@@ -367,7 +368,11 @@ const COURSE_SETS = {
   cbse12:  { label:"🎓 CBSE — Class 12", subjects: SUBJECTS_CBSE12 },
 };
 
+const hiddenCourses = applyOverrides(COURSE_TREE, COURSE_SETS, { ...Object.fromEntries(Object.entries(CBSE11_STREAMS).map(([k,v])=>["11"+k,v])), ...Object.fromEntries(Object.entries(CBSE12_STREAMS).map(([k,v])=>["12"+k,v])) });
+SITE_TREE.splice(0, SITE_TREE.length, ...COURSE_TREE.filter(g => IS_NFSU ? g.id === 'nfsu_group' : g.id !== 'nfsu_group'));
+
 CourseSelectorShared.activeCourse = localStorage.getItem("activeCourse") || null; // null = not selected yet
+if (hiddenCourses.has(CourseSelectorShared.activeCourse)) CourseSelectorShared.activeCourse = null;
 if (CourseSelectorShared.activeCourse && CourseSelectorShared.activeCourse.startsWith('nfsu') !== IS_NFSU) {
   CourseSelectorShared.activeCourse = IS_NFSU ? 'nfsu3' : null;
 }

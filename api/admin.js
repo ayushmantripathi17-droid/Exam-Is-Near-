@@ -26,7 +26,7 @@ const PERMS = {
   content: CONTENT,
   support: ["whoami"], // no user data: admins only
   admin: ADMIN,
-  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon"],
+  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon", "dbGet", "dbSave", "dbDelete", "userData", "getCourses", "saveCourses"],
 };
 
 async function roleOf(decoded) {
@@ -63,6 +63,7 @@ function shape(rec, pro) {
 }
 
 const actions = {
+  ...require("./_lib/adminData")(audit),
   async stats() {
     let total = 0, disabled = 0, week = 0, token;
     for (let i = 0; i < 20; i++) { // cap: 20k users scanned, keeps it inside the 30s limit
