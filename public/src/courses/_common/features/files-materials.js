@@ -1,4 +1,3 @@
-import { syncOverrides } from "../../../core/course-overrides.js";
 import { AppStateShared, state } from "../../../core/app-state.js";
 import { CourseSelectorShared, getSubjects } from "../../../core/course-selector.js";
 import { render } from "../ui/render-core.js";
@@ -132,7 +131,6 @@ async function loadAnnouncement(){
   if(!AppStateShared.db) return;
   try{
     const {doc,getDoc}=await import("firebase/firestore");
-    getDoc(doc(AppStateShared.db,"app_config","courses")).then(syncOverrides).catch(()=>{});
     const snap=await getDoc(doc(AppStateShared.db,"app_config","announcement"));
     if(!snap.exists()) return;
     const d=snap.data();

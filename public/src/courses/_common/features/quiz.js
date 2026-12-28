@@ -1,4 +1,3 @@
-import { AppStateShared } from "../../../core/app-state.js";
 import { CourseRuntime } from "../../../core/course-runtime.js";
 import { render } from "../ui/render-core.js";
 import { S, _firestoreUpdating, pushToFirebase } from "../../../core/firebase-sync.js";
@@ -79,15 +78,8 @@ async function startQuiz(unitName, qCount){
   quizState.focusTopic = "";
   quizState.generating=true;
   render();
-  let own=[];
-  try{
-    const {doc,getDoc}=await import("firebase/firestore");
-    const d=await getDoc(doc(AppStateShared.db,"app_config",`qb_${CourseSelectorShared.activeCourse}_${sub}`));
-    own=(d.data()?.items||[]).filter(x=>!unitName||!x.unit||x.unit===unitName).sort(()=>Math.random()-0.5).slice(0,numQ);
-  }catch(_){}
-  const extra=own.length<numQ ? await generateQuizFromAI(chapterCtx, numQ-own.length) : [];
-  const questions=own.concat(extra||[]);
-  if(!questions.length){quizState.generating=false;render();return;}
+  const questions=await generateQuizFromAI(chapterCtx, numQ);
+  if(!questions){quizState.generating=false;render();return;}
   quizState.questions=questions;
   quizState.current=0;
   quizState.selected=null;

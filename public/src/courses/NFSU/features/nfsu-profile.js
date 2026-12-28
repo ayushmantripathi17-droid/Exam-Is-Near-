@@ -1,5 +1,4 @@
 // College-style profile page for the NFSU site.
-import { userIdCard } from "../../../shared/user-id.mjs";
 import { AppStateShared } from "../../../core/app-state.js";
 import { isProUser, _proCache } from "../../_common/features/payments-pro.js";
 import { getStreak, getTotalHours } from "../../_common/features/exam-dates-actions.js";
@@ -23,7 +22,6 @@ async function renderNfsuProfile() {
   const stat = (v, l, bg, go) => `<button onclick="${go}" style="border:0;border-radius:16px;padding:12px 6px;background:${bg};font:inherit;color:var(--n-text);cursor:pointer"><div style="font-size:19px;font-weight:800">${v}</div><div style="font-size:11px;opacity:.8">${l}</div></button>`;
   const go = (t) => `campusTab('${t}');switchView('campus')`;
   return `<div class="fade-in" style="max-width:640px;margin:0 auto">
-    ${userIdCard(AppStateShared.currentUser)}
     <div style="border-radius:24px;padding:20px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,var(--n-ind-fg) 0%,#6366f1 55%,#8b5cf6 100%);box-shadow:0 10px 28px rgba(79,70,229,.28)">
       <div style="display:flex;align-items:center;gap:14px">
         ${u && u.photoURL ? `<img src="${E(u.photoURL)}" alt="" style="width:68px;height:68px;border-radius:50%;border:3px solid rgba(255,255,255,.6);object-fit:cover">` : `<div style="width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:28px;font-weight:800">${initial}</div>`}

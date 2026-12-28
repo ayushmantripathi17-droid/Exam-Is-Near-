@@ -22,6 +22,10 @@ const redraw = () => window.render && window.render();
 const card = "background:var(--n-card);border:1px solid var(--n-line);border-radius:14px;padding:14px;margin-bottom:10px";
 const inp = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--n-line);background:transparent;color:inherit;font:inherit;margin-top:6px";
 
+const pick = {};
+const chipsRow = (key, items) => { const cur = pick[key] !== undefined && items.some((i) => i.v === pick[key]) ? pick[key] : (items[0] && items[0].v); pick[key] = cur;
+  return `<div class="cp-chips" data-k="${key}">${items.map((i) => `<button type="button" class="cp-chip${i.v === cur ? " on" : ""}" onclick="campusPick('${key}','${E(i.v).replace(/'/g, "&#39;")}',this)">${E(i.l)}</button>`).join("")}</div>`; };
+const subChips = (key, byName) => chipsRow(key, subs().map((x) => ({ v: byName ? x.name : x.id, l: x.name })));
 let attView = "overview", attMonth = { y: new Date().getFullYear(), m: new Date().getMonth() }, attDay = null;
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const isoOf = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
@@ -39,14 +43,14 @@ function remaining(d) {
 }
 function needCard(d, C, CP) {
   const S = subs().filter((s) => (d.att || {})[s.id] && d.att[s.id].t), rem = remaining(d);
-  const chips = [65, 70, 75, 80, 85].map((v) => `<button onclick="campusCrit(${v})" style="border:0;border-radius:99px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;${v === CP ? "background:#4f46e5;color:#fff" : "background:var(--n-ind-bg);color:var(--n-ind-fg)"}">${v}%</button>`).join("");
+  const chips = [65, 70, 75, 80, 85].map((v) => `<button onclick="campusCrit(${v})" style="flex:1;border:0;border-radius:10px;padding:8px 0;font:inherit;font-size:13px;font-weight:700;cursor:pointer;${v === CP ? "background:var(--n-card);color:var(--n-ind-fg);box-shadow:var(--n-shadow)" : "background:transparent;color:var(--n-sub)"}">${v}%</button>`).join("");
   const rows = S.map((s) => { const r = d.att[s.id], pct = r.p / r.t, now = pct < C ? Math.ceil((C * r.t - r.p) / (1 - C)) : 0, spare = pct >= C ? Math.floor(r.p / C - r.t) : 0; let plan = "";
     if (rem && rem[s.name]) { const R = rem[s.name], A = Math.ceil(C * (r.t + R)) - r.p, M = R - Math.max(A, 0);
       plan = A > R ? `Even attending all ${R} remaining classes gives ${Math.round(((r.p + R) / (r.t + R)) * 100)}%.` : A <= 0 ? `Safe for the semester, even if you miss the ${R} classes left.` : `Of the ${R} classes left, attend at least <b>${A}</b> and miss at most ${M}.`; }
     return `<div style="padding:10px 0;border-top:1px solid var(--n-line)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${E(s.name)}</b><span style="font-weight:800;color:${now ? "var(--n-red-fg)" : "var(--n-grn-fg)"};white-space:nowrap">${now ? "Attend " + now + " in a row" : "Can miss " + spare}</span></div>
       <div style="font-size:12px;opacity:.78;margin-top:3px">${Math.round(pct * 100)}% now (${r.p}/${r.t})${plan ? " · " + plan : ""}</div></div>`; }).join("");
   if (!S.length) return "";
-  return `<div style="${card}"><b>To meet your attendance criteria</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px;align-items:center"><span style="font-size:12px;opacity:.78">Minimum required</span>${chips}</div>${rows}
+  return `<div style="${card}"><b>To meet your attendance criteria</b><div style="font-size:12px;color:var(--n-sub);margin:8px 0 6px">Minimum attendance your college requires</div><div style="display:flex;gap:4px;background:var(--n-soft);padding:4px;border-radius:14px;margin-bottom:6px">${chips}</div>${rows}
     ${rem ? "" : `<div style="font-size:12px;opacity:.78;margin-top:8px">Set your semester end date in Goals to also see how many of the remaining classes you must attend.</div>`}</div>`;
 }
 function absentCard(log, byDay) {
@@ -69,7 +73,7 @@ function monthly(d) {
   const stat = (e) => (d.log || []).find((x) => x.d === sel && x.t === e.t && x.s === e.s);
   const dayRows = planned.map((c) => { const e = stat(c); return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--n-line)"><div style="flex:1;font-size:14px"><b>${E(subName(c.s))}</b><div style="font-size:11px;opacity:.74">${/^\d/.test(c.t) ? E(c.t) : "Extra class"}</div></div>
     <button onclick="campusLogMark('${sel}','${c.t}','${c.s}',1)" style="border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:${e && e.p ? "#16a34a" : "var(--n-grn-bg)"};color:${e && e.p ? "#fff" : "var(--n-grn-fg)"}">Present</button>
-    <button onclick="campusLogMark('${sel}','${c.t}','${c.s}',0)" style="border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:${e && !e.p ? "#e11d48" : "var(--n-red-bg)"};color:${e && !e.p ? "#fff" : "var(--n-red-fg)"}">Absent</button></div>`; }).join("");
+    <button onclick="campusLogMark('${sel}','${c.t}','${c.s}',0)" style="border:0;border-radius:10px;padding:7px 11px;font-weight:700;background:${e && !e.p ? "#be123c" : "var(--n-red-bg)"};color:${e && !e.p ? "#fff" : "var(--n-red-fg)"}">Absent</button></div>`; }).join("");
   const opts = subs().map((s) => `<option value="${s.id}">${E(s.name)}</option>`).join("");
   return `<div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center"><button class="btn-ghost" style="padding:6px 12px" onclick="campusMonth(-1)">‹</button><b>${MON[m]} ${y}</b><button class="btn-ghost" style="padding:6px 12px" onclick="campusMonth(1)">›</button></div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center;font-size:10px;opacity:.74">${["M", "T", "W", "T", "F", "S", "S"].map((x) => `<span>${x}</span>`).join("")}</div>
@@ -79,7 +83,7 @@ function monthly(d) {
     ${held ? absentCard(log, byDay) : ""}
     <div style="${card}"><b>Mark attendance for ${new Date(sel + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</b>
       ${dayRows || `<div style="font-size:13px;opacity:.74;margin-top:8px">No classes in your timetable for this day.</div>`}
-      <div style="display:flex;gap:6px;margin-top:12px"><select id="cp-xs" style="${inp};margin:0">${opts}</select><button class="btn-gold" style="padding:0 14px;white-space:nowrap" onclick="campusLogExtra('${sel}')">Add class</button></div></div>
+      <div style="margin-top:12px"><div style="font-size:12px;color:var(--n-sub);margin-bottom:6px">Add an extra class</div>${subChips("xs2")}<button class="btn-gold" style="padding:10px 16px;margin-top:10px" onclick="campusLogExtra('${sel}','xs2')">Add as class</button></div>
     ${Object.keys(bySub).length ? `<div style="${card}"><b>${MON[m]} by subject</b>${Object.entries(bySub).map(([id, r]) => { const pc = Math.round((r.p / r.t) * 100); return `<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px"><span>${E(subName(id))}</span><span><b>${pc}%</b> <span style="opacity:.74">${r.p}/${r.t}</span></span></div>`; }).join("")}</div>` : ""}
     ${trend ? `<div style="${card}"><b>Month by month</b>${trend}</div>` : ""}
     <div style="font-size:11px;opacity:.74;margin:0 2px 10px">The calendar shows classes you marked or estimated. Totals typed directly into a subject have no dates.</div>`;
@@ -87,8 +91,9 @@ function monthly(d) {
 const fmtD = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 let recAll = false, recAbsent = false;
 const chip = (p) => `<span style="font-size:11px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap;background:${p ? "var(--n-grn-bg)" : "var(--n-red-bg)"};color:${p ? "var(--n-grn-fg)" : "var(--n-red-fg)"}">${p ? "✓ Present" : "✕ Absent"}</span>`;
-const recRow = (e) => `<button onclick="campusFlip('${e.d}','${e.t}','${e.s}')" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--n-line);background:none;color:inherit;font:inherit;cursor:pointer">
-  <span style="flex:1;min-width:0"><b style="font-size:14px">${fmtD(e.d)}</b><span style="display:block;font-size:12px;color:var(--n-sub)">${E(subName(e.s))}${/^\d/.test(e.t) ? " · " + E(e.t) : ""}${e.est ? " · estimated" : ""}</span></span>${chip(e.p)}</button>`;
+const recRow = (e) => `<div style="display:flex;align-items:center;gap:6px;border-top:1px solid var(--n-line)"><button onclick="campusFlip('${e.d}','${e.t}','${e.s}')" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:10px 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer">
+  <span style="flex:1;min-width:0"><b style="font-size:14px">${fmtD(e.d)}</b><span style="display:block;font-size:12px;color:var(--n-sub)">${E(subName(e.s))}${/^\d/.test(e.t) ? " · " + E(e.t) : ""}${e.est ? " · estimated" : ""}</span></span>${chip(e.p)}</button>
+  <button aria-label="Delete this record" onclick="campusDelLog('${e.d}','${e.t}','${e.s}')" style="border:0;background:var(--n-soft);color:var(--n-red-fg);border-radius:10px;width:34px;height:34px;font-size:15px;cursor:pointer;flex:none">🗑</button></div>`;
 const sortLog = (l) => l.slice().sort((x, y) => (y.d + y.t).localeCompare(x.d + x.t));
 function attendance(d) {
   const CP = crit(d), C = CP / 100, a = d.att || {}, S = subs(), log = d.log || [];
@@ -107,8 +112,8 @@ function attendance(d) {
   const todayCard = `<div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center"><b>Mark today</b><span style="font-size:12px;color:var(--n-sub)">${fmtD(today)}</span></div>
     ${plannedToday.map((c) => { const e = log.find((x) => x.d === today && x.t === c.t && x.s === c.s); return `<div style="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--n-line)"><div style="flex:1;min-width:0;font-size:14px"><b>${E(subName(c.s))}</b><div style="font-size:11px;color:var(--n-sub)">${/^\d/.test(c.t) ? E(c.t) : "Extra class"}</div></div>
       <button onclick="campusLogMark('${today}','${c.t}','${c.s}',1)" style="border:0;border-radius:10px;padding:8px 12px;font-weight:700;background:${e && e.p ? "#16a34a" : "var(--n-grn-bg)"};color:${e && e.p ? "#fff" : "var(--n-grn-fg)"}">Present</button>
-      <button onclick="campusLogMark('${today}','${c.t}','${c.s}',0)" style="border:0;border-radius:10px;padding:8px 12px;font-weight:700;background:${e && !e.p ? "#e11d48" : "var(--n-red-bg)"};color:${e && !e.p ? "#fff" : "var(--n-red-fg)"}">Absent</button></div>`; }).join("") || `<div style="font-size:13px;color:var(--n-sub);margin-top:8px">No classes in your timetable for today.</div>`}
-    <div style="display:flex;gap:6px;margin-top:12px"><select id="cp-xs" style="${inp};margin:0">${S.map((s) => `<option value="${s.id}">${E(s.name)}</option>`).join("")}</select><button class="btn-gold" style="padding:0 14px;white-space:nowrap" onclick="campusLogExtra('${today}')">Add class</button></div></div>`;
+      <button onclick="campusLogMark('${today}','${c.t}','${c.s}',0)" style="border:0;border-radius:10px;padding:8px 12px;font-weight:700;background:${e && !e.p ? "#be123c" : "var(--n-red-bg)"};color:${e && !e.p ? "#fff" : "var(--n-red-fg)"}">Absent</button></div>`; }).join("") || `<div style="font-size:13px;color:var(--n-sub);margin-top:8px">No classes in your timetable for today.</div>`}
+    <div style="margin-top:12px"><div style="font-size:12px;color:var(--n-sub);margin-bottom:6px">Add an extra class</div>${subChips("xs")}<button class="btn-gold" style="padding:10px 16px;margin-top:10px" onclick="campusLogExtra('${today}','xs')">Add as class</button></div></div>`;
   const dated = sortLog(log.filter((e) => !recAbsent || !e.p)), shown = recAll ? dated : dated.slice(0, 8), undated = has.reduce((n, s) => n + Math.max(0, a[s.id].t - log.filter((e) => e.s === s.id).length), 0);
   const filt = (on, l, f) => `<button onclick="campusRec('${f}')" style="border:0;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;${on ? "background:var(--n-ind-fg);color:var(--n-card)" : "background:var(--n-ind-bg);color:var(--n-ind-fg)"}">${l}</button>`;
   const records = `<div style="${card}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Attendance record</b><div style="display:flex;gap:6px">${filt(!recAbsent, "All", "all")}${filt(recAbsent, "Absent only", "absent")}</div></div>
@@ -129,8 +134,10 @@ function attendance(d) {
       <div style="display:flex;gap:6px;margin-top:10px"><button class="btn-gold" style="padding:8px 14px;font-size:13px" onclick="campusMark('${s.id}',1)">Present</button><button class="btn-ghost" style="padding:8px 14px;font-size:13px" onclick="campusMark('${s.id}',0)">Absent</button><button class="btn-ghost" style="padding:8px 12px;font-size:13px" onclick="campusMark('${s.id}',-1)">Undo</button></div>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--n-ind-fg)">Class records (${sl.length}) and edit totals</summary>
         ${sl.slice(0, 20).map(recRow).join("") || `<div style="font-size:12px;color:var(--n-sub);padding:8px 0">No dated records yet.</div>`}
+        <button onclick="campusResetSub('${s.id}')" style="margin-top:10px;border:0;background:var(--n-red-bg);color:var(--n-red-fg);border-radius:10px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">Delete this subject's attendance</button>
         <div style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px"><span>Attended</span><input id="cp-ap-${s.id}" type="number" min="0" value="${r.p}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--n-line);background:transparent;color:inherit"><span>of</span><input id="cp-at-${s.id}" type="number" min="0" value="${r.t}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--n-line);background:transparent;color:inherit"><button class="btn-ghost" style="padding:6px 10px" onclick="campusSetAtt('${s.id}')">Save</button></div></details></div>`; }).join("");
-  return toggle + hero + todayCard + needCard(d, C, CP) + records + est + estBtn + `<div style="font-weight:700;margin:6px 2px 8px">By subject</div>` + (cards || "<p>No subjects found.</p>");
+  return toggle + hero + todayCard + needCard(d, C, CP) + records + est + estBtn + `<div style="font-weight:700;margin:6px 2px 8px">By subject</div>` + (cards || "<p>No subjects found.</p>") + `<div style="${card};border-color:var(--n-red-bg2)"><b style="color:var(--n-red-fg)">Delete attendance data</b><div style="font-size:12px;color:var(--n-sub);margin:4px 0 10px">Removes every total, dated record and calendar entry saved on this device. You can also delete a single day with the bin icon, or one subject inside its card.</div>
+    <button onclick="campusResetAtt()" style="border:0;background:#be123c;color:#fff;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer">Delete all attendance data</button></div>`;
 }
 
 function fileArea(x) {
@@ -147,7 +154,7 @@ function tasks(d) {
   const opts = subs().map((s) => `<option value="${E(s.name)}">${E(s.name)}</option>`).join("");
   const today = isoOf(new Date());
   return `<div style="${card}"><b>Add assignment or test</b>
-    <input id="cp-title" placeholder="e.g. Moot memorial draft" style="${inp}"><select id="cp-sub" style="${inp}">${opts}</select>
+    <input id="cp-title" placeholder="e.g. Moot memorial draft" style="${inp}"><div style="font-size:12px;color:var(--n-sub);margin:10px 0 6px">Subject</div>${subChips("ts", true)}
     <input id="cp-due" type="date" style="${inp}"><button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusAddTask()">Add</button></div>` +
     (t.map((x) => `<div style="${card};${x.done ? "opacity:.74" : ""}"><div style="display:flex;gap:10px;align-items:flex-start">
       <input type="checkbox" ${x.done ? "checked" : ""} onchange="campusToggleTask('${x.id}')" style="margin-top:4px">
@@ -188,8 +195,8 @@ function timetable(d) {
   const photo = `<div style="${card}"><b>📷 Timetable photo</b><div style="font-size:12px;opacity:.78;margin:4px 0 8px">Keep a picture of your official timetable handy. Saved on this device.</div>
     ${d.ttimg ? `<img src="${d.ttimg}" style="width:100%;border-radius:10px;margin-bottom:8px" alt="Timetable"><button class="btn-ghost" style="padding:6px 12px" onclick="campusDelPhoto()">Remove photo</button>` : `<input type="file" accept="image/*" onchange="campusPhoto(this)">`}</div>`;
   const opts = subs().map((s) => `<option value="${E(s.name)}">${E(s.name)}</option>`).join("");
-  return ttGrid(d) + photo + `<div style="${card}"><b>Add a class</b><select id="cp-day" style="${inp}">${DAYS.map((x) => `<option>${x}</option>`).join("")}</select>
-    <input id="cp-time" type="time" style="${inp}"><select id="cp-tsub" style="${inp}">${opts}</select><input id="cp-room" placeholder="Room (optional)" style="${inp}">
+  return ttGrid(d) + photo + `<div style="${card}"><b>Add a class</b><div style="font-size:12px;color:var(--n-sub);margin:10px 0 6px">Day</div>${chipsRow("td", DAYS.map((x) => ({ v: x, l: x })))}
+    <input id="cp-time" type="time" style="${inp}"><div style="font-size:12px;color:var(--n-sub);margin:10px 0 6px">Subject</div>${subChips("tt", true)}<input id="cp-room" placeholder="Room (optional)" style="${inp}">
     <button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusAddClass()">Add</button></div>` +
     `<div style="font-weight:700;margin:6px 2px 8px">Edit classes</div>` + DAYS.map((day) => {
       const l = (tt[day] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
@@ -335,7 +342,7 @@ Object.assign(window, {
       if (k >= 0) { const e = d.log.splice(k, 1)[0]; if (d.marks) delete d.marks[`${e.d}|${e.t}|${subName(id)}`]; r.t = Math.max(0, r.t - 1); if (e.p) r.p = Math.max(0, r.p - 1); } else if (r.t) { r.t--; if (r.p > r.t) r.p = r.t; } d.att[id] = r; }
     else logMark(d, today, "m" + Date.now(), id, v); }),
   campusAddTask: () => { const title = document.getElementById("cp-title").value.trim(); if (!title) return;
-    set((d) => { (d.tasks = d.tasks || []).push({ id: "t" + Date.now(), title, sub: document.getElementById("cp-sub").value, due: document.getElementById("cp-due").value, done: false }); }); },
+    set((d) => { (d.tasks = d.tasks || []).push({ id: "t" + Date.now(), title, sub: pick.ts, due: document.getElementById("cp-due").value, done: false }); }); },
   campusEstimate: () => { const v = document.getElementById("cp-start").value; if (!v) return; set((d) => { d.semStart = v; d.att = d.att || {}; const cnt = {}, ents = {}; const end = new Date(); end.setHours(0, 0, 0, 0);
     for (let t = new Date(v + "T00:00:00"); t <= end; t.setDate(t.getDate() + 1)) { const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getDay()]; ((d.tt || {})[day] || []).forEach((c) => { cnt[c.sub] = (cnt[c.sub] || 0) + 1; (ents[c.sub] = ents[c.sub] || []).push({ d: isoOf(t), t: c.time, p: 1, est: 1 }); }); }
     subs().forEach((s) => { if (cnt[s.name] && !(d.att[s.id] && d.att[s.id].t)) { d.att[s.id] = { p: cnt[s.name], t: cnt[s.name] }; d.log = d.log || []; ents[s.name].forEach((e) => d.log.push({ ...e, s: s.id })); } }); d.estimated = true; }); },
@@ -345,6 +352,11 @@ Object.assign(window, {
   campusWhatIf: (v) => { whatIf = parseFloat(v); const d = load(), M = cpiModel(d), o = document.getElementById("cp-wi-out"), c = document.getElementById("cp-chart"); if (!o || !c) return;
     const fin = M.rows.length && M.fut > 0 ? ((M.pts + whatIf * M.Cf) / (M.C + M.Cf)).toFixed(2) : "—"; o.innerHTML = `Every semester <b>${whatIf.toFixed(1)}</b> → final CPI <b style="color:var(--n-ind-fg);font-size:20px">${fin}</b>`; c.innerHTML = chart(M, whatIf); },
   campusReset: () => { if (window.confirm("Clear attendance, assignments, grades and timetable saved on this device?")) { localStorage.removeItem(KEY); redraw(); } },
+  campusPick: (key, v, el) => { pick[key] = v; const row = el.parentNode; row.querySelectorAll(".cp-chip").forEach((c) => c.classList.toggle("on", c === el)); },
+  campusDelLog: (date, time, subId) => { if (!window.confirm("Delete this attendance record?")) return; set((d) => { const k = (d.log || []).findIndex((x) => x.d === date && x.t === time && x.s === subId); if (k < 0) return; const e = d.log.splice(k, 1)[0], r = (d.att || {})[subId];
+      if (r) { r.t = Math.max(0, r.t - 1); if (e.p) r.p = Math.max(0, r.p - 1); } if (d.marks) delete d.marks[`${date}|${time}|${subName(subId)}`]; }); },
+  campusResetSub: (id) => { if (!window.confirm("Delete all attendance for " + subName(id) + "?")) return; set((d) => { d.log = (d.log || []).filter((e) => e.s !== id); if (d.att) delete d.att[id]; Object.keys(d.marks || {}).forEach((k) => { if (k.endsWith("|" + subName(id))) delete d.marks[k]; }); }); },
+  campusResetAtt: () => { if (!window.confirm("Delete ALL attendance data (totals, records and the calendar)? This cannot be undone.")) return; set((d) => { delete d.att; delete d.log; delete d.marks; delete d.estimated; }); },
   campusFlip: (date, time, subId) => set((d) => { const e = (d.log || []).find((x) => x.d === date && x.t === time && x.s === subId); if (e) logMark(d, date, time, subId, e.p ? 0 : 1); }),
   campusRec: (k) => { if (k === "all") recAbsent = false; else if (k === "absent") recAbsent = true; else recAll = k === "more"; redraw(); },
   campusAttView: (v) => { attView = v; redraw(); },
@@ -352,7 +364,7 @@ Object.assign(window, {
   campusPickDate: (iso) => { attDay = iso; redraw(); },
   campusCrit: (v) => set((d) => { d.attCrit = v; }),
   campusLogMark: (date, time, subId, v) => set((d) => { logMark(d, date, time, subId, v); }),
-  campusLogExtra: (date) => { const id = document.getElementById("cp-xs").value; set((d) => { logMark(d, date, "x" + Date.now(), id, 1); }); },
+  campusLogExtra: (date, key) => { const id = pick[key]; if (!id) return; set((d) => { logMark(d, date, "x" + Date.now(), id, 1); }); },
   campusSetAtt: (id) => set((d) => { const p = Math.max(0, parseInt(document.getElementById("cp-ap-" + id).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-at-" + id).value, 10) || 0); (d.att = d.att || {})[id] = { p, t }; }),
   campusPhoto: (inp) => { const file = inp.files && inp.files[0]; if (!file) return; const img = new Image(); const url = URL.createObjectURL(file);
     img.onload = () => { const w = Math.min(1000, img.width), h = Math.round(img.height * (w / img.width)); const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
@@ -385,7 +397,7 @@ Object.assign(window, {
   campusDelTask: (id) => set((d) => { d.tasks = (d.tasks || []).filter((x) => x.id !== id); }),
   campusGrade: (id, v) => set((d) => { (d.grades = d.grades || {})[id] = v; }),
   campusAddClass: () => { const time = document.getElementById("cp-time").value; if (!time) return;
-    set((d) => { const day = document.getElementById("cp-day").value; ((d.tt = d.tt || {})[day] = d.tt[day] || []).push({ time, sub: document.getElementById("cp-tsub").value, room: document.getElementById("cp-room").value.trim() }); }); },
+    set((d) => { const day = pick.td; ((d.tt = d.tt || {})[day] = d.tt[day] || []).push({ time, sub: pick.tt, room: document.getElementById("cp-room").value.trim() }); }); },
   campusDelClass: (day, i) => set((d) => { (d.tt[day] || []).splice(i, 1); }),
 });
 export { renderCampus };

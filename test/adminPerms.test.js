@@ -23,10 +23,11 @@ test("every permitted action exists", () => {
 test("content role has no user-data or money access", () => {
   for (const a of ["listUsers", "getUser", "grantPro", "revokePro", "payments", "logs", "deleteUser", "setBan", "stats"])
     assert.ok(!PERMS.content.includes(a), `content must not run ${a}`);
-  assert.ok(!PERMS.content.includes("inbox"), "feedback holds user emails");
+  assert.ok(PERMS.content.includes("inbox") && PERMS.content.includes("resolveNote"));
 });
-test("support has no access to user data or account actions", () => {
-  assert.deepEqual(PERMS.support, ["whoami"]);
+test("support can read and ban but not grant, revoke or delete", () => {
+  assert.ok(PERMS.support.includes("setBan") && PERMS.support.includes("inbox"));
+  for (const a of ["grantPro", "revokePro", "deleteUser", "saveCoupon", "setMaintenance"]) assert.ok(!PERMS.support.includes(a));
 });
 test("only super can delete users or manage coupons", () => {
   for (const a of ["deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon"]) {

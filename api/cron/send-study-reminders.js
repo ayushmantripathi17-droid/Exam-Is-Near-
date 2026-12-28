@@ -18,9 +18,7 @@ module.exports = async (req, res) => {
   }
   try {
     const snap = await db.collection("fcm_tokens").limit(MAX_TOKENS_PER_RUN).get();
-    const rescued = await require("../_lib/radar").runAuto().catch((e) => { console.error("[radar]", e); return new Set(); });
-    let entries = snap.docs.map((d) => ({ uid: d.id, token: d.data().token })).filter((e) => typeof e.token === "string" && e.token);
-    entries = entries.filter((e) => !rescued.has(e.uid)); // they already got a personal one
+    const entries = snap.docs.map((d) => ({ uid: d.id, token: d.data().token })).filter((e) => typeof e.token === "string" && e.token);
     let sent = 0;
     let removed = 0;
 
@@ -41,7 +39,6 @@ module.exports = async (req, res) => {
       await Promise.all(dead.map((uid) => db.collection("fcm_tokens").doc(uid).delete().catch(() => {})));
       removed += dead.length;
     }
-    await db.collection("app_config").doc("cronStatus").set({ at: Date.now(), sent, rescued: rescued.size });
     res.status(200).json({ result: { tokens: entries.length, sent, removed } });
   } catch (e) {
     console.error("[send-study-reminders]", e);
