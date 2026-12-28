@@ -1,6 +1,7 @@
 // Super-admin data tools: full user export, Firestore explorer, course manager config.
 const admin = require("./firebaseAdmin");
 const db = admin.firestore();
+const radar = require("./radar");
 const { userCode } = require("./userCode");
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const LOCKED = ["payments", "payment_logs", "admin_audit", "coupons"]; // accounting, audit trail, coupon guards
@@ -60,6 +61,12 @@ async function askAI(system, user) {
   if (!text) throw fail(502, "AI failed. " + why.join(" | "));
   return text;
 }
+
+const qbRef = (p) => {
+  const ok = (v) => /^[A-Za-z0-9_-]{1,60}$/.test(v || "");
+  if (!ok(p.course) || !ok(p.subject)) throw fail(400, "Pick a course and subject.");
+  return db.collection("app_config").doc(`qb_${p.course}_${p.subject}`);
+};
 
 module.exports = (audit) => ({
   async retention() {
@@ -129,7 +136,8 @@ module.exports = (audit) => ({
   async broadcast(p, by) {
     const title = String(p.title || "").trim().slice(0, 100), body = String(p.body || "").trim().slice(0, 300);
     if (!title || !body) throw fail(400, "Title and message are required.");
-    const tokens = (await db.collection("fcm_tokens").limit(10000).get()).docs.map((d) => d.data().token).filter(Boolean);
+    const only = Array.isArray(p.uids) ? new Set(p.uids) : null;
+    const tokens = (await db.collection("fcm_tokens").limit(10000).get()).docs.filter((d) => !only || only.has(d.id)).map((d) => d.data().token).filter(Boolean);
     let sent = 0;
     for (let i = 0; i < tokens.length; i += 500) {
       const r = await admin.messaging().sendEach(tokens.slice(i, i + 500).map((token) => ({ token, data: { title, body, url: "/" } })));
@@ -181,11 +189,105 @@ module.exports = (audit) => ({
         else Object.values(v || {}).forEach((x) => { c.hours += Number(x?.hours) || 0; });
       }
     });
-    Object.values(courses).forEach((c) => { c.students = c.students.size; });
-    const stats = { retention: await this.retention(), courses }; // totals only, no names or emails
-    const text = await askAI("You analyse a study app. Using only these figures, write plain text: current trends, weak spots, and 5 specific improvements. Say when the sample is too small.", JSON.stringify(stats));
+    Object.values(courses).forEach((c) => {
+      c.students = c.students.size;
+      c.averagePercent = c.max ? Math.round((c.got / c.max) * 100) : null;
+      delete c.got; delete c.max;
+    });
+    const now = Date.now(), users = { total: 0, newLast7Days: 0, newLast30Days: 0, activeLast7Days: 0 };
+    let token;
+    do {
+      const page = await admin.auth().listUsers(1000, token);
+      for (const u of page.users) {
+        const age = (v) => (now - new Date(v).getTime()) / DAY;
+        users.total++;
+        if (age(u.metadata.creationTime) <= 7) users.newLast7Days++;
+        if (age(u.metadata.creationTime) <= 30) users.newLast30Days++;
+        if (age(u.metadata.lastRefreshTime || u.metadata.lastSignInTime) <= 7) users.activeLast7Days++;
+      }
+      token = page.pageToken;
+    } while (token);
+    const pro = (await db.collection("proUsers").get()).docs.map((d) => d.data());
+    const count = async (c) => (await db.collection(c).count().get()).data().count;
+    const money = {
+      activePro: pro.filter((x) => x.isPro && x.expiresAt > now).length,
+      paidEver: pro.filter((x) => x.amountPaid > 0).length,
+      expiredPro: pro.filter((x) => x.expiresAt <= now).length,
+    };
+    const support = { feedback: await count("feedback"), questionReports: await count("question_reports"), mockAttempts: await count("mock_attempts") };
+    const stats = { users, money, support, retention: await this.retention(), courses }; // totals only, no names or emails
+    const question = String(p.question || "").trim().slice(0, 500);
+    const text = await askAI("You advise the owner of a study app. Base every claim on the figures given and quote them. Write plain text without markdown. "
+      + (question ? "Answer the question directly, then suggest what to do. If the figures cannot answer it, say what data is missing." : "Report current trends, weak spots and 5 specific improvements.")
+      + " Say when the sample is too small.", JSON.stringify(stats) + (question ? "\nQuestion: " + question : ""));
     await audit(by, "ai_report", null, "");
     return { text };
+  },
+  async radar() {
+    const { tokens, students, ...r } = await radar.scan();
+    return { ...r, students: students.slice(0, 200).map(({ a, ...s }) => s) };
+  },
+  async radarSend(p, by) {
+    const r = await radar.scan(), s = r.students.find((x) => x.uid === p.uid);
+    if (!s || !(await radar.send(s, r.tokens.get(s.uid)))) throw fail(400, "Not sent: no device, or reminded in the last 3 days.");
+    await audit(by, "rescue_send", s.uid, s.message);
+    return {};
+  },
+  async radarAuto(p, by) {
+    await db.collection("app_config").doc("radar").set({ auto: p.on === true });
+    await audit(by, "rescue_auto", null, p.on === true ? "on" : "off");
+    return {};
+  },
+  async health() {
+    const keys = ["GROQ_API_KEY", "GEMINI_API_KEY", "CRON_SECRET", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "ADMIN_EMAIL"];
+    const run = (await db.collection("app_config").doc("cronStatus").get()).data();
+    return { rows: [...keys.map((k) => [k, process.env[k] ? "Set" : "Missing"]),
+      ["Server version", (process.env.VERCEL_GIT_COMMIT_SHA || "unknown").slice(0, 7)],
+      ["Last daily reminder run", run ? `${new Date(run.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}: ${run.sent} general, ${run.rescued} rescue` : "Not recorded yet"]] };
+  },
+  async qbGet(p) {
+    return { items: (await qbRef(p).get()).data()?.items || [] };
+  },
+  async qbSave(p, by) {
+    const safe = (v) => String(v ?? "").replace(/</g, "＜").replace(/>/g, "＞").replace(/"/g, "”").replace(/'/g, "’").replace(/`/g, "‘").slice(0, 1000);
+    const items = (Array.isArray(p.items) ? p.items : []).slice(0, 1000).map((x) => ({ q: safe(x.q), options: (x.options || []).map(safe), answer: Number(x.answer), explanation: safe(x.explanation), unit: safe(x.unit), topic: safe(x.topic) }));
+    if (items.some((x) => !x.q || x.options.length !== 4 || ![0, 1, 2, 3].includes(x.answer))) throw fail(400, "Each question needs text, 4 options and one correct answer.");
+    await qbRef(p).set({ items });
+    await audit(by, "qb_save", null, `${p.course}/${p.subject} (${items.length})`);
+    return { items };
+  },
+  async replyNote(p, by) {
+    const kind = p.kind === "question_reports" ? "question_reports" : "feedback", text = String(p.text || "").trim().slice(0, 300), id = String(p.id || "");
+    if (!text || !id || id.includes("/")) throw fail(400, "Write a reply first.");
+    const ref = db.collection(kind).doc(id), note = (await ref.get()).data();
+    if (!note) throw fail(404, "Message not found.");
+    const token = note.uid ? (await db.collection("fcm_tokens").doc(note.uid).get()).data()?.token : null;
+    let delivered = false;
+    if (token) try { await admin.messaging().send({ token, data: { title: "Reply from ArkSetu", body: text, url: "/" } }); delivered = true; } catch (_) { /* device gone */ }
+    await ref.update({ replies: admin.firestore.FieldValue.arrayUnion({ text, at: Date.now(), delivered }) });
+    await audit(by, "reply_note", note.uid || null, text);
+    return { delivered };
+  },
+  async segment(p, by) {
+    const study = new Map((await db.collection("study_tracker").limit(3000).get()).docs.map((d) => [d.id, d.data()]));
+    const pro = new Map((await db.collection("proUsers").get()).docs.map((d) => [d.id, d.data()]));
+    const courses = new Set(), users = [];
+    let token;
+    do {
+      const page = await admin.auth().listUsers(1000, token);
+      for (const u of page.users) {
+        const data = study.get(u.uid) || {}, own = Object.keys(data).map((k) => /^(?:studyLog|quizLog)_(.+)$/.exec(k)?.[1]).filter(Boolean);
+        own.forEach((c) => courses.add(c));
+        if (p.course && !own.includes(p.course)) continue;
+        const a = radar.analyse(data, Date.now()), x = pro.get(u.uid), isPro = !!x?.isPro && x.expiresAt > Date.now();
+        const idle = a.idle ?? Math.floor((Date.now() - new Date(u.metadata.lastRefreshTime || u.metadata.creationTime).getTime()) / DAY);
+        const match = { pro: isPro, free: !isPro, inactive: idle >= 7, weak: a.recent !== null && a.recent < 60, strong: a.recent >= 60 }[p.filter] ?? true;
+        if (match) users.push({ uid: u.uid, name: u.displayName || u.email || u.uid, isPro, idle, average: a.recent });
+      }
+      token = page.pageToken;
+    } while (token);
+    await audit(by, "segment", null, `${p.filter || "all"} ${p.course || ""}`);
+    return { users: users.slice(0, 500), total: users.length, courses: [...courses].sort() };
   },
   async getCourses() {
     return { config: (await db.collection("app_config").doc("courses").get()).data()?.config || {} };

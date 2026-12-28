@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>ArkSetu Console</title>
-  <script type="module" crossorigin src="/assets/console-CA__JC1s.js"></script>
+  <script type="module" crossorigin src="/assets/console-CV6EUszW.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
   <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
   <link rel="stylesheet" crossorigin href="/assets/console-DhQQ-G1P.css">
@@ -14,11 +14,13 @@
 <div id="login" class="card"><h1>ArkSetu Console</h1><p class="mu">Admin &amp; team members only.</p><button class="pri" id="signin">Sign in with Google</button><p id="lerr" class="bd"></p></div>
 
 <div id="app" class="hide">
-<aside id="side"><h1>ArkSetu</h1><nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="board">Leaderboard</button><button data-tab="studio">Course manager</button><button data-tab="courses">Student activity</button><button data-tab="database">Database</button><button data-tab="plans">Plans</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav><span id="who"></span><a href="/admin">Team and roles</a><button id="signout">Sign out</button></aside>
+<aside id="side"><h1>ArkSetu</h1><nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="radar">Rescue radar</button><button data-tab="questions">Question bank</button><button data-tab="groups">Student groups</button><button data-tab="board">Leaderboard</button><button data-tab="studio">Course manager</button><button data-tab="courses">Student activity</button><button data-tab="database">Database</button><button data-tab="plans">Plans</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav><span id="who"></span><a href="/admin">Team and roles</a><button id="signout">Sign out</button></aside>
 <div class="shell"><header><button id="menu" aria-label="Open menu">☰</button><h2 id="title"></h2></header>
 <main id="main">
 <section id="t-overview"><div class="grid" id="stats"></div>
-<div class="card" id="ai-card" style="margin-top:12px"><b>AI trend report</b><p><button class="pri" id="x-ai">Analyse my app</button></p><p id="ai" style="white-space:pre-wrap"></p></div>
+<div class="card" id="hl-card" style="margin-top:12px"><b>System health</b><p><button id="x-hl">Check</button></p><div id="hl"></div></div>
+<div class="card" id="ai-card" style="margin-top:12px"><b>AI trend report</b><p class="mu">Ask a question, or leave it empty for a full report.</p><div class="row"><input id="ai-q" maxlength="500" placeholder="Why are users not coming back?" aria-label="Question for the AI"><button class="pri" id="x-ai">Ask AI</button></div>
+<div class="row" id="ai-chips"><button>Which course needs the most work?</button><button>How can I get more paid users?</button><button>Why are users not coming back?</button></div><p id="ai" style="white-space:pre-wrap"></p></div>
 <div class="card" id="ret-card" style="margin-top:12px"><b>Retention (joined in the last 90 days)</b><p class="mu">Next day counts recorded study. Day 7 or later counts study or opening the app.</p><button class="pri" id="x-ret">Calculate</button><div class="grid" id="ret"></div></div></section>
 <section id="t-users" class="hide">
 <p><button id="x-users">Export all users (CSV)</button></p>
@@ -26,6 +28,9 @@
 <div class="card wrap"><table><thead><tr><th>User</th><th>Status</th><th>Plan</th><th>Joined</th><th>Last login</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p><button id="more" class="hide">Load more</button></p>
 </section>
+<section id="t-radar" class="hide"><div class="card"><div class="item"><span class="name"><b>Send reminders automatically</b><div class="mu">Daily, to at-risk students with reminders on. At most one every 3 days each.</div></span><input type="checkbox" role="switch" id="rd-auto" aria-label="Send reminders automatically"></div><p id="rd-out"></p></div><h3>Needs help</h3><div class="card" id="rd-list"></div><h3>Weakest topics</h3><div class="card" id="rd-heat"></div></section>
+<section id="t-questions" class="hide"><div class="row"><select id="qb-course" aria-label="Course"></select><select id="qb-sub" aria-label="Subject"></select><button class="pri" id="qb-add">Add questions</button></div><div class="card" id="qb-list"></div></section>
+<section id="t-groups" class="hide"><div class="row"><select id="sg-filter" aria-label="Filter"><option value="">Everyone</option><option value="pro">Pro</option><option value="free">Free</option><option value="inactive">Inactive 7 days</option><option value="weak">Below 60%</option><option value="strong">60% or higher</option></select><select id="sg-course" aria-label="Course"><option value="">All courses</option></select><button id="sg-notify">Notify group</button><button id="sg-grant">Grant Pro</button></div><div class="card" id="sg-list"></div></section>
 <section id="t-board" class="hide"><div class="row"><select id="lb-course" aria-label="Course"></select></div><p class="mu">Performing: 3 or more tests with 60% or higher.</p><div class="card" id="lb"></div></section>
 <section id="t-studio" class="hide"><div class="row seg"><button data-st="list">Manage</button><button data-st="see">Preview app</button></div><div class="studio" id="studio"><div class="card"><div class="row"><button class="pri" data-st="cadd">Add course</button><button data-st="reset">Reset all</button></div><div id="clist"><p class="mu">Loading courses…</p></div><div id="slist"></div></div><iframe id="pv" title="Live app preview"></iframe></div></section>
 <section id="t-database" class="hide"><div class="bar"><button data-db="up">Up</button><input id="dbp" placeholder="collection/document" aria-label="Path"><button class="pri" data-db="go">Open</button></div><p><button id="x-backup">Download this collection</button></p><div id="dbl" class="row"></div><div id="dbdoc" class="hide"><textarea id="dbj" rows="20" style="width:100%" aria-label="Document JSON"></textarea><button class="pri" data-db="save">Save</button> <button class="bad" data-db="del">Delete</button></div></section>

@@ -146,13 +146,90 @@ export function studio({ api, toast, esc, $ }) {
   }
   async function report() {
     $("ai").textContent = "Analysing…";
-    try { $("ai").textContent = (await api("aiReport")).text; } catch (e) { $("ai").textContent = ""; throw e; }
+    try { $("ai").textContent = (await api("aiReport", { question: $("ai-q").value })).text; } catch (e) { $("ai").textContent = ""; throw e; }
   }
+  async function rescue() {
+    const r = await api("radar"), o = r.outcome;
+    $("rd-auto").checked = r.auto;
+    $("rd-out").textContent = o.sent ? `Reminded ${o.sent}. Came back: ${o.cameBack}. Scores up: ${o.improved}.` : "No reminders sent yet.";
+    $("rd-list").innerHTML = r.students.map((s) => `<div class="item"><span class="name"><b>${esc(s.name)}</b><div class="mu">${esc(s.reasons.join(" · "))}</div><div>“${esc(s.message)}”</div></span>${s.canSend ? `<button class="pri" data-send="${esc(s.uid)}">Send</button>` : '<span class="mu">Reminders off</span>'}</div>`).join("") || '<p class="mu">Nobody is at risk right now.</p>';
+    $("rd-heat").innerHTML = r.heat.map((h) => `<div class="item"><span class="name">${esc(h.topic)}<div class="mu">${h.students} students</div></span><b class="bd">${Math.round(h.wrong / h.tries * 100)}% wrong</b></div>`).join("") || '<p class="mu">No topic data yet.</p>';
+  }
+  $("t-radar").onclick = async (e) => {
+    try {
+      if (e.target.id === "rd-auto") { await api("radarAuto", { on: e.target.checked }); return toast(e.target.checked ? "Automatic reminders on. They go daily at about 7 PM." : "Automatic reminders off."); }
+      if (e.target.dataset.send) { await api("radarSend", { uid: e.target.dataset.send }); toast("Reminder sent"); e.target.disabled = true; }
+    } catch (err) { toast(err.message); }
+  };
+  async function health() {
+    $("hl").innerHTML = (await api("health")).rows.map(([k, v]) => `<div class="item"><span class="name">${esc(k)}</span><b class="${v === "Missing" ? "bd" : ""}">${esc(v)}</b></div>`).join("");
+  }
+  let bank = [];
+  const block = (x) => [x.q, ...x.options.map((o, i) => (i === x.answer ? "*" : "") + o), ...(x.explanation ? ["? " + x.explanation] : [])].join("\n");
+  const readBlocks = (text) => text.split(/\n\s*\n/).map((b) => b.split("\n").map((l) => l.trim()).filter(Boolean)).filter((l) => l.length).map((l) => {
+    const why = l.find((x) => x.startsWith("? ")), opts = l.slice(1).filter((x) => x !== why);
+    return { q: l[0], options: opts.map((o) => o.replace(/^\*/, "")), answer: opts.findIndex((o) => o.startsWith("*")), explanation: why?.slice(2) || "" };
+  });
+  const where = () => ({ course: $("qb-course").value, subject: $("qb-sub").value });
+  function drawBank() {
+    $("qb-list").innerHTML = bank.map((x, i) => `<div class="item"><span class="name">${esc(x.q)}<div class="mu">${esc(x.options[x.answer])}</div></span><button data-qe="${i}">Edit</button><button class="bad" data-qd="${i}">Delete</button></div>`).join("") || '<p class="mu">No questions of your own here yet.</p>';
+  }
+  async function loadBank() { bank = (await api("qbGet", where())).items; drawBank(); }
+  function fillSubjects() {
+    $("qb-sub").innerHTML = (cat.sets[$("qb-course").value]?.subjects || []).map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    return loadBank();
+  }
+  async function questions() {
+    if (!cat) { await courses(); for (let n = 0; !cat && n < 60; n++) await new Promise((r) => setTimeout(r, 250)); }
+    if (!cat) return toast("Courses did not load. Try again.");
+    $("qb-course").innerHTML = all().map((c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("");
+    await fillSubjects();
+  }
+  $("t-questions").onchange = (e) => (e.target.id === "qb-course" ? fillSubjects() : loadBank()).catch((err) => toast(err.message));
+  $("t-questions").onclick = async (e) => {
+    const { qe, qd } = e.target.dataset;
+    try {
+      let next;
+      if (qd !== undefined) { if (!await sure("Delete this question?")) return; next = bank.filter((_, i) => i !== Number(qd)); }
+      else if (qe !== undefined || e.target.id === "qb-add") {
+        const f = await ask("Questions: text, then 4 options, * marks the answer. Blank line between questions.", [["t", "Questions", qe === undefined ? "\n" : block(bank[qe])]], "Save");
+        if (!f?.t) return;
+        const read = readBlocks(f.t);
+        next = qe === undefined ? [...bank, ...read] : bank.flatMap((x, i) => i === Number(qe) ? read.map((r) => ({ ...x, ...r })) : [x]);
+      } else return;
+      bank = (await api("qbSave", { ...where(), items: next })).items; drawBank(); toast("Saved");
+    } catch (err) { toast(err.message); }
+  };
+  let group = [];
+  async function segment() {
+    const r = await api("segment", { filter: $("sg-filter").value, course: $("sg-course").value });
+    group = r.users;
+    if ($("sg-course").options.length < 2) r.courses.forEach((c) => $("sg-course").add(new Option(c, c)));
+    $("sg-list").innerHTML = `<p><b>${r.total}</b> students</p>` + group.map((u) => `<div class="item"><span class="name">${esc(u.name)}<div class="mu">${u.isPro ? "Pro" : "Free"} · idle ${u.idle} days · ${u.average ?? "—"}%</div></span></div>`).join("");
+  }
+  $("t-groups").onchange = () => segment().catch((e) => toast(e.message));
+  $("t-groups").onclick = async (e) => {
+    try {
+      if (e.target.id === "sg-notify") {
+        const f = await ask(`Notify ${group.length} students`, [["title", "Title", ""], ["body", "Message", ""]], "Send");
+        if (!f) return;
+        const r = await api("broadcast", { ...f, uids: group.map((u) => u.uid) }); toast(`Sent to ${r.sent} devices`);
+      }
+      if (e.target.id === "sg-grant") {
+        const free = group.filter((u) => !u.isPro);
+        if (!free.length || free.length > 50) return toast(free.length ? "Narrow the group to 50 free students or fewer." : "No free students in this group.");
+        const f = await ask(`Give Pro to ${free.length} free students`, [["days", "Days", "7"]], "Grant");
+        if (!f) return;
+        for (const u of free) await api("grantPro", { uid: u.uid, plan: "monthly", days: Number(f.days) });
+        toast("Pro granted"); await segment();
+      }
+    } catch (err) { toast(err.message); }
+  };
   async function download(uid) {
     const { data } = await api("userData", { uid });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     a.download = `user-${uid}.json`; a.click(); URL.revokeObjectURL(a.href);
   }
-  return { courses, database: () => open(""), download, leaders, board, report, exportUsers, backup, notify };
+  return { courses, database: () => open(""), download, questions, segment, rescue, health, leaders, board, report, exportUsers, backup, notify };
 }

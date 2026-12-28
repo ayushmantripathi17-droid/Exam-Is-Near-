@@ -27,7 +27,7 @@ const PERMS = {
   content: CONTENT,
   support: ["whoami"], // no user data: admins only
   admin: ADMIN,
-  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon", "dbGet", "dbSave", "dbDelete", "userData", "getCourses", "saveCourses", "broadcast", "signOutUser", "exportUsers", "dbExport", "retention", "aiReport"],
+  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon", "dbGet", "dbSave", "dbDelete", "userData", "getCourses", "saveCourses", "broadcast", "signOutUser", "exportUsers", "dbExport", "retention", "aiReport", "radar", "radarSend", "radarAuto", "health", "qbGet", "qbSave", "replyNote", "segment"],
 };
 
 async function roleOf(decoded) {
