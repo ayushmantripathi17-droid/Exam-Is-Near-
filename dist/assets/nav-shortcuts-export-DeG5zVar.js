@@ -1596,7 +1596,7 @@ service cloud.firestore {
         </div>
       </div>
     </div>
-  </div>`}function ws(){let e=Bn(),t=2*Math.PI*54,n=t*(1-e/100),r=m(),i=e=>F(L(e)),a=r.filter(e=>i(e.id)!==null&&i(e.id)>=0).slice().sort((e,t)=>i(e.id)-i(t.id))[0]||null,s=o.alarms.filter(e=>e.enabled).length,c=Hn(),l=parseFloat(localStorage.getItem(`st_dailyGoal`)||`6`),u=o.hoursToday||0,d=Math.min(100,Math.round(u/l*100)),f=r.map((e,t)=>{let n=L(e.id),r=I(e.id),a=i(e.id),s=o.materials.filter(t=>t.subjectId===e.id).length,c=a!==null&&a<=2?`#ff5c5c`:a!==null&&a<=5?`#FF6B35`:`var(--text-5,#777)`,l=a===null?``:a<=0?`Today!`:a===1?`Tomorrow`:a+`d left`;return`<div class="ov-sub" style="--c:${e.color};animation-delay:${Math.min(t,12)*.04}s" onclick="setActiveSubject('${e.id}');switchView('subjects')">
+  </div>`}function ws(){let e=Bn(),t=2*Math.PI*54,n=t*(1-e/100),r=m(),i=e=>F(L(e)),a=r.filter(e=>i(e.id)!==null&&i(e.id)>=0).slice().sort((e,t)=>i(e.id)-i(t.id))[0]||null,s=o.alarms.filter(e=>e.enabled).length,c=Hn(),l=parseFloat(localStorage.getItem(`st_dailyGoal`)||`6`),u=o.hoursToday||0,d=Math.min(100,Math.round(u/l*100)),f=r.map((e,t)=>{let n=L(e.id),r=I(e.id),a=i(e.id),s=o.materials.filter(t=>t.subjectId===e.id).length,c=a!==null&&a<=2?`#ff5c5c`:a!==null&&a<=5?`#FF6B35`:`var(--text-5,#777)`,l=a===null?``:a<0?`Passed`:a===0?`Today!`:a===1?`Tomorrow`:a+`d left`;return`<div class="ov-sub" style="--c:${e.color};animation-delay:${Math.min(t,12)*.04}s" onclick="setActiveSubject('${e.id}');switchView('subjects')">
       <div class="ov-sub-top">
         <div class="ov-sub-ic">${e.icon}</div>
         <div class="ov-sub-nm">
@@ -1821,7 +1821,7 @@ service cloud.firestore {
           <div class="st-head-e">
             ${sessionStorage.getItem(`siteNfsu`)===`1`?`${C(t.code||`Course`)} · ${t.credits||4} credits`:`Exam
             <input type="date" value="${Wn(L(t.id))}" onchange="setExamDate('${t.id}', _isoToExamDate(this.value))" title="Set your exam date"/>
-            ${i===null?``:`<b style="color:${a}">${i} days left</b>`}`}
+            ${i===null?``:`<b style="color:${a}">${i<0?`Date passed. Set a new one.`:i===0?`Exam today`:i+` days left`}</b>`}`}
           </div>
         </div>
       </div>

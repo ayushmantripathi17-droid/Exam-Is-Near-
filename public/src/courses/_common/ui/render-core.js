@@ -290,7 +290,7 @@ function renderDashboard(){
     const mc=state.materials.filter(m=>m.subjectId===s.id).length;
     const urgent=days!==null&&days<=2, soon=days!==null&&days<=5;
     const dCol=urgent?"#ff5c5c":soon?"#FF6B35":"var(--text-5,#777)";
-    const dText=days===null?"":days<=0?"Today!":days===1?"Tomorrow":days+"d left";
+    const dText=days===null?"":days<0?"Passed":days===0?"Today!":days===1?"Tomorrow":days+"d left";
     return `<div class="ov-sub" style="--c:${s.color};animation-delay:${Math.min(i,12)*0.04}s" onclick="setActiveSubject('${s.id}');switchView('subjects')">
       <div class="ov-sub-top">
         <div class="ov-sub-ic">${s.icon}</div>
@@ -594,7 +594,7 @@ function renderSubjects(){
           <div class="st-head-e">
             ${sessionStorage.getItem('siteNfsu')==='1'?`${esc(sub.code||'Course')} · ${sub.credits||4} credits`:`Exam
             <input type="date" value="${_examDateToISO(getExamDate(sub.id))}" onchange="setExamDate('${sub.id}', _isoToExamDate(this.value))" title="Set your exam date"/>
-            ${_dlv!==null?`<b style="color:${_dlCol}">${_dlv} days left</b>`:''}`}
+            ${_dlv!==null?`<b style="color:${_dlCol}">${_dlv<0?'Date passed. Set a new one.':_dlv===0?'Exam today':_dlv+' days left'}</b>`:''}`}
           </div>
         </div>
       </div>
