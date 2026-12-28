@@ -180,12 +180,13 @@ async function isProUser({ forceRefresh = false } = {}){
     const res = await fetch(CF_URLS.checkProStatus, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-      body: JSON.stringify({ data: {} })
+      body: JSON.stringify({ data: { course: localStorage.getItem("activeCourse") } })
     });
     if(!res.ok) throw new Error("Server returned " + res.status);
     const json = await res.json();
     const result = json.result || json;
     const serverIsPro = !!result.isPro;
+    if(result.proCourse) localStorage.setItem("proCourse", result.proCourse); else localStorage.removeItem("proCourse");
     _proCache = { isPro: serverIsPro, expiresAt: result.expiresAt||0, checkedAt: Date.now(), planType: result.planType||"monthly" };
 
     if(serverIsPro){

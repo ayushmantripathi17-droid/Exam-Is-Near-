@@ -26,3 +26,4 @@ dialog{width:min(460px,92vw);border:1px solid var(--bd);border-radius:16px;backg
 #login{text-align:center;margin:18vh auto;max-width:340px}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;width:max-content;max-width:90vw}
 @media(max-width:900px){#side{transform:translateX(-100%);visibility:hidden}body.menu #side{transform:none;visibility:visible;box-shadow:0 0 0 100vw #0008}.shell{margin:0}#menu{display:block}main{padding:12px}
 .studio{display:block}.seg{display:flex}.seg button{flex:1}#pv{position:static;height:75vh}.studio:not(.see) #pv{position:absolute;left:-9999px;width:390px}.studio.see>.card{display:none}}
+.stat{cursor:pointer}.stat:hover{border-color:var(--ac)}

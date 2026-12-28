@@ -129,7 +129,7 @@ module.exports = (audit) => ({
       const page = await admin.auth().listUsers(1000, token);
       for (const u of page.users) {
         const x = pro[u.uid], on = x?.isPro === true && x.expiresAt > Date.now();
-        users.push({ id: userCode(u.uid), uid: u.uid, email: u.email || "", name: u.displayName || "", plan: on ? x.plan || x.planType : "free",
+        users.push({ id: userCode(u.uid, u.displayName || u.email), uid: u.uid, email: u.email || "", name: u.displayName || "", plan: on ? x.plan || x.planType : "free",
           joined: u.metadata.creationTime, lastLogin: u.metadata.lastSignInTime || "", disabled: u.disabled });
       }
       token = page.pageToken;
@@ -143,6 +143,32 @@ module.exports = (audit) => ({
     const docs = await list(db.collection(s.join("/")).limit(5000));
     await audit(by, "db_export", null, `${s.join("/")} (${docs.length})`);
     return { docs };
+  },
+  async aiReport(p, by) {
+    if (!process.env.GROQ_API_KEY) throw fail(400, "GROQ_API_KEY is not set on Vercel.");
+    const courses = {};
+    (await db.collection("study_tracker").limit(2000).get()).docs.forEach((d) => {
+      for (const [k, v] of Object.entries(d.data())) {
+        const m = /^(studyLog|quizLog)_(.+)$/.exec(k);
+        if (!m) continue;
+        const c = (courses[m[2]] ||= { students: new Set(), tests: 0, got: 0, max: 0, hours: 0 });
+        c.students.add(d.id);
+        if (m[1] === "quizLog" && Array.isArray(v)) v.forEach((q) => { c.tests++; c.got += Number(q.score) || 0; c.max += Number(q.total) || 0; });
+        else Object.values(v || {}).forEach((x) => { c.hours += Number(x?.hours) || 0; });
+      }
+    });
+    Object.values(courses).forEach((c) => { c.students = c.students.size; });
+    const stats = { retention: await this.retention(), courses }; // totals only, no names or emails
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST", headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: process.env.GROQ_MODEL_PRO || "openai/gpt-oss-120b", max_tokens: 1500, messages: [
+        { role: "system", content: "You analyse a study app. Using only these figures, write plain text: current trends, weak spots, and 5 specific improvements. Say when the sample is too small." },
+        { role: "user", content: JSON.stringify(stats) }] }),
+    });
+    const text = (await r.json()).choices?.[0]?.message?.content;
+    if (!text) throw fail(502, "The AI service did not reply. Try again.");
+    await audit(by, "ai_report", null, "");
+    return { text };
   },
   async getCourses() {
     return { config: (await db.collection("app_config").doc("courses").get()).data()?.config || {} };

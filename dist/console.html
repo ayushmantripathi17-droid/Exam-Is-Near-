@@ -5,26 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>ArkSetu Console</title>
-  <script type="module" crossorigin src="/assets/console-BJl9XaXT.js"></script>
+  <script type="module" crossorigin src="/assets/console-DZLJia2X.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
   <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
-  <link rel="stylesheet" crossorigin href="/assets/console-D-ZdE36i.css">
+  <link rel="stylesheet" crossorigin href="/assets/console-DhQQ-G1P.css">
 </head>
 <body>
 <div id="login" class="card"><h1>ArkSetu Console</h1><p class="mu">Admin &amp; team members only.</p><button class="pri" id="signin">Sign in with Google</button><p id="lerr" class="bd"></p></div>
 
 <div id="app" class="hide">
-<aside id="side"><h1>ArkSetu</h1><nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="studio">Course manager</button><button data-tab="courses">Student activity</button><button data-tab="database">Database</button><button data-tab="plans">Plans</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav><span id="who"></span><a href="/admin">Team and roles</a><button id="signout">Sign out</button></aside>
+<aside id="side"><h1>ArkSetu</h1><nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="board">Leaderboard</button><button data-tab="studio">Course manager</button><button data-tab="courses">Student activity</button><button data-tab="database">Database</button><button data-tab="plans">Plans</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav><span id="who"></span><a href="/admin">Team and roles</a><button id="signout">Sign out</button></aside>
 <div class="shell"><header><button id="menu" aria-label="Open menu">☰</button><h2 id="title"></h2></header>
 <main id="main">
 <section id="t-overview"><div class="grid" id="stats"></div>
+<div class="card" id="ai-card" style="margin-top:12px"><b>AI trend report</b><p><button class="pri" id="x-ai">Analyse my app</button></p><p id="ai" style="white-space:pre-wrap"></p></div>
 <div class="card" id="ret-card" style="margin-top:12px"><b>Retention (joined in the last 90 days)</b><p class="mu">Next day counts recorded study. Day 7 or later counts study or opening the app.</p><button class="pri" id="x-ret">Calculate</button><div class="grid" id="ret"></div></div></section>
 <section id="t-users" class="hide">
 <p><button id="x-users">Export all users (CSV)</button></p>
-<div class="bar"><input id="q" placeholder="Search by ID (AS-…), email, UID or user ID, press Enter (empty = list all)"><button id="go" class="pri">Search</button></div>
+<div class="bar"><input id="q" placeholder="Search by ID (AY or ARK-JEE-AY…), email, UID or user ID, press Enter (empty = list all)"><button id="go" class="pri">Search</button></div>
 <div class="card wrap"><table><thead><tr><th>User</th><th>Status</th><th>Plan</th><th>Joined</th><th>Last login</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p><button id="more" class="hide">Load more</button></p>
 </section>
+<section id="t-board" class="hide"><div class="row"><select id="lb-course" aria-label="Course"></select></div><p class="mu">Performing: 3 or more tests with 60% or higher.</p><div class="card" id="lb"></div></section>
 <section id="t-studio" class="hide"><div class="row seg"><button data-st="list">Manage</button><button data-st="see">Preview app</button></div><div class="studio" id="studio"><div class="card"><div class="row"><button class="pri" data-st="cadd">Add course</button><button data-st="reset">Reset all</button></div><div id="clist"><p class="mu">Loading courses…</p></div><div id="slist"></div></div><iframe id="pv" title="Live app preview"></iframe></div></section>
 <section id="t-database" class="hide"><div class="bar"><button data-db="up">Up</button><input id="dbp" placeholder="collection/document" aria-label="Path"><button class="pri" data-db="go">Open</button></div><p><button id="x-backup">Download this collection</button></p><div id="dbl" class="row"></div><div id="dbdoc" class="hide"><textarea id="dbj" rows="20" style="width:100%" aria-label="Document JSON"></textarea><button class="pri" data-db="save">Save</button> <button class="bad" data-db="del">Delete</button></div></section>
 <section id="t-courses" class="hide"><p class="mu">Personal data: use only for running the service. Each view is logged.</p>

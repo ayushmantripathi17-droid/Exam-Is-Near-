@@ -373,6 +373,7 @@ SITE_TREE.splice(0, SITE_TREE.length, ...COURSE_TREE.filter(g => IS_NFSU ? g.id 
 
 CourseSelectorShared.activeCourse = localStorage.getItem("activeCourse") || null; // null = not selected yet
 if (hiddenCourses.has(CourseSelectorShared.activeCourse)) CourseSelectorShared.activeCourse = null;
+if (localStorage.getItem("proCourse")) CourseSelectorShared.activeCourse = localStorage.getItem("proCourse");
 if (CourseSelectorShared.activeCourse && CourseSelectorShared.activeCourse.startsWith('nfsu') !== IS_NFSU) {
   CourseSelectorShared.activeCourse = IS_NFSU ? 'nfsu3' : null;
 }
@@ -392,6 +393,8 @@ function getSubjects(){
 }
 
 function switchCourse(courseId){
+  const lock = localStorage.getItem("proCourse");
+  if(lock && courseId !== lock){ window.showToast?.("Your Pro plan is for one course. You can't switch while it is active.", "error"); return; }
   CourseSelectorShared.activeCourse = courseId;
   localStorage.setItem("activeCourse", courseId);
   localStorage.setItem("courseChosen", "1");

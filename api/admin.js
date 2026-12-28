@@ -27,7 +27,7 @@ const PERMS = {
   content: CONTENT,
   support: ["whoami"], // no user data: admins only
   admin: ADMIN,
-  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon", "dbGet", "dbSave", "dbDelete", "userData", "getCourses", "saveCourses", "broadcast", "signOutUser", "exportUsers", "dbExport", "retention"],
+  super: [...ADMIN, "courseData", "deleteUser", "saveCoupon", "toggleCoupon", "deleteCoupon", "dbGet", "dbSave", "dbDelete", "userData", "getCourses", "saveCourses", "broadcast", "signOutUser", "exportUsers", "dbExport", "retention", "aiReport"],
 };
 
 async function roleOf(decoded) {
@@ -56,7 +56,7 @@ function shape(rec, pro) {
   const now = Date.now();
   const active = !!pro && pro.isPro === true && pro.expiresAt > now;
   return {
-    uid: rec.uid, code: userCode(rec.uid), email: rec.email || "", name: rec.displayName || "", photo: rec.photoURL || "",
+    uid: rec.uid, code: userCode(rec.uid, rec.displayName || rec.email), email: rec.email || "", name: rec.displayName || "", photo: rec.photoURL || "",
     disabled: !!rec.disabled, created: rec.metadata.creationTime, lastLogin: rec.metadata.lastSignInTime,
     isPro: active, plan: active ? pro.plan || pro.planType : null, expiresAt: pro?.expiresAt || 0,
     manual: !!pro?.grantedManually,
@@ -103,14 +103,16 @@ const actions = {
   async listUsers(p) {
     let recs = [], next = null;
     const q = typeof p.query === "string" ? p.query.trim() : "";
-    if (/^AS-/i.test(q)) { // IDs are derived from uids, so look through the accounts
-      const want = q.toUpperCase().replace(/^AS-[A-Z0-9]+-(?=[^-]{4}-[^-]{4}$)/, "AS-"); // drop the course tag
+    const id = /^(?:ark-(?:[a-z0-9]+-)?)?([a-z]{2})(\d{0,8})$/i.exec(q);
+    if (id) { // every user whose ID starts with these letters (and digits)
+      const want = id[1].toUpperCase() + id[2];
       let token;
       do {
         const page = await admin.auth().listUsers(1000, token);
-        recs = page.users.filter((u) => userCode(u.uid) === want);
+        recs.push(...page.users.filter((u) => userCode(u.uid, u.displayName || u.email).startsWith(want)));
         token = page.pageToken;
-      } while (!recs.length && token);
+      } while (recs.length < 100 && token);
+      recs = recs.slice(0, 100);
     } else if (q) {
       try { recs = [await (q.includes("@") ? admin.auth().getUserByEmail(q) : admin.auth().getUser(q))]; }
       catch (e) { recs = []; }

@@ -20,6 +20,10 @@ const parse = (text) => text.split("\n").map((l) => l.trim()).filter(Boolean).re
   return all;
 }, []);
 
+// Colleges are kept apart from competitive exams and school classes.
+const GROUPS = ["College", "Competitive exams", "School", "Other"];
+const groupOf = (id) => id.startsWith("nfsu") ? "College" : /^(jee|neet)$/.test(id) ? "Competitive exams" : id.startsWith("cbse") ? "School" : "Other";
+
 export function studio({ api, toast, esc, $ }) {
   let cfg = {}, cat, cur;
   const course = (id) => ((cfg.courses ||= {})[id] ||= {});
@@ -39,8 +43,10 @@ export function studio({ api, toast, esc, $ }) {
   const sw = (a, id, on, label) => `<input type="checkbox" role="switch" data-st="${a}" data-id="${esc(id)}" aria-label="Show ${esc(label)}" ${on ? "checked" : ""}>`;
   function draw() {
     const mine = (id) => (cfg.custom || []).some((x) => x.id === id);
-    $("clist").innerHTML = "<h3>Courses</h3>" + all().map((c) => { const o = cfg.courses?.[c.id] || {}, name = o.label || c.label;
-      return `<div class="item">${btn("open", esc(name), c.id, "name" + (c.id === cur ? " sel" : ""))}${btn("rename", "Rename", c.id)}${mine(c.id) ? btn("remove", "Delete", c.id, "bad") : ""}${sw("toggle", c.id, !o.hidden, name)}</div>`; }).join("");
+    const row = (c) => { const o = cfg.courses?.[c.id] || {}, name = o.label || c.label;
+      return `<div class="item">${btn("open", esc(name), c.id, "name" + (c.id === cur ? " sel" : ""))}${btn("rename", "Rename", c.id)}${mine(c.id) ? btn("remove", "Delete", c.id, "bad") : ""}${sw("toggle", c.id, !o.hidden, name)}</div>`; };
+    $("clist").innerHTML = GROUPS.map((g) => { const own = all().filter((c) => groupOf(c.id) === g);
+      return own.length ? `<h3>${g}</h3>` + own.map(row).join("") : ""; }).join("");
     if (!cur) return ($("slist").innerHTML = '<p class="mu">Tap a course to manage its subjects.</p>');
     const s = subs(cur), list = [...(cat.sets[cur]?.subjects || []).filter((x) => !s.added.some((a) => a.id === x.id)), ...s.added];
     $("slist").innerHTML = "<h3>Subjects</h3>" + (list.map((x) => `<div class="item"><span class="name">${esc(x.icon || "")} ${esc(x.name)}</span>${
@@ -124,11 +130,29 @@ export function studio({ api, toast, esc, $ }) {
     const r = await api("broadcast", f);
     toast(`Sent to ${r.sent} of ${r.total} devices`);
   }
+  let rows = [];
+  function board() {
+    const course = $("lb-course").value;
+    const list = rows.filter((r) => r.course === course).map((r) => ({ ...r, ready: r.count >= 3 && r.avg >= 60 }))
+      .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || b.count - a.count || b.hours - a.hours);
+    $("lb").innerHTML = list.map((r, i) => `<div class="item"><b>${i + 1}</b><button class="name" data-find="${esc(r.email)}">${esc(r.name)}<div class="mu">${r.avg ?? "—"}% · ${r.count} tests · ${Math.round(r.hours)} h</div></button><span class="tag ${r.ready ? "ok" : "bd"}">${r.ready ? "Performing" : "Not prepared"}</span></div>`).join("") || '<p class="mu">No study records yet.</p>';
+  }
+  async function leaders() {
+    rows = (await api("courseData")).rows;
+    const ids = [...new Set(rows.map((r) => r.course))].sort();
+    $("lb-course").innerHTML = GROUPS.map((g) => { const own = ids.filter((c) => groupOf(c) === g);
+      return own.length ? `<optgroup label="${g}">${own.map((c) => `<option>${esc(c)}</option>`).join("")}</optgroup>` : ""; }).join("");
+    board();
+  }
+  async function report() {
+    $("ai").textContent = "Analysing…";
+    try { $("ai").textContent = (await api("aiReport")).text; } catch (e) { $("ai").textContent = ""; throw e; }
+  }
   async function download(uid) {
     const { data } = await api("userData", { uid });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     a.download = `user-${uid}.json`; a.click(); URL.revokeObjectURL(a.href);
   }
-  return { courses, database: () => open(""), download, exportUsers, backup, notify };
+  return { courses, database: () => open(""), download, leaders, board, report, exportUsers, backup, notify };
 }
