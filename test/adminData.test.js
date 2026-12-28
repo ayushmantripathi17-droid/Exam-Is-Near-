@@ -24,3 +24,14 @@ test("retention counts only users old enough", () => {
   ], 100);
   assert.deepStrictEqual(r, { signups: 2, practised: 1, d1: 1, d1Of: 1, d7: 1, d7Of: 1 });
 });
+
+test("AI report falls back to Gemini and reports why both failed", async () => {
+  const real = global.fetch;
+  process.env.GROQ_API_KEY = process.env.GEMINI_API_KEY = "test";
+  const reply = (ok, body) => ({ ok, status: ok ? 200 : 401, json: async () => body });
+  global.fetch = async (url) => url.includes("groq") ? reply(false, { error: { message: "Invalid API Key" } }) : reply(true, { candidates: [{ content: { parts: [{ text: "ok" }] } }] });
+  assert.strictEqual(await make.askAI("s", "u"), "ok");
+  global.fetch = async () => reply(false, { error: { message: "Invalid API Key" } });
+  await assert.rejects(make.askAI("s", "u"), /Groq 401: Invalid API Key \| Gemini 401/);
+  global.fetch = real;
+});

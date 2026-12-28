@@ -37,6 +37,30 @@ function retentionOf(users, today) {
   };
 }
 
+// Groq first, then Gemini, like the app's own assistant. Failures say why.
+async function askAI(system, user) {
+  const why = [];
+  const post = async (name, url, headers, body, read) => {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+      const j = await r.json();
+      const text = r.ok && read(j);
+      if (text) return text;
+      why.push(`${name} ${r.status}: ${String(j.error?.message || "empty reply").slice(0, 120)}`);
+    } catch (e) { why.push(`${name}: ${e.message}`); }
+    return null;
+  };
+  const { GROQ_API_KEY: groq, GEMINI_API_KEY: gemini } = process.env;
+  const text = (groq && await post("Groq", "https://api.groq.com/openai/v1/chat/completions", { Authorization: "Bearer " + groq },
+      { model: process.env.GROQ_MODEL_PRO || "openai/gpt-oss-120b", max_tokens: 4000, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
+      (j) => j.choices?.[0]?.message?.content))
+    || (gemini && await post("Gemini", "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=" + gemini, {},
+      { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }] },
+      (j) => j.candidates?.[0]?.content?.parts?.map((p) => p.text).join("")));
+  if (!text) throw fail(502, "AI failed. " + why.join(" | "));
+  return text;
+}
+
 module.exports = (audit) => ({
   async retention() {
     const today = dayNo(Date.now()), map = new Map();
@@ -145,7 +169,7 @@ module.exports = (audit) => ({
     return { docs };
   },
   async aiReport(p, by) {
-    if (!process.env.GROQ_API_KEY) throw fail(400, "GROQ_API_KEY is not set on Vercel.");
+    if (!process.env.GROQ_API_KEY && !process.env.GEMINI_API_KEY) throw fail(400, "No AI key is set on Vercel.");
     const courses = {};
     (await db.collection("study_tracker").limit(2000).get()).docs.forEach((d) => {
       for (const [k, v] of Object.entries(d.data())) {
@@ -159,14 +183,7 @@ module.exports = (audit) => ({
     });
     Object.values(courses).forEach((c) => { c.students = c.students.size; });
     const stats = { retention: await this.retention(), courses }; // totals only, no names or emails
-    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST", headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: process.env.GROQ_MODEL_PRO || "openai/gpt-oss-120b", max_tokens: 1500, messages: [
-        { role: "system", content: "You analyse a study app. Using only these figures, write plain text: current trends, weak spots, and 5 specific improvements. Say when the sample is too small." },
-        { role: "user", content: JSON.stringify(stats) }] }),
-    });
-    const text = (await r.json()).choices?.[0]?.message?.content;
-    if (!text) throw fail(502, "The AI service did not reply. Try again.");
+    const text = await askAI("You analyse a study app. Using only these figures, write plain text: current trends, weak spots, and 5 specific improvements. Say when the sample is too small.", JSON.stringify(stats));
     await audit(by, "ai_report", null, "");
     return { text };
   },
@@ -182,3 +199,4 @@ module.exports = (audit) => ({
   },
 });
 module.exports.retentionOf = retentionOf;
+module.exports.askAI = askAI;
