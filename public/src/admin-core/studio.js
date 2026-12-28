@@ -225,11 +225,18 @@ export function studio({ api, toast, esc, $ }) {
       }
     } catch (err) { toast(err.message); }
   };
+  async function weak(uid) {
+    const { areas } = await api("weakAreas", { uid });
+    $("weak")?.remove();
+    const box = Object.assign(document.createElement("div"), { id: "weak" });
+    box.innerHTML = "<h3>Weak areas</h3>" + (areas.map((a) => `<div class="item"><span class="name"><b>${esc(a.topic)}</b> ${esc(a.subject)}<div class="mu">${esc(a.why)}</div><div class="mu">${esc(a.action)}</div></span><span class="tag ${a.status === "Weak" ? "bd" : a.status === "Strong" ? "ok" : "wn"}">${esc(a.status)}${a.status === "Not enough data" ? "" : " " + a.mastery + "%"}</span></div>`).join("") || '<p class="mu">No topic answers recorded yet.</p>');
+    $("detail").append(box);
+  }
   async function download(uid) {
     const { data } = await api("userData", { uid });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     a.download = `user-${uid}.json`; a.click(); URL.revokeObjectURL(a.href);
   }
-  return { courses, database: () => open(""), download, questions, segment, rescue, health, leaders, board, report, exportUsers, backup, notify };
+  return { courses, database: () => open(""), download, weak, questions, segment, rescue, health, leaders, board, report, exportUsers, backup, notify };
 }

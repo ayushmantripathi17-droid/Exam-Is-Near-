@@ -1,5 +1,6 @@
 // Student Rescue Radar: finds students who are slipping and sends each a reminder.
 const admin = require("./firebaseAdmin");
+const { weakAreas } = require("./weakness");
 const DAY = 86400000, COOLDOWN = 3 * DAY;
 const mean = (a) => a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length) : null;
 
@@ -27,9 +28,8 @@ function analyse(data, now) {
   if (idle >= 3) reasons.push(`No study for ${idle} days`);
   if (before !== null && before - recent >= 10) reasons.push(`Scores fell from ${before}% to ${recent}%`);
   else if (pct.length >= 3 && recent < 50) reasons.push(`Recent average ${recent}%`);
-  const weakTopic = Object.entries(topics).filter(([, t]) => t.tries >= 2 && t.wrong).sort(([, a], [, b]) => b.wrong / b.tries - a.wrong / a.tries)[0];
   const weakChapter = Object.entries(chapters).map(([n, a]) => [n, mean(a)]).filter(([, m]) => m < 60).sort((a, b) => a[1] - b[1])[0];
-  return { reasons, idle, last, recent, topic: weakTopic?.[0] || weakChapter?.[0] || null, topics, quizzes };
+  return { reasons, idle, last, recent, topic: weakAreas(quizzes, now).find((t) => t.status === "Weak" || t.status === "Shaky")?.topic || weakChapter?.[0] || null, topics, quizzes };
 }
 
 const message = (name, a) => {

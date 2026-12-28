@@ -879,23 +879,20 @@ html.site-nfsu[data-theme="dark"] [style*="--c:#8338EC"]{--c:#c4a6fa!important}
 html.site-nfsu[data-theme="dark"] [style*="--c:#118AB2"]{--c:#5ec9ec!important}
 
 /* Campus: sticky icon tabs */
-.cp-tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 10px;margin:4px -2px 8px;scrollbar-width:none}
+.cp-tabs{position:sticky;top:var(--hdr-h,64px);z-index:20;display:flex;gap:8px;overflow-x:auto;padding:8px 2px 10px;margin:4px -2px 8px;background:var(--bg);scrollbar-width:none}
 .cp-tabs::-webkit-scrollbar{display:none}
 .cp-tab{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:14px;border:1px solid var(--n-line);background:var(--n-card);color:var(--n-text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .cp-tab.on{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(79,70,229,.3)}
 .site-nfsu .sub-tab sup{font-size:10px!important;opacity:1!important}
 
-/* chip pickers and form controls */
-.cp-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.cp-chips::-webkit-scrollbar{display:none}
-.cp-chip{flex:none;border:1px solid var(--n-line);background:var(--n-card);color:var(--n-text);border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
-.cp-chip.on{background:var(--n-ind-fg);color:var(--n-card);border-color:transparent}
-.site-nfsu select{appearance:none;-webkit-appearance:none;border-radius:12px;padding:10px 34px 10px 12px;border:1px solid var(--n-line);background:var(--n-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--n-text);font:inherit}
-.site-nfsu input[type=text],.site-nfsu input[type=number],.site-nfsu input[type=date],.site-nfsu input[type=time]{border-radius:12px}
-/* semester picker grid */
-.cs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.cs-sem{position:relative;text-align:left;border:1px solid var(--cs-border);background:var(--cs-btn);border-radius:18px;padding:14px;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,background .15s}
-.cs-sem:hover,.cs-sem.active{border-color:var(--cs-accent);background:var(--cs-btn-h)}
-.cs-sem.off{opacity:.92;cursor:default}.cs-sem.off b{color:var(--cs-sub)}
-.cs-sem b{display:block;font-size:26px;font-weight:800;color:var(--cs-label);line-height:1}
-.cs-sem span{display:block;font-size:12px;color:var(--cs-desc);margin-top:6px}
-.cs-sem i{position:absolute;top:10px;right:10px;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:var(--cs-solid);border-radius:99px;padding:2px 8px}
+/* Phone header: brand, then clock and status beside the menu button */
+@media(max-width:600px){
+  .header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+  .header>div:first-child{grid-column:1/-1;grid-row:1;padding-right:88px}
+  .header>div:nth-child(2){grid-column:1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;text-align:left!important;min-width:0}
+  .header>div:nth-child(2)>*{margin-top:0!important}
+  .header .nav-hamburger{grid-column:2;grid-row:2}
+  .theme-toggle{position:absolute!important;top:calc(14px + env(safe-area-inset-top,0px));right:14px;bottom:auto!important}
+  .st-chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+  .st-chips>*{flex:none}
+}

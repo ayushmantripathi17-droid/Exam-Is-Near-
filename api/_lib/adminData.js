@@ -289,6 +289,13 @@ module.exports = (audit) => ({
     await audit(by, "segment", null, `${p.filter || "all"} ${p.course || ""}`);
     return { users: users.slice(0, 500), total: users.length, courses: [...courses].sort() };
   },
+  async weakAreas(p, by) {
+    const uid = String(p.uid || "");
+    if (!uid || uid.includes("/")) throw fail(400, "Valid uid required.");
+    const { quizzes } = radar.analyse((await db.collection("study_tracker").doc(uid).get()).data(), Date.now());
+    await audit(by, "weak_areas", uid, "");
+    return { areas: require("./weakness").weakAreas(quizzes).slice(0, 30) };
+  },
   async getCourses() {
     return { config: (await db.collection("app_config").doc("courses").get()).data()?.config || {} };
   },

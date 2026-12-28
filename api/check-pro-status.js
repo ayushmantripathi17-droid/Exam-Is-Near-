@@ -24,8 +24,17 @@ module.exports = async (req, res) => {
       await db.collection("proUsers").doc(decoded.uid).update({ isPro: false });
     }
 
+    // Paid Pro covers one course: the one selected on the first check after payment.
+    const course = String(req.body?.data?.course || "");
+    let proCourse = data.proCourse || null;
+    if (isPro && data.courseLock && data.proCourseAt !== data.activatedAt && /^[a-z0-9_]{3,30}$/.test(course)) {
+      proCourse = course;
+      await snap.ref.update({ proCourse, proCourseAt: data.activatedAt });
+    }
+
     res.status(200).json({
       result: {
+        proCourse: isPro && data.courseLock ? proCourse : null,
         isPro,
         expiresAt: data.expiresAt || 0,
         paymentId: data.paymentId || null,
