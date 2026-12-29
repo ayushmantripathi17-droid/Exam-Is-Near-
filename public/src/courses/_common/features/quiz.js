@@ -1,3 +1,4 @@
+import { questionId } from "../../../shared/question-id.mjs";
 import { matchTopic } from "../../../shared/topic-match.mjs";
 import { AppStateShared } from "../../../core/app-state.js";
 import { CourseRuntime } from "../../../core/course-runtime.js";
@@ -47,7 +48,7 @@ function reportQuizQuestion(){
   const q = quizState.questions[quizState.current];
   if(!q) return;
   const opts = (q.options || []).map((o, i) => String.fromCharCode(65 + i) + ") " + o).join(" | ");
-  const ctx = String(q.q || "").slice(0, 600) + "\nOptions: " + opts.slice(0, 400) + "\nMarked correct: " + String.fromCharCode(65 + (q.answer || 0));
+  const ctx = "Question ID: " + questionId(q) + "\n" + String(q.q || "").slice(0, 600) + "\nOptions: " + opts.slice(0, 400) + "\nMarked correct: " + String.fromCharCode(65 + (q.answer || 0));
   if(typeof window.openQuestionReport === "function") window.openQuestionReport("quiz-" + (quizState.current + 1), quizState.subSel || "", ctx);
 }
 
@@ -127,8 +128,8 @@ function nextQuestion(){
     render();
     if(quizState.score===quizState.questions.length) spawnStars();
     // ── PRO: Save quiz result to log ──
-    isProUser().then(pro=>{
-      if(!pro) return;
+    // Attempts are saved for everyone so questions can be checked; history screens stay Pro.
+    isProUser().then(()=>{
       const sub = quizState.subSel||"";
       const subName = getSubjects().find(s=>s.id===sub)?.name||sub;
       CourseRuntime.quizLog.unshift({
@@ -235,16 +236,17 @@ function renderQuiz(){
       const isAns=oi===qq.answer, isUser=oi===ua;
       const cls=isAns?"ok":(isUser?"bad":"");
       const pre=isAns?"✓ ":(isUser?"✗ ":"");
-      return `<div class="qz-ro ${cls}">${pre}<b>${String.fromCharCode(65+oi)}.</b> ${esc(_fxOpt(opt))}</div>`;
+      return `<div class="qz-ro ${cls}">${pre}<b>${oi+1} (${String.fromCharCode(65+oi)}).</b> ${esc(_fxOpt(opt))}</div>`;
     }).join(''):`<div style="font-size:11.5px;color:var(--mute);font-style:italic">Options not stored for this entry — only new practice sessions log full options</div>`;
     return `<div class="qz-rv" style="border-color:color-mix(in srgb,${col} 35%,var(--line));background:color-mix(in srgb,${col} 6%,transparent)">
       <div class="qz-rv-h">
-        <span class="qz-tag">Q${idx+1}</span>
+        <span class="qz-tag">Q${idx+1}</span><span style="font-size:10.5px;color:var(--mute)">ID ${questionId(qq)}</span>
         ${qq.difficulty?`<span style="font-size:10.5px;font-weight:800;color:${diffCol(qq.difficulty)}">${diffLbl(qq.difficulty)}</span>`:''}
         <span style="margin-left:auto;font-size:14px">${correct?"✅":"❌"}</span>
       </div>
       <div class="qz-rv-q">${esc(_fx(qq.q))}</div>
       ${opts}
+      <div style="font-size:11.5px;color:var(--mute)">Correct option: ${Number(qq.answer)+1} · Your option: ${ua===null||ua===undefined?"not answered":ua+1}</div>
       ${qq.explanation?`<div class="qz-ex">💡 ${esc(_fx(qq.explanation))}</div>`:''}
     </div>`;
   };
@@ -344,7 +346,7 @@ function renderQuiz(){
     const ans=quizState.selected!==null;
     const right=quizState.selected===q.answer;
     body=`<div class="qz-card">
-        <div class="qz-prog"><span>Question <b>${quizState.current+1}</b> / ${total}</span><span style="color:#06D6A0">Score: ${quizState.score}<button onclick="reportQuizQuestion()" aria-label="Report this question" title="Report a problem with this question" style="background:none;border:0;color:var(--mute);cursor:pointer;margin-left:10px;font-size:13px">⚑</button></span></div>
+        <div class="qz-prog"><span>Question <b>${quizState.current+1}</b> / ${total} · ID ${questionId(q)}</span><span style="color:#06D6A0">Score: ${quizState.score}<button onclick="reportQuizQuestion()" aria-label="Report this question" title="Report a problem with this question" style="background:none;border:0;color:var(--mute);cursor:pointer;margin-left:10px;font-size:13px">⚑</button></span></div>
         <div class="qz-bar"><i style="width:${Math.round((quizState.current+(ans?1:0))/total*100)}%"></i></div>
         ${q.difficulty?`<div style="margin-bottom:12px"><span class="qz-diff" style="color:${dc};border-color:${dc}55;background:${dc}14">${diffLbl(q.difficulty)}</span></div>`:""}
         <div class="qz-q">${esc(_fx(q.q))}</div>
@@ -401,6 +403,7 @@ function renderQuiz(){
             </div>
             ${open?`
             <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+              <div style="font-size:11px;color:var(--mute);margin-bottom:6px">Set ID ${entry.id}</div>
               <div class="qz-tabs" style="margin-bottom:10px">${tabs('reviewFilter')}</div>
               ${(entry.questions||[]).filter(qq=>{
                 const f=quizState.reviewFilter||'All';

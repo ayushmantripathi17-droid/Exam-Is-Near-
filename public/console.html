@@ -11,7 +11,7 @@
 <div id="login" class="card"><h1>ArkSetu Console</h1><p class="mu">Admin &amp; team members only.</p><button class="pri" id="signin">Sign in with Google</button><p id="lerr" class="bd"></p></div>
 
 <div id="app" class="hide">
-<aside id="side"><h1>ArkSetu</h1><nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="radar">Rescue radar</button><button data-tab="questions">Question bank</button><button data-tab="groups">Student groups</button><button data-tab="board">Leaderboard</button><button data-tab="studio">Course manager</button><button data-tab="courses">Student activity</button><button data-tab="database">Database</button><button data-tab="plans">Plans</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav><span id="who"></span><a href="/admin">Team and roles</a><button id="signout">Sign out</button></aside>
+<aside id="side"><h1>ArkSetu</h1><nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="radar">Rescue radar</button><button data-tab="qsearch">Question search</button><button data-tab="questions">Question bank</button><button data-tab="groups">Student groups</button><button data-tab="board">Leaderboard</button><button data-tab="studio">Course manager</button><button data-tab="courses">Student activity</button><button data-tab="database">Database</button><button data-tab="plans">Plans</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav><span id="who"></span><a href="/admin">Team and roles</a><button id="signout">Sign out</button></aside>
 <div class="shell"><header><button id="menu" aria-label="Open menu">☰</button><h2 id="title"></h2></header>
 <main id="main">
 <section id="t-overview"><div class="grid" id="stats"></div>
@@ -28,6 +28,7 @@
 <section id="t-radar" class="hide"><div class="card"><div class="item"><span class="name"><b>Send reminders automatically</b><div class="mu">Daily, to at-risk students with reminders on. At most one every 3 days each.</div></span><input type="checkbox" role="switch" id="rd-auto" aria-label="Send reminders automatically"></div><p id="rd-out"></p></div><h3>Needs help</h3><div class="card" id="rd-list"></div><h3>Weakest topics</h3><div class="card" id="rd-heat"></div></section>
 <section id="t-questions" class="hide"><div class="row"><select id="qb-course" aria-label="Course"></select><select id="qb-sub" aria-label="Subject"></select><button class="pri" id="qb-add">Add questions</button></div><div class="card" id="qb-list"></div></section>
 <section id="t-groups" class="hide"><div class="row"><select id="sg-filter" aria-label="Filter"><option value="">Everyone</option><option value="pro">Pro</option><option value="free">Free</option><option value="inactive">Inactive 7 days</option><option value="weak">Below 60%</option><option value="strong">60% or higher</option></select><select id="sg-course" aria-label="Course"><option value="">All courses</option></select><button id="sg-notify">Notify group</button><button id="sg-grant">Grant Pro</button></div><div class="card" id="sg-list"></div></section>
+<section id="t-qsearch" class="hide"><div class="row"><input id="qs-term" placeholder="Question ID, set ID or UID" aria-label="Question ID, set ID or UID"><button class="pri" id="qs-go">Search</button></div><div id="qs-out"></div></section>
 <section id="t-board" class="hide"><div class="row"><select id="lb-course" aria-label="Course"></select></div><p class="mu">Performing: 3 or more tests with 60% or higher.</p><div class="card" id="lb"></div></section>
 <section id="t-studio" class="hide"><div class="row seg"><button data-st="list">Manage</button><button data-st="see">Preview app</button></div><div class="studio" id="studio"><div class="card"><div class="row"><button class="pri" data-st="cadd">Add course</button><button data-st="reset">Reset all</button></div><div id="clist"><p class="mu">Loading courses…</p></div><div id="slist"></div></div><iframe id="pv" title="Live app preview"></iframe></div></section>
 <section id="t-database" class="hide"><div class="bar"><button data-db="up">Up</button><input id="dbp" placeholder="collection/document" aria-label="Path"><button class="pri" data-db="go">Open</button></div><p><button id="x-backup">Download this collection</button></p><div id="dbl" class="row"></div><div id="dbdoc" class="hide"><textarea id="dbj" rows="20" style="width:100%" aria-label="Document JSON"></textarea><button class="pri" data-db="save">Save</button> <button class="bad" data-db="del">Delete</button></div></section>
@@ -78,7 +79,7 @@ async function api(action,params={}){
   role=j.result._role||role;perms=j.result._perms||perms;return j.result;
 }
 const can=(a)=>perms.includes(a);
-const NEED={overview:"stats",users:"listUsers",radar:"radar",questions:"qbSave",groups:"segment",board:"courseData",studio:"saveCourses",courses:"courseData",database:"dbGet",plans:"getPlans",payments:"payments",coupons:"listCoupons",content:"getContent",inbox:"inbox",audit:"audit"};
+const NEED={overview:"stats",users:"listUsers",radar:"radar",qsearch:"qSearch",questions:"qbSave",groups:"segment",board:"courseData",studio:"saveCourses",courses:"courseData",database:"dbGet",plans:"getPlans",payments:"payments",coupons:"listCoupons",content:"getContent",inbox:"inbox",audit:"audit"};
 const val=(id)=>$(id).value.trim();
 
 $("signin").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch((e)=>$("lerr").textContent=e.message);
@@ -95,7 +96,7 @@ function showTab(t){
   document.body.classList.remove("menu");$("title").textContent=document.querySelector(`nav [data-tab="${t}"]`).firstChild.textContent.trim();
   document.querySelectorAll("nav button").forEach((b)=>b.classList.toggle("on",b.dataset.tab===t));
   Object.keys(NEED).forEach((n)=>$("t-"+n).classList.toggle("hide",n!==t));$("detail").classList.add("hide");
-  ({overview:loadStats,users:()=>list.length||loadUsers(true),studio:()=>ST.courses().catch((e)=>toast(e.message)),courses:loadCourses,database:()=>ST.database(),questions:()=>ST.questions().catch((e)=>toast(e.message)),groups:()=>ST.segment().catch((e)=>toast(e.message)),radar:()=>ST.rescue().catch((e)=>toast(e.message)),board:()=>ST.leaders().catch((e)=>toast(e.message)),plans:loadPlans,payments:loadPay,coupons:loadCoupons,content:loadContent,inbox:loadInbox,audit:loadAudit})[t]();
+  ({overview:loadStats,users:()=>list.length||loadUsers(true),studio:()=>ST.courses().catch((e)=>toast(e.message)),courses:loadCourses,database:()=>ST.database(),qsearch:()=>{},questions:()=>ST.questions().catch((e)=>toast(e.message)),groups:()=>ST.segment().catch((e)=>toast(e.message)),radar:()=>ST.rescue().catch((e)=>toast(e.message)),board:()=>ST.leaders().catch((e)=>toast(e.message)),plans:loadPlans,payments:loadPay,coupons:loadCoupons,content:loadContent,inbox:loadInbox,audit:loadAudit})[t]();
 }
 const ST=studio({api,toast,esc,$});
 const run=(f)=>f().catch((e)=>toast(e.message));
@@ -107,6 +108,7 @@ $("ai-chips").onclick=(e)=>{if(e.target.tagName!=="BUTTON")return;$("ai-q").valu
 $("t-overview").addEventListener("click",(e)=>{const c=e.target.closest(".stat");if(c)showTab(/pro|revenue|₹|paid/i.test(c.textContent)&&can("logs")?"payments":"users")});
 $("lb").onclick=(e)=>{const b=e.target.closest("[data-find]");if(!b)return;$("q").value=b.dataset.find;showTab("users");$("q").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))};
 $("x-hl").onclick=()=>run(ST.health);
+$("qs-go").onclick=()=>run(()=>ST.search());$("qs-term").onkeydown=(e)=>e.key==="Enter"&&run(()=>ST.search());
 $("menu").onclick=(e)=>{e.stopPropagation();document.body.classList.toggle("menu")};
 document.addEventListener("click",(e)=>e.target.closest("#side")||document.body.classList.remove("menu"));
 async function loadPlans(){try{$("pl").value=(await api("getPlans")).text}catch(e){toast(e.message)}}
@@ -149,7 +151,7 @@ async function openUser(uid){
       <dt>Plan</dt><dd>${u.isPro?esc(u.plan)+" until "+esc(fmt(u.expiresAt)):"Free"}</dd><dt>Trial used</dt><dd>${u.trialUsed?"Yes":"No"}</dd>
       <dt>Streak</dt><dd>${esc(u.streak)} days</dd><dt>Study hours</dt><dd>${esc(u.totalHours)}</dd></dl>
       <div class="acts" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-banned="${u.banned||u.disabled}">
-      ${B("grantPro","🎁 Grant / extend Pro","pri")}${u.isPro?B("revokePro","Revoke Pro"):""}${B("resetStudy","Reset study data")}${B("userData","Download all data")}${B("weakAreas","Weak areas")}${B("signOutUser","Sign out everywhere")}
+      ${B("grantPro","🎁 Grant / extend Pro","pri")}${u.isPro?B("revokePro","Revoke Pro"):""}${B("resetStudy","Reset study data")}${B("userData","Download all data")}${B("weakAreas","Weak areas")}${B("qSearch","Attempted questions")}${B("signOutUser","Sign out everywhere")}
       ${can("setBan")?`<button class="bad" data-do="ban">${u.disabled?"Unban":"Ban user"}</button>`:""}${B("deleteUser","Delete account","bad")}</div>`;
   }catch(e){d.innerHTML=`<p class="bd">${esc(e.message)}</p><button data-do="close">Close</button>`}
 }
@@ -159,6 +161,7 @@ $("detail").onclick=async(e)=>{
   const box=e.target.parentElement,uid=box.dataset.uid;
   try{
     if(act==="signOutUser"){if(!await sure("Sign this user out on all devices?"))return;await api("signOutUser",{uid});toast("Signed out. Takes up to an hour.");return}
+    if(act==="qSearch"){$("detail").classList.add("hide");showTab("qsearch");await ST.search(uid);return}
     if(act==="weakAreas"){await ST.weak(uid);return}
     if(act==="userData"){await ST.download(uid);return}
     if(act==="grantPro"){

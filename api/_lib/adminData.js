@@ -2,6 +2,7 @@
 const admin = require("./firebaseAdmin");
 const db = admin.firestore();
 const radar = require("./radar");
+const { questionId } = require("./questionId");
 const { userCode } = require("./userCode");
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const LOCKED = ["payments", "payment_logs", "admin_audit", "coupons"]; // accounting, audit trail, coupon guards
@@ -295,6 +296,27 @@ module.exports = (audit) => ({
     const { quizzes } = radar.analyse((await db.collection("study_tracker").doc(uid).get()).data(), Date.now());
     await audit(by, "weak_areas", uid, "");
     return { areas: require("./weakness").weakAreas(quizzes).slice(0, 30) };
+  },
+  // Search by question ID (12 digits), set ID, or a user's UID.
+  async qSearch(p, by) {
+    const term = String(p.term || "").replace(/\s/g, "");
+    if (!term || term.includes("/")) throw fail(400, "Enter a question ID, set ID or UID.");
+    const docs = (await db.collection("study_tracker").limit(3000).get()).docs;
+    const hits = [];
+    for (const d of docs) for (const [k, v] of Object.entries(d.data())) {
+      if (!/^quizLog(_|$)/.test(k) || !Array.isArray(v)) continue;
+      for (const set of v) (set.questions || []).forEach((q) => {
+        const id = questionId(q);
+        if (id === term || String(set.id) === term || d.id === term)
+          hits.push({ uid: d.id, setId: String(set.id), date: set.date, subject: set.subjectName || "", id, q: q.q, options: q.options || [], answer: q.answer, selected: q.userAnswer ?? null });
+      });
+      if (hits.length >= 500) break;
+    }
+    const names = new Map(), uids = [...new Set(hits.map((h) => h.uid))];
+    for (let i = 0; i < uids.length; i += 100)
+      (await admin.auth().getUsers(uids.slice(i, i + 100).map((uid) => ({ uid })))).users.forEach((u) => names.set(u.uid, u.displayName || u.email));
+    await audit(by, "question_search", null, term);
+    return { hits: hits.slice(0, 500).map((h) => ({ ...h, name: names.get(h.uid) || h.uid })), users: uids.length };
   },
   async getCourses() {
     return { config: (await db.collection("app_config").doc("courses").get()).data()?.config || {} };

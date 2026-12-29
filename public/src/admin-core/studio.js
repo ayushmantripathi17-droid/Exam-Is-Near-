@@ -232,11 +232,23 @@ export function studio({ api, toast, esc, $ }) {
     box.innerHTML = "<h3>Weak areas</h3>" + (areas.map((a) => `<div class="item"><span class="name"><b>${esc(a.topic)}</b> ${esc(a.subject)}<div class="mu">${esc(a.why)}</div><div class="mu">${esc(a.action)}</div></span><span class="tag ${a.status === "Weak" ? "bd" : a.status === "Strong" ? "ok" : "wn"}">${esc(a.status)}${a.status === "Not enough data" ? "" : " " + a.mastery + "%"}</span></div>`).join("") || '<p class="mu">No topic answers recorded yet.</p>');
     $("detail").append(box);
   }
+  async function search(term = $("qs-term").value.trim()) {
+    $("qs-term").value = term;
+    const r = await api("qSearch", { term });
+    const byId = new Map();
+    r.hits.forEach((h) => byId.set(h.id, [...(byId.get(h.id) || []), h]));
+    const pick = (n) => n === null ? "not answered" : n + 1;
+    $("qs-out").innerHTML = (byId.size ? `<p class="mu">${byId.size} questions · ${r.users} users</p>` : '<p class="mu">Nothing found.</p>') + [...byId].map(([id, list]) => {
+      const q = list[0], count = (i) => new Set(list.filter((h) => h.selected === i).map((h) => h.uid)).size;
+      return `<div class="card"><b>Question ID ${id}</b> <span class="mu">${esc(q.subject)}</span><p>${esc(q.q)}</p>${q.options.map((o, i) => `<div class="${i === q.answer ? "ok" : ""}">${i + 1}. ${esc(o)} <span class="mu">${i === q.answer ? "correct · " : ""}${count(i)} chose this</span></div>`).join("")}
+        <p class="mu">${new Set(list.map((h) => h.uid)).size} users got this question</p>${list.map((h) => `<div class="item"><span class="name">${esc(h.name)}<div class="mu">Set ${esc(h.setId)} · ${esc(String(h.date).slice(0, 10))}</div></span><span class="tag ${h.selected === h.answer ? "ok" : "bd"}">Chose ${pick(h.selected)}</span></div>`).join("")}</div>`;
+    }).join("");
+  }
   async function download(uid) {
     const { data } = await api("userData", { uid });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     a.download = `user-${uid}.json`; a.click(); URL.revokeObjectURL(a.href);
   }
-  return { courses, database: () => open(""), download, weak, questions, segment, rescue, health, leaders, board, report, exportUsers, backup, notify };
+  return { courses, database: () => open(""), download, search, weak, questions, segment, rescue, health, leaders, board, report, exportUsers, backup, notify };
 }
