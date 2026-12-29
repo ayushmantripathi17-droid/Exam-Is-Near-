@@ -1,3 +1,4 @@
+import { getSubjects } from "../../../core/course-selector.js";
 // College-style, campus-first home screen for the NFSU site.
 const course = () => localStorage.getItem("activeCourse") || "";
 const ROMAN = { nfsu1: "I", nfsu: "II", nfsu3: "III", nfsu4: "IV", nfsu5: "V", nfsu6: "VI", nfsu7: "VII", nfsu8: "VIII", nfsu9: "IX", nfsu10: "X" };
