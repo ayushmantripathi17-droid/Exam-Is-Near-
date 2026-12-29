@@ -9,8 +9,8 @@ import { renderFolderPicker, renderProfile, renderSectionModal, renderSubjectSec
 import "../../NFSU/features/campus.js";
 import "../../NFSU/features/nfsu-home.js";
 import "../../NFSU/features/nfsu-profile.js";
-import { applyOfficialUnits } from "../syllabus-units.js";
-import { syllabusView } from "../syllabus-page.js";
+import "../../NFSU/features/nfsu-router.js";
+import { renderNeetJee, renderHubToolkit } from "../../JEE/features/neetjee-hub-renderer.js";
 import { AppStateShared, state } from "../../../core/app-state.js";
 import { RINGTONES, selectedRingtone, updateTimerDisplay } from "../features/clock-alarms-timer.js";
 import { loadAIChatHistory } from "../features/ai-assistant-setup.js";
@@ -55,7 +55,7 @@ async function _doRender(){
     setTimeout(()=>{ sl.classList.add('hidden'); setTimeout(()=>{ sl.style.display='none'; },500); }, _delay);
   }
   const c=document.getElementById("main-content");
-  const views={dashboard:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuHome():renderDashboard(),subjects:renderSubjects,alarms:renderAlarms,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuProfile():renderProfile(),campus:()=>window.renderCampus()};
+  const views={dashboard:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuHome():renderDashboard(),subjects:renderSubjects,alarms:renderAlarms,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuProfile():renderProfile(),neetjee:renderNeetJee,campus:()=>window.renderCampusPage("attendance"),attendance:()=>window.renderCampusPage("attendance"),assignments:()=>window.renderCampusPage("tasks"),sgpa:()=>window.renderCampusPage("grades"),timetable:()=>window.renderCampusPage("timetable"),goals:()=>window.renderCampusPage("goals"),more:()=>window.renderNfsuMore()};
   if(!c) return;
   const fn=views[state.view]||renderDashboard;
   try{
@@ -291,7 +291,7 @@ function renderDashboard(){
     const mc=state.materials.filter(m=>m.subjectId===s.id).length;
     const urgent=days!==null&&days<=2, soon=days!==null&&days<=5;
     const dCol=urgent?"#ff5c5c":soon?"#FF6B35":"var(--text-5,#777)";
-    const dText=days===null?"":days<0?"Passed":days===0?"Today!":days===1?"Tomorrow":days+"d left";
+    const dText=days===null?"":days<=0?"Today!":days===1?"Tomorrow":days+"d left";
     return `<div class="ov-sub" style="--c:${s.color};animation-delay:${Math.min(i,12)*0.04}s" onclick="setActiveSubject('${s.id}');switchView('subjects')">
       <div class="ov-sub-top">
         <div class="ov-sub-ic">${s.icon}</div>
@@ -468,16 +468,16 @@ function renderSubjects(){
     }
     return `<div class="empty-state"><div style="font-size:36px;margin-bottom:10px">📚</div><div>No subjects found. Please select a course.</div><button class="btn-gold" onclick="showCourseSelector()" style="margin-top:16px;padding:10px 24px">🎯 Select Course</button></div>`;
   }
-  applyOfficialUnits(sub);
   const pct=getSubjectPct(sub.id);
 
   const subBtns=getSubjects().map(s=>`<button class="st-chip ${s.id===state.activeSubject?"on":""}" style="--c:${s.color}" onclick="setActiveSubject('${s.id}')"><span class="st-chip-ic">${s.icon}</span> ${esc(s.name)}</button>`).join("");
 
   const _dlv=getDaysLeft(getExamDate(sub.id));
   const _dlCol=_dlv===null?"":_dlv<=3?"#FF6B35":_dlv<=7?"#FFE66D":"#06D6A0";
-  const chapters=sub.units.map((unit,ui)=>{
+  const unitCards=sub.units.map((unit,ui)=>{
     const done=unit.topics.filter((_,i)=>state.progress[`${sub.id}-${unit.id}-${i}`]).length;
     const total=unit.topics.length;
+    const up=total?Math.round(done/total*100):0;
     const topics=unit.topics.map((topic,idx)=>{
       const k=`${sub.id}-${unit.id}-${idx}`;
       const isDone=!!state.progress[k];
@@ -491,18 +491,19 @@ function renderSubjects(){
         ${_lr?`<div style="font-size:12px;padding:4px 8px;border-radius:6px;transition:transform .2s;transform:rotate(${refOpen?90:0}deg);color:${refOpen?"#FFE66D":"var(--text-5,#777)"}" onclick="event.stopPropagation();toggleTopicRefExpand('${sub.id}','${unit.id}',${idx})">▸</div>`:""}
       </div>${_lr?_lr.renderTopicRefPanel(sub,unit,idx):""}`;
     }).join("");
-    return {id:unit.id, name:unit.name, group:unit.group, done, total, topics};
-  });
-  const syl=syllabusView(sub,chapters);
-  const unitCards=syl.list;
+    return `<div class="st-unit" style="animation-delay:${Math.min(ui,10)*0.05}s">
+      <div class="st-unit-h">
+        <div class="st-unit-n">${esc(unit.name)}</div>
+        <div class="st-unit-c">${done===total&&total?`<span class="float-anim" style="display:inline-block">🏆</span> `:""}${done}/${total}</div>
+      </div>
+      <div class="st-ubar"><i style="width:${up}%"></i></div>
+      <div class="st-topics">${topics}</div>
+    </div>`;
+  }).join("");
 
   const stCss=`<style>
 .st{--line:var(--border-2,#2a2a3a);--surf:var(--surface,#0f0f18);--mute:var(--text-5,#777);--txt:var(--text,#eee);--acc:var(--gold,#FFE66D);max-width:880px;margin:0 auto}
 .st *{box-sizing:border-box}
-.sy-back{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;min-height:44px;cursor:pointer}
-.sy-sub{font-size:13px;color:var(--mute);margin:16px 0 4px}
-.sy-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;color:var(--txt);font:inherit;text-align:left;cursor:pointer}
-.sy-h .st-unit-n{flex:1}.st-cb.sy-ok{background:#06D6A0;border-color:#06D6A0;color:#000}
 .st-chips{display:flex;flex-wrap:wrap;gap:8px}
 .st-chip{--c:#7C6CF0;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surf);color:var(--mute);padding:9px 14px;border-radius:99px;font-weight:600;font-size:12.5px;font-family:inherit;cursor:pointer;transition:.2s;white-space:nowrap}
 .st-chip:hover{color:var(--txt);border-color:var(--c)}
@@ -539,7 +540,28 @@ function renderSubjects(){
 .st textarea{border-radius:12px}
 @media(max-width:520px){.st-head-p{font-size:32px}.st-head-n{font-size:19px}}
 </style>`;
-  if(syl.page) return `${stCss}<div class="st" style="--c:${sub.color}">${syl.page}</div>`;
+
+  // ── FORMULAS PANEL (JEE) ──
+  let formulasPanel = "";
+  if(sub.formulas){
+    const fTopics = Object.keys(sub.formulas);
+    const selF = state["formulaTab_"+sub.id] || fTopics[0];
+    const fList = (sub.formulas[selF]||[]).map(f=>`
+      <div style="display:flex;align-items:flex-start;gap:8px;padding:7px 10px;background:#0a0a14;border:1px solid #1e1e2e;border-radius:8px;margin-bottom:6px">
+        <span style="color:${sub.color};font-size:14px;flex-shrink:0;margin-top:1px">∫</span>
+        <span style="font-size:12px;color:#d4c8a8;font-family:monospace;line-height:1.6">${esc(f)}</span>
+      </div>`).join("");
+    const fTabs = fTopics.map(t=>`<button onclick="state['formulaTab_${sub.id}']='${esc(t)}';render()" style="background:${t===selF?sub.color:"#0a0a14"};color:${t===selF?"#08080f":"#666"};border:1px solid ${t===selF?sub.color:"#1e1e2e"};border-radius:20px;padding:5px 11px;font-size:10px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all 0.2s">${esc(t)}</button>`).join("");
+    formulasPanel = `<div class="card" style="margin-top:14px;border-color:${sub.color}33">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <span style="font-size:18px">🧮</span>
+        <div style="font-size:14px;font-weight:bold;color:${sub.color}">Key Formulas</div>
+        <span style="font-size:10px;color:#444;background:#1a1a2a;padding:2px 8px;border-radius:10px">JEE Quick Reference</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${fTabs}</div>
+      ${fList}
+    </div>`;
+  }
 
   // ── NCERT IMPORTANT LINES PANEL (NEET) ──
   let ncertPanel = "";
@@ -573,7 +595,7 @@ function renderSubjects(){
           <div class="st-head-e">
             ${sessionStorage.getItem('siteNfsu')==='1'?`${esc(sub.code||'Course')} · ${sub.credits||4} credits`:`Exam
             <input type="date" value="${_examDateToISO(getExamDate(sub.id))}" onchange="setExamDate('${sub.id}', _isoToExamDate(this.value))" title="Set your exam date"/>
-            ${_dlv!==null?`<b style="color:${_dlCol}">${_dlv<0?'Date passed. Set a new one.':_dlv===0?'Exam today':_dlv+' days left'}</b>`:''}`}
+            ${_dlv!==null?`<b style="color:${_dlCol}">${_dlv} days left</b>`:''}`}
           </div>
         </div>
       </div>
@@ -589,10 +611,16 @@ function renderSubjects(){
     ${(sub.lawRef&&_lawRef())?_lawRef().renderTopicRefModeSwitch():""}
     ${unitCards}
     ${(sub.lawRef&&_lawRef())?_lawRef().renderSubjectPyqAccordion(sub):""}
+    ${formulasPanel}
     ${ncertPanel}
     <div class="card" style="margin-top:8px">
       <div class="section-label">📝 Quick Notes — ${esc(sub.name)}</div>
       <textarea rows="4" placeholder="Doubts, key points, formulas to remember..." oninput="saveSubjectNote('${sub.id}',this.value)">${esc(state.subjectNotes[sub.id]||"")}</textarea>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div style="font-size:14px;font-weight:bold;margin-bottom:4px">📂 Subject Resources</div>
+      <div style="font-size:11px;color:#555;margin-bottom:16px">Question Papers · Notes · Study Materials · YouTube Playlists</div>
+      ${renderSubjectSectionTabs(sub)}
     </div>
   </div>
   ${renderSectionModal()}

@@ -264,7 +264,7 @@ function _cleanMathQ(q){
 }
 
 export { _plainMath };
-async function generateQuizFromAI(subject, count, topicNames = []){
+async function generateQuizFromAI(subject, count){
   const n = parseInt(count)||15;
   showToast("🧠 Generating "+n+"-question practice…","info");
   const isJEE  = CourseSelectorShared.activeCourse === 'jee';
@@ -321,7 +321,7 @@ STYLE RULES:
 - For NEET: prioritise Biology (60%), Physics (20%), Chemistry (20%) weighting if topic spans multiple subjects
 - For JEE: include formula derivation, dimensional analysis, and multi-step reasoning
 - Each explanation must be ≤ 2 sentences, sharp, pointing out WHY the wrong options fail
-${topicNames.length ? `- Set each question's "topic" to exactly one of these syllabus topics, copied as written: ${topicNames.join("; ")}` : `- Tag every question with a specific sub-topic of the chapter in "topic" (2-5 words, e.g. "Rolling on an incline", "Moment of inertia"). Reuse the exact same wording when questions share a sub-topic.`}
+- Tag every question with a specific sub-topic of the chapter in "topic" (2-5 words, e.g. "Rolling on an incline", "Moment of inertia"). Reuse the exact same wording when questions share a sub-topic.
 - Work out each answer carefully BEFORE writing it so the "answer" index is correct. The explanation must be final and clean: no self-corrections, no "let's", no notes to yourself.
 - Write ALL maths in plain text with Unicode symbols. NEVER use LaTeX, backslashes or $ signs. Examples: (1/3) tan θ, μ ≥ (2/7) tan θ, √(2gh), v², 3×10⁸ m/s, x₁
 

@@ -451,7 +451,7 @@ window.shell = function () { return { page: 'overview', pending: [] }; };
 </div>
 
 <script type="module">
-import { initAuthGate, db, fs, storage, storageFns, toast, PRO_MONTHLY, PRO_ANNUAL } from "/src/admin-core/firebase-core.js";
+import { initAuthGate, db, fs, storage, storageFns, toast, PRO_MONTHLY, PRO_ANNUAL, ADMIN_EMAIL } from "/src/admin-core/firebase-core.js";
 import { genId, today } from "/src/utils/helpers.js";
 const { collection, getDocs, getDoc, doc, setDoc, deleteDoc, serverTimestamp, query, orderBy, limit } = fs;
 const { storageRef, uploadBytesResumable, getDownloadURL, deleteObject } = storageFns;
@@ -560,7 +560,7 @@ async function logAdminAction(action, targetUid, details){
     const targetUser = _allUsers.find(u=>u.uid===targetUid);
     await setDoc(doc(db,'admin_audit', Date.now()+'_'+Math.random().toString(36).slice(2,6)), {
       action, targetUid, targetEmail: targetUser?.email||'—', targetName: targetUser?.displayName||'—',
-      details, byEmail: currentAdmin?.email, byName: currentAdmin?.displayName||'Admin', at: Date.now(),
+      details, byEmail: currentAdmin?.email||ADMIN_EMAIL, byName: currentAdmin?.displayName||'Admin', at: Date.now(),
     });
   } catch(e) { console.warn('[Audit]', e.message); }
 }
@@ -756,11 +756,11 @@ window.grantPro = async function(uid){
   const days = parseInt(document.getElementById('grant-days')?.value || '30');
   const now = Date.now(), expiresAt = now + days*86400000;
   try {
-    const grantData = { isPro:true, plan, planType:plan, activatedAt:now, expiresAt, grantedManually:true, grantedBy: currentAdmin?.email, amountPaid:0, updatedAt:now };
+    const grantData = { isPro:true, plan, planType:plan, activatedAt:now, expiresAt, grantedManually:true, grantedBy: currentAdmin?.email||ADMIN_EMAIL, amountPaid:0, updatedAt:now };
     await Promise.all([
       setDoc(doc(db,'proUsers',uid), grantData, {merge:true}),
       setDoc(doc(db,'users',uid), {pro:grantData}, {merge:true}),
-      setDoc(doc(db,'free_grants', uid+'_'+now), { uid, plan, days, expiresAt, grantedBy: currentAdmin?.email, grantedAt: now }),
+      setDoc(doc(db,'free_grants', uid+'_'+now), { uid, plan, days, expiresAt, grantedBy: currentAdmin?.email||ADMIN_EMAIL, grantedAt: now }),
     ]);
     logAdminAction('grant_pro', uid, `${plan} for ${days} days (FREE — ₹0)`);
     const u = _allUsers.find(x=>x.uid===uid);
@@ -777,7 +777,7 @@ window.extendSub = async function(uid){
   try {
     await setDoc(doc(db,'proUsers',uid), {
       isPro:true, planType: u.planType&&u.planType!=='free'?u.planType:'monthly', plan: u.planType&&u.planType!=='free'?u.planType:'monthly',
-      expiresAt:newExpiry, extendedBy:days, extendedAt:Date.now(), extendedByAdmin: currentAdmin?.email,
+      expiresAt:newExpiry, extendedBy:days, extendedAt:Date.now(), extendedByAdmin: currentAdmin?.email||ADMIN_EMAIL,
     }, {merge:true});
     u.expiresAt=newExpiry; u.isPro=true;
     toast('✅ Extended by '+days+' days','success');
@@ -790,7 +790,7 @@ window.banUser = async function(uid, shouldBan){
   const msg = shouldBan ? 'Ban '+u.displayName+'? They lose app access immediately.' : 'Unban '+u.displayName+'? They regain full access.';
   if (!confirm(msg)) return;
   try {
-    await setDoc(doc(db,'users',uid), { banned:shouldBan, bannedAt: shouldBan?Date.now():null, bannedBy: shouldBan?(currentAdmin?.email):null, banReason: shouldBan?(reason||'Admin action'):null }, {merge:true});
+    await setDoc(doc(db,'users',uid), { banned:shouldBan, bannedAt: shouldBan?Date.now():null, bannedBy: shouldBan?(currentAdmin?.email||ADMIN_EMAIL):null, banReason: shouldBan?(reason||'Admin action'):null }, {merge:true});
     u.banned = shouldBan;
     logAdminAction(shouldBan?'ban_user':'unban_user', uid, reason||'Admin action');
     toast(shouldBan?'🚫 User banned':'✅ User unbanned', shouldBan?'error':'success');
@@ -801,7 +801,7 @@ window.resetStudyData = async function(uid){
   const u = _allUsers.find(x=>x.uid===uid); if (!u) return;
   if (!confirm('Reset ALL study data for '+u.displayName+'? Study log, streak, hours and progress cleared. Cannot be undone.')) return;
   try {
-    await setDoc(doc(db,'study_tracker',uid), { studyLog:{}, streak:0, totalHours:0, progress:{}, resetAt:Date.now(), resetBy: currentAdmin?.email }, {merge:true});
+    await setDoc(doc(db,'study_tracker',uid), { studyLog:{}, streak:0, totalHours:0, progress:{}, resetAt:Date.now(), resetBy: currentAdmin?.email||ADMIN_EMAIL }, {merge:true});
     u.studyLog={}; u.streak=0; u.hours=0; u.progress={};
     logAdminAction('reset_study', uid, 'Study data cleared');
     toast('🔄 Study data reset for '+u.displayName, 'info');
@@ -1350,14 +1350,14 @@ window.deleteMaterial = async function(id){
 window.loadTeam = async function(btn){
   if (_currentUserRole !== 'super'){ toast('Super admin only','error'); return; }
   btn?.classList.add('spinning');
-  const ownerEl = document.getElementById('team-owner-email'); if (ownerEl) ownerEl.textContent = currentAdmin?.email || "";
+  const ownerEl = document.getElementById('team-owner-email'); if (ownerEl) ownerEl.textContent = ADMIN_EMAIL;
   try {
     const snap = await getDocs(collection(db,'adminRoles')).catch(()=>({docs:[]}));
     const members = snap.docs.map(d=>({...d.data(), id:d.id}));
     const tbody = document.getElementById('team-tbody');
     if (!tbody){ btn?.classList.remove('spinning'); return; }
     const superRow = `<tr style="background:var(--accent-dim)">
-      <td style="font-size:12px;font-weight:700;color:var(--accent)">${esc(currentAdmin?.email||"")}</td>
+      <td style="font-size:12px;font-weight:700;color:var(--accent)">${esc(ADMIN_EMAIL)}</td>
       <td><span class="badge" style="background:var(--accent-dim);color:var(--accent)">⚡ Super Admin</span></td>
       <td style="color:var(--muted);font-size:11px">—</td><td style="color:var(--muted);font-size:11px">Owner</td>
       <td><span class="badge badge-good">● Active</span></td><td></td></tr>`;
@@ -1390,12 +1390,12 @@ window.grantAccess = async function(){
   const email = document.getElementById('team-email-input')?.value?.trim().toLowerCase();
   const role = document.getElementById('team-role-input')?.value || 'content';
   if (!email || !email.includes('@')){ toast('Enter a valid email','error'); return; }
-  if (email === currentAdmin?.email){ toast('You are already super admin','info'); return; }
+  if (email === ADMIN_EMAIL){ toast('You are already super admin','info'); return; }
   const docId = email.replace(/\./g,'_');
   try {
     const existing = await getDoc(doc(db,'adminRoles',docId));
     if (existing.exists() && existing.data().active===true){ toast(email+' already has active access','info'); return; }
-    await setDoc(doc(db,'adminRoles',docId), { email, role, active:true, grantedBy: currentAdmin?.email, grantedAt: serverTimestamp() });
+    await setDoc(doc(db,'adminRoles',docId), { email, role, active:true, grantedBy: currentAdmin?.email||ADMIN_EMAIL, grantedAt: serverTimestamp() });
     toast('✓ Access granted to '+email, 'success');
     document.getElementById('team-email-input').value = '';
     loadTeam();

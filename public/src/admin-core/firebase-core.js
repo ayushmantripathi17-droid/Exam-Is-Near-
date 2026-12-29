@@ -6,10 +6,7 @@
 
 import { ADMIN_FIREBASE_CONFIG as FIREBASE_CONFIG } from "../config/app-config.js";
 
-// Only a fingerprint of the owner's address is shipped. Real access is checked on the server and in the rules.
-const OWNER_HASH = "246aba8ff9fd7baf8d576782f2f08ca85d52c7142d838de82dc1a770b13ba928";
-const isOwner = async (email) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.toLowerCase())))]
-  .map((b) => b.toString(16).padStart(2, "0")).join("") === OWNER_HASH;
+export const ADMIN_EMAIL = ["ayushmantripathi17", "gmail.com"].join("@");
 export const PRO_MONTHLY = 149;
 export const PRO_ANNUAL  = 999;
 
@@ -43,13 +40,13 @@ export const authFns = { GoogleAuthProvider, signInWithPopup, signInWithRedirect
 
 /**
  * Role check against Firestore `adminRoles` collection. Super admin
- * always passes; everyone else needs an active doc
+ * (ADMIN_EMAIL) always passes; everyone else needs an active doc
  * keyed by their email (dots replaced with underscores).
  * Returns 'super' | 'admin' | 'support' | 'content' | null.
  */
 export async function checkAccess(user) {
   if (!user || !user.email) return null;
-  if (await isOwner(user.email)) return "super";
+  if (user.email === ADMIN_EMAIL) return "super";
   try {
     const roleDoc = await getDoc(doc(db, "adminRoles", user.email.replace(/\./g, "_")));
     if (roleDoc.exists() && roleDoc.data().active === true) {

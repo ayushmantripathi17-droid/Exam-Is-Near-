@@ -1,4 +1,3 @@
-import { applyOverrides } from "./course-overrides.js";
 import { CourseRuntime } from "./course-runtime.js";
 import { SUBJECTS_CBSE10, SUBJECTS_JEE, SUBJECTS_NEET, SUBJECTS_NFSU, SUBJECTS_NFSU1, SUBJECTS_NFSU3, SUBJECTS_NFSU4, SUBJECTS_NFSU5, SUBJECTS_NFSU6, SUBJECTS_NFSU8, _subjectsFromIds } from "../courses/subjects-bridge.js";
 import { AppStateShared, state } from "./app-state.js";
@@ -332,6 +331,12 @@ function showCourseSelector(groupId, subId){
       { label: group.label, onclick: `showCourseSelector()` },
       { label: sub.label }
     ]);
+    if(IS_NFSU){
+      const ids=['nfsu1','nfsu','nfsu3','nfsu4','nfsu5','nfsu6','nfsu7','nfsu8','nfsu9','nfsu10'], RN=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+      html = '<div class="cs-grid">'+ids.map((id,i)=>{ const set=COURSE_SETS[id], n=set?set.subjects.length:0, act=CourseSelectorShared.activeCourse===id;
+        return n ? `<button class="cs-sem${act?' active':''}" onclick="switchCourse('${id}')">${act?'<i>Current</i>':''}<b>${RN[i]}</b><span>Semester ${RN[i]} · ${n} subject${n>1?'s':''}</span></button>`
+                 : `<div class="cs-sem off"><b>${RN[i]}</b><span>Syllabus coming soon</span></div>`; }).join('')+'</div>';
+    } else
     html = sub.children.map(item=>{
       const isActive = item.cbse12stream
         ? (CourseSelectorShared.activeCourse==='cbse12' && localStorage.getItem('cbse12Stream')===item.id)
@@ -368,12 +373,7 @@ const COURSE_SETS = {
   cbse12:  { label:"🎓 CBSE — Class 12", subjects: SUBJECTS_CBSE12 },
 };
 
-const hiddenCourses = applyOverrides(COURSE_TREE, COURSE_SETS, { ...Object.fromEntries(Object.entries(CBSE11_STREAMS).map(([k,v])=>["11"+k,v])), ...Object.fromEntries(Object.entries(CBSE12_STREAMS).map(([k,v])=>["12"+k,v])) });
-SITE_TREE.splice(0, SITE_TREE.length, ...COURSE_TREE.filter(g => IS_NFSU ? g.id === 'nfsu_group' : g.id !== 'nfsu_group'));
-
 CourseSelectorShared.activeCourse = localStorage.getItem("activeCourse") || null; // null = not selected yet
-if (hiddenCourses.has(CourseSelectorShared.activeCourse)) CourseSelectorShared.activeCourse = null;
-if (localStorage.getItem("proCourse")) CourseSelectorShared.activeCourse = localStorage.getItem("proCourse");
 if (CourseSelectorShared.activeCourse && CourseSelectorShared.activeCourse.startsWith('nfsu') !== IS_NFSU) {
   CourseSelectorShared.activeCourse = IS_NFSU ? 'nfsu3' : null;
 }
@@ -393,8 +393,6 @@ function getSubjects(){
 }
 
 function switchCourse(courseId){
-  const lock = localStorage.getItem("proCourse");
-  if(lock && courseId !== lock){ window.showToast?.("Your Pro plan is for one course. You can't switch while it is active.", "error"); return; }
   CourseSelectorShared.activeCourse = courseId;
   localStorage.setItem("activeCourse", courseId);
   localStorage.setItem("courseChosen", "1");

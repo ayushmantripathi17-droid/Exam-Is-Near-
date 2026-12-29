@@ -4,7 +4,7 @@ const js = require("@eslint/js");
 const globals = require("globals");
 
 module.exports = [
-  { ignores: ["dist/**", "node_modules/**", "functions/**", "docs/**", "public/assets/**", "public/sw.js", "public/ocr/**", "dist-nfsu/**"] },
+  { ignores: ["dist/**", "node_modules/**", "functions/**", "docs/**", "public/assets/**", "public/sw.js"] },
   js.configs.recommended,
   {
     // Vercel API + scripts + tests: CommonJS on Node
@@ -22,7 +22,7 @@ module.exports = [
   },
   {
     // Browser app: ES modules, lots of legacy code that talks through window globals
-    files: ["public/**/*.{js,mjs}"],
+    files: ["public/**/*.js"],
     languageOptions: {
       sourceType: "module",
       ecmaVersion: 2023,

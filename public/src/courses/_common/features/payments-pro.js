@@ -171,7 +171,8 @@ async function isProUser({ forceRefresh = false } = {}){
         return true;
       }
     }catch(e){}
-    return false; // not cached: a "free" answer from before sign-in must not stick
+    _proCache = { isPro: false, expiresAt: 0, checkedAt: Date.now() };
+    return false;
   }
   // Signed in → always verify with server
   try{
@@ -179,15 +180,12 @@ async function isProUser({ forceRefresh = false } = {}){
     const res = await fetch(CF_URLS.checkProStatus, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-      body: JSON.stringify({ data: { course: localStorage.getItem("activeCourse") } })
+      body: JSON.stringify({ data: {} })
     });
     if(!res.ok) throw new Error("Server returned " + res.status);
     const json = await res.json();
     const result = json.result || json;
     const serverIsPro = !!result.isPro;
-    // Screens drawn while this check was running still show the old answer: redraw them.
-    if(serverIsPro !== !!CourseRuntime._proStatusCache) setTimeout(() => render(), 0);
-    if(result.proCourse) localStorage.setItem("proCourse", result.proCourse); else localStorage.removeItem("proCourse");
     _proCache = { isPro: serverIsPro, expiresAt: result.expiresAt||0, checkedAt: Date.now(), planType: result.planType||"monthly" };
 
     if(serverIsPro){

@@ -5,33 +5,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>ArkSetu Console</title>
-<link rel="stylesheet" href="/src/admin-core/console.css">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1c2030;--mu:#6b7280;--bd:#e3e6ec;--ac:#4f46e5;--ok:#16a34a;--bad:#dc2626;--warn:#d97706}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c2e;--tx:#e8eaf2;--mu:#98a0b8;--bd:#272c45;--ac:#8b85ff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--bd);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;flex:1}nav{display:flex;gap:4px}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 12px;border-radius:8px}
+button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}button.bad{color:var(--bad);border-color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+main{max-width:1100px;margin:0 auto;padding:20px}.hide{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.stat b{display:block;font-size:26px;margin-top:4px}.mu{color:var(--mu);font-size:12px}
+.bc{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:36px}.bv{width:70%;background:var(--ac);border-radius:4px 4px 0 0;min-height:2px}#pay-chart{display:flex;gap:6px;align-items:flex-end;height:170px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}h3{margin:18px 0 8px}
+.bar{display:flex;gap:8px;margin-bottom:12px}input{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);flex:1;min-width:0}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;color:var(--mu)}tr[data-uid]{cursor:pointer}tr[data-uid]:hover{background:var(--bg)}
+.note{margin-bottom:10px}.note p{margin:6px 0;white-space:pre-wrap;word-break:break-word}.note .row{margin:6px 0 0;align-items:center}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid currentColor}.ok{color:var(--ok)}.bd{color:var(--bad)}.wn{color:var(--warn)}
+#detail{position:fixed;inset:0 0 0 auto;width:min(420px,100%);background:var(--card);border-left:1px solid var(--bd);padding:20px;overflow:auto;box-shadow:-8px 0 24px #0003}
+#detail dl{display:grid;grid-template-columns:110px 1fr;gap:6px;margin:14px 0}dt{color:var(--mu)}dd{margin:0;word-break:break-all}
+.acts{display:flex;flex-wrap:wrap;gap:8px}#login{text-align:center;margin:18vh auto;max-width:340px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:8px}
+header{position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #0001}nav{width:100%;order:3;overflow-x:auto}nav button{white-space:nowrap;border-radius:99px}
+.card{border-radius:16px;box-shadow:0 2px 10px #0000000d}button,input,select,textarea{min-height:40px;border-radius:10px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.bar{display:flex;gap:8px;flex-wrap:wrap}.bar input{flex:1;min-width:160px}summary{cursor:pointer;line-height:1.7}.wrap{overflow-x:auto}
+@media(max-width:600px){main{padding:12px}.grid{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body>
 <div id="login" class="card"><h1>ArkSetu Console</h1><p class="mu">Admin &amp; team members only.</p><button class="pri" id="signin">Sign in with Google</button><p id="lerr" class="bd"></p></div>
 
 <div id="app" class="hide">
-<aside id="side"><h1>ArkSetu</h1><nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="radar">Rescue radar</button><button data-tab="qsearch">Question search</button><button data-tab="questions">Question bank</button><button data-tab="groups">Student groups</button><button data-tab="board">Leaderboard</button><button data-tab="studio">Course manager</button><button data-tab="courses">Student activity</button><button data-tab="database">Database</button><button data-tab="plans">Plans</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav><span id="who"></span><a href="/admin">Team and roles</a><button id="signout">Sign out</button></aside>
-<div class="shell"><header><button id="menu" aria-label="Open menu">☰</button><h2 id="title"></h2></header>
+<header><h1>⚡ ArkSetu Console</h1>
+<nav aria-label="Console sections"><button data-tab="overview" class="on">Overview</button><button data-tab="users">Users</button><button data-tab="courses">Courses</button><button data-tab="plans">Plans</button><button data-tab="payments">Payments</button><button data-tab="coupons">Coupons</button><button data-tab="content">Content</button><button data-tab="inbox">Inbox <span id="inbox-n" class="tag wn hide"></span></button><button data-tab="audit">Audit log</button></nav>
+<a href="/admin" style="color:var(--ac)">Team &amp; roles ↗</a><span class="mu" id="who"></span><button id="signout">Sign out</button></header>
 <main id="main">
-<section id="t-overview"><div class="grid" id="stats"></div>
-<div class="card" id="hl-card" style="margin-top:12px"><b>System health</b><p><button id="x-hl">Check</button></p><div id="hl"></div></div>
-<div class="card" id="ai-card" style="margin-top:12px"><b>AI trend report</b><p class="mu">Ask a question, or leave it empty for a full report.</p><div class="row"><input id="ai-q" maxlength="500" placeholder="Why are users not coming back?" aria-label="Question for the AI"><button class="pri" id="x-ai">Ask AI</button></div>
-<div class="row" id="ai-chips"><button>Which course needs the most work?</button><button>How can I get more paid users?</button><button>Why are users not coming back?</button></div><p id="ai" style="white-space:pre-wrap"></p></div>
-<div class="card" id="ret-card" style="margin-top:12px"><b>Retention (joined in the last 90 days)</b><p class="mu">Next day counts recorded study. Day 7 or later counts study or opening the app.</p><button class="pri" id="x-ret">Calculate</button><div class="grid" id="ret"></div></div></section>
+<section id="t-overview"><div class="grid" id="stats"></div></section>
 <section id="t-users" class="hide">
-<p><button id="x-users">Export all users (CSV)</button></p>
-<div class="bar"><input id="q" placeholder="Search by ID (AY or ARK-JEE-AY…), email, UID or user ID, press Enter (empty = list all)"><button id="go" class="pri">Search</button></div>
+<div class="bar"><input id="q" placeholder="Search by exact email or UID, press Enter (empty = list all)"><button id="go" class="pri">Search</button></div>
 <div class="card wrap"><table><thead><tr><th>User</th><th>Status</th><th>Plan</th><th>Joined</th><th>Last login</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p><button id="more" class="hide">Load more</button></p>
 </section>
-<section id="t-radar" class="hide"><div class="card"><div class="item"><span class="name"><b>Send reminders automatically</b><div class="mu">Daily, to at-risk students with reminders on. At most one every 3 days each.</div></span><input type="checkbox" role="switch" id="rd-auto" aria-label="Send reminders automatically"></div><p id="rd-out"></p></div><h3>Needs help</h3><div class="card" id="rd-list"></div><h3>Weakest topics</h3><div class="card" id="rd-heat"></div></section>
-<section id="t-questions" class="hide"><div class="row"><select id="qb-course" aria-label="Course"></select><select id="qb-sub" aria-label="Subject"></select><button class="pri" id="qb-add">Add questions</button></div><div class="card" id="qb-list"></div></section>
-<section id="t-groups" class="hide"><div class="row"><select id="sg-filter" aria-label="Filter"><option value="">Everyone</option><option value="pro">Pro</option><option value="free">Free</option><option value="inactive">Inactive 7 days</option><option value="weak">Below 60%</option><option value="strong">60% or higher</option></select><select id="sg-course" aria-label="Course"><option value="">All courses</option></select><button id="sg-notify">Notify group</button><button id="sg-grant">Grant Pro</button></div><div class="card" id="sg-list"></div></section>
-<section id="t-qsearch" class="hide"><div class="row"><input id="qs-term" placeholder="Question ID, set ID or UID" aria-label="Question ID, set ID or UID"><button class="pri" id="qs-go">Search</button></div><div id="qs-out"></div></section>
-<section id="t-board" class="hide"><div class="row"><select id="lb-course" aria-label="Course"></select></div><p class="mu">Performing: 3 or more tests with 60% or higher.</p><div class="card" id="lb"></div></section>
-<section id="t-studio" class="hide"><div class="row seg"><button data-st="list">Manage</button><button data-st="see">Preview app</button></div><div class="studio" id="studio"><div class="card"><div class="row"><button class="pri" data-st="cadd">Add course</button><button data-st="reset">Reset all</button></div><div id="clist"><p class="mu">Loading courses…</p></div><div id="slist"></div></div><iframe id="pv" title="Live app preview"></iframe></div></section>
-<section id="t-database" class="hide"><div class="bar"><button data-db="up">Up</button><input id="dbp" placeholder="collection/document" aria-label="Path"><button class="pri" data-db="go">Open</button></div><p><button id="x-backup">Download this collection</button></p><div id="dbl" class="row"></div><div id="dbdoc" class="hide"><textarea id="dbj" rows="20" style="width:100%" aria-label="Document JSON"></textarea><button class="pri" data-db="save">Save</button> <button class="bad" data-db="del">Delete</button></div></section>
 <section id="t-courses" class="hide"><p class="mu">Personal data: use only for running the service. Each view is logged.</p>
 <div class="bar"><select id="ck" aria-label="Course"></select><input id="kq" placeholder="Name or email"><select id="ks" aria-label="Sort by"><option value="avg">Highest score %</option><option value="hours">Most hours</option><option value="count">Most tests</option></select></div><div id="kstats" class="mu"></div><div id="krows"></div></section>
 <section id="t-plans" class="hide"><div class="card"><b>Future plans</b><textarea id="pl" rows="14" placeholder="One plan per line, with a target date" style="width:100%;margin:8px 0"></textarea><button id="plsave" class="pri">Save</button></div></section>
@@ -41,7 +57,6 @@
 <section id="t-coupons" class="hide"><div class="card row" id="cform"><input id="c-code" placeholder="CODE"><select id="c-type"><option value="percent">% off</option><option value="flat">₹ flat</option></select><input id="c-val" type="number" placeholder="Value"><input id="c-uses" type="number" placeholder="Uses (100)"><input id="c-exp" type="date"><button class="pri" data-co="add">Create</button></div>
 <div class="card wrap"><table><thead><tr><th>Code</th><th>Discount</th><th>Uses left</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody id="crows"></tbody></table></div></section>
 <section id="t-content" class="hide">
-<div class="card" id="push-card"><b>Push notification</b><p class="mu">Reaches users who turned on reminders.</p><button class="pri" id="x-push">Write notification</button></div>
 <div class="card"><b>Announcement</b><div class="row" style="margin-top:8px"><input id="a-b" placeholder="Banner text (top of app)"><input id="a-t" placeholder="Popup title (optional)"><input id="a-p" placeholder="Popup message"></div><button class="pri" data-ct="ann">Publish</button> <button data-ct="annx">Clear</button> <span class="mu" id="a-s"></span></div>
 <div class="card" style="margin-top:12px" id="mcard"><b>Maintenance mode</b><div class="row" style="margin-top:8px"><input id="m-msg" placeholder="Message shown to users"></div><button class="bad" data-ct="mon">Turn ON</button> <button data-ct="moff">Turn OFF</button> <span class="mu" id="m-s"></span></div>
 <div class="card" style="margin-top:12px"><b>Exam dates</b><div class="row" style="margin-top:8px"><input id="e-c" placeholder="Course (e.g. NEET)"><input id="e-i" placeholder="Subject id"><input id="e-n" placeholder="Subject name"><input id="e-d" placeholder="Date (e.g. 12 Dec 2026)"><button class="pri" data-ct="exam">Save</button></div><div class="wrap"><table><tbody id="erows"></tbody></table></div></div>
@@ -52,7 +67,7 @@
 <label class="mu" style="display:flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="i-all" style="flex:none"> Show resolved</label></div>
 <div id="irows"></div></section>
 <section id="t-audit" class="hide"><div class="card wrap"><table><thead><tr><th>When</th><th>Action</th><th>Target</th><th>Details</th><th>By</th></tr></thead><tbody id="arows"></tbody></table></div></section>
-</main></div>
+</main>
 <aside id="detail" class="hide"></aside>
 </div>
 <div id="toast" class="hide" role="status" aria-live="polite"></div>
@@ -60,7 +75,6 @@
 <script type="module">
 // Backend URL + Firebase web config come from the shared module (override with VITE_* in .env)
 import { ADMIN_FIREBASE_CONFIG as CFG, API_BASE } from "/src/config/app-config.js";
-import { studio, ask, sure } from "/src/admin-core/studio.js";
 const API=API_BASE+"/admin";
 const {initializeApp}=await import("firebase/app");
 const {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}=await import("firebase/auth");
@@ -70,7 +84,7 @@ const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">
 const fmt=(t)=>t?new Date(t).toLocaleString():"—";
 let role="",perms=[],next=null,list=[];
 
-function toast(m){const t=$("toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add("hide"),Math.max(3500,m.length*70))}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add("hide"),3500)}
 async function api(action,params={}){
   const tok=await auth.currentUser.getIdToken();
   const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({action,...params})});
@@ -79,7 +93,7 @@ async function api(action,params={}){
   role=j.result._role||role;perms=j.result._perms||perms;return j.result;
 }
 const can=(a)=>perms.includes(a);
-const NEED={overview:"stats",users:"listUsers",radar:"radar",qsearch:"qSearch",questions:"qbSave",groups:"segment",board:"courseData",studio:"saveCourses",courses:"courseData",database:"dbGet",plans:"getPlans",payments:"payments",coupons:"listCoupons",content:"getContent",inbox:"inbox",audit:"audit"};
+const NEED={overview:"stats",users:"listUsers",courses:"courseData",plans:"getPlans",payments:"payments",coupons:"listCoupons",content:"getContent",inbox:"inbox",audit:"audit"};
 const val=(id)=>$(id).value.trim();
 
 $("signin").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch((e)=>$("lerr").textContent=e.message);
@@ -87,30 +101,16 @@ $("signout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async(u)=>{
   $("app").classList.toggle("hide",!u);$("login").classList.toggle("hide",!!u);
   if(!u)return;
-  try{await api("whoami");$("x-users").hidden=!can("exportUsers");$("push-card").hidden=!can("broadcast");$("ret-card").hidden=!can("retention");$("ai-card").hidden=!can("aiReport");$("hl-card").hidden=!can("health");if(role==="super"&&!can("saveCourses"))setTimeout(()=>toast("Server is out of date: redeploy on Vercel to get Course manager and Database."),300);$("who").textContent=u.email+" · "+role;document.querySelectorAll("nav button").forEach((b)=>b.hidden=!can(NEED[b.dataset.tab]));showTab(Object.keys(NEED).find((t)=>can(NEED[t])))}
+  try{await api("whoami");$("who").textContent=u.email+" · "+role;document.querySelectorAll("nav button").forEach((b)=>b.hidden=!can(NEED[b.dataset.tab]));showTab(Object.keys(NEED).find((t)=>can(NEED[t])))}
   catch(e){$("lerr").textContent=e.message;$("login").classList.remove("hide");$("app").classList.add("hide");signOut(auth)}
 });
 
 function showTab(t){
   if(!t)return toast("Your role has no console access");
-  document.body.classList.remove("menu");$("title").textContent=document.querySelector(`nav [data-tab="${t}"]`).firstChild.textContent.trim();
   document.querySelectorAll("nav button").forEach((b)=>b.classList.toggle("on",b.dataset.tab===t));
   Object.keys(NEED).forEach((n)=>$("t-"+n).classList.toggle("hide",n!==t));$("detail").classList.add("hide");
-  ({overview:loadStats,users:()=>list.length||loadUsers(true),studio:()=>ST.courses().catch((e)=>toast(e.message)),courses:loadCourses,database:()=>ST.database(),qsearch:()=>{},questions:()=>ST.questions().catch((e)=>toast(e.message)),groups:()=>ST.segment().catch((e)=>toast(e.message)),radar:()=>ST.rescue().catch((e)=>toast(e.message)),board:()=>ST.leaders().catch((e)=>toast(e.message)),plans:loadPlans,payments:loadPay,coupons:loadCoupons,content:loadContent,inbox:loadInbox,audit:loadAudit})[t]();
+  ({overview:loadStats,users:()=>list.length||loadUsers(true),courses:loadCourses,plans:loadPlans,payments:loadPay,coupons:loadCoupons,content:loadContent,inbox:loadInbox,audit:loadAudit})[t]();
 }
-const ST=studio({api,toast,esc,$});
-const run=(f)=>f().catch((e)=>toast(e.message));
-$("x-users").onclick=()=>run(ST.exportUsers);$("x-push").onclick=()=>run(ST.notify);$("x-backup").onclick=()=>run(()=>ST.backup($("dbp").value.trim()));
-$("x-ret").onclick=()=>run(async()=>{const r=await api("retention"),pc=(n,of)=>of?Math.round(n/of*100)+"%":"—";
-  $("ret").innerHTML=[["Signed up",r.signups,""],["Did a practice set",pc(r.practised,r.signups),r.practised+" of "+r.signups],["Came back next day",pc(r.d1,r.d1Of),r.d1+" of "+r.d1Of],["Came back after 7 days",pc(r.d7,r.d7Of),r.d7+" of "+r.d7Of]].map(([l,v,x])=>`<div class="card stat"><span class="mu">${l}</span><b>${v}</b><span class="mu">${x}</span></div>`).join("")});
-$("x-ai").onclick=()=>run(ST.report);$("ai-q").onkeydown=(e)=>e.key==="Enter"&&run(ST.report);
-$("ai-chips").onclick=(e)=>{if(e.target.tagName!=="BUTTON")return;$("ai-q").value=e.target.textContent;run(ST.report)};$("lb-course").onchange=ST.board;
-$("t-overview").addEventListener("click",(e)=>{const c=e.target.closest(".stat");if(c)showTab(/pro|revenue|₹|paid/i.test(c.textContent)&&can("logs")?"payments":"users")});
-$("lb").onclick=(e)=>{const b=e.target.closest("[data-find]");if(!b)return;$("q").value=b.dataset.find;showTab("users");$("q").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))};
-$("x-hl").onclick=()=>run(ST.health);
-$("qs-go").onclick=()=>run(()=>ST.search());$("qs-term").onkeydown=(e)=>e.key==="Enter"&&run(()=>ST.search());
-$("menu").onclick=(e)=>{e.stopPropagation();document.body.classList.toggle("menu")};
-document.addEventListener("click",(e)=>e.target.closest("#side")||document.body.classList.remove("menu"));
 async function loadPlans(){try{$("pl").value=(await api("getPlans")).text}catch(e){toast(e.message)}}
 $("plsave").onclick=()=>api("savePlans",{text:$("pl").value}).then(()=>toast("Saved")).catch((e)=>toast(e.message));
 document.querySelector("nav").onclick=(e)=>e.target.dataset.tab&&showTab(e.target.dataset.tab);
@@ -130,7 +130,7 @@ async function loadUsers(reset){
     const q=$("q").value.trim();
     const r=await api("listUsers",{query:q,pageToken:reset?undefined:next});
     list=reset?r.users:list.concat(r.users);next=r.nextPageToken;
-    $("rows").innerHTML=list.map((u)=>`<tr data-uid="${esc(u.uid)}"><td>${esc(u.name||"(no name)")}<div class="mu">${esc(u.email)} · ${esc(u.code)}</div></td>
+    $("rows").innerHTML=list.map((u)=>`<tr data-uid="${esc(u.uid)}"><td>${esc(u.name||"(no name)")}<div class="mu">${esc(u.email)}</div></td>
       <td>${u.disabled?'<span class="tag bd">banned</span>':'<span class="tag ok">active</span>'}</td>
       <td>${u.isPro?`<span class="tag wn">${esc(u.plan)}${u.manual?" · gift":""}</span><div class="mu">to ${esc(fmt(u.expiresAt).split(",")[0])}</div>`:'<span class="mu">free</span>'}</td>
       <td>${esc(fmt(Date.parse(u.created)).split(",")[0])}</td><td>${esc(fmt(Date.parse(u.lastLogin)))}</td></tr>`).join("")||'<tr><td colspan="5" class="mu">No users found.</td></tr>';
@@ -146,12 +146,12 @@ async function openUser(uid){
     const u=await api("getUser",{uid}),B=(a,l,cls="")=>can(a)?`<button class="${cls}" data-do="${a}">${l}</button>`:"";
     d.innerHTML=`<div class="bar"><b style="flex:1">${esc(u.name||u.email)}</b><button data-do="close">✕</button></div>
       ${u.banned?`<p class="bd">Banned by ${esc(u.bannedBy)}: ${esc(u.banReason)}</p>`:""}
-      <dl><dt>Email</dt><dd>${esc(u.email)}</dd><dt>User ID</dt><dd>${esc(u.code)}</dd><dt>UID</dt><dd>${esc(u.uid)}</dd><dt>Sign-in</dt><dd>${esc(u.providers.join(", "))}</dd>
+      <dl><dt>Email</dt><dd>${esc(u.email)}</dd><dt>UID</dt><dd>${esc(u.uid)}</dd><dt>Sign-in</dt><dd>${esc(u.providers.join(", "))}</dd>
       <dt>Joined</dt><dd>${esc(fmt(Date.parse(u.created)))}</dd><dt>Last login</dt><dd>${esc(fmt(Date.parse(u.lastLogin)))}</dd>
       <dt>Plan</dt><dd>${u.isPro?esc(u.plan)+" until "+esc(fmt(u.expiresAt)):"Free"}</dd><dt>Trial used</dt><dd>${u.trialUsed?"Yes":"No"}</dd>
       <dt>Streak</dt><dd>${esc(u.streak)} days</dd><dt>Study hours</dt><dd>${esc(u.totalHours)}</dd></dl>
       <div class="acts" data-uid="${esc(u.uid)}" data-email="${esc(u.email)}" data-banned="${u.banned||u.disabled}">
-      ${B("grantPro","🎁 Grant / extend Pro","pri")}${u.isPro?B("revokePro","Revoke Pro"):""}${B("resetStudy","Reset study data")}${B("userData","Download all data")}${B("weakAreas","Weak areas")}${B("qSearch","Attempted questions")}${B("signOutUser","Sign out everywhere")}
+      ${B("grantPro","🎁 Grant / extend Pro","pri")}${u.isPro?B("revokePro","Revoke Pro"):""}${B("resetStudy","Reset study data")}
       ${can("setBan")?`<button class="bad" data-do="ban">${u.disabled?"Unban":"Ban user"}</button>`:""}${B("deleteUser","Delete account","bad")}</div>`;
   }catch(e){d.innerHTML=`<p class="bd">${esc(e.message)}</p><button data-do="close">Close</button>`}
 }
@@ -160,21 +160,18 @@ $("detail").onclick=async(e)=>{
   if(act==="close")return $("detail").classList.add("hide");
   const box=e.target.parentElement,uid=box.dataset.uid;
   try{
-    if(act==="signOutUser"){if(!await sure("Sign this user out on all devices?"))return;await api("signOutUser",{uid});toast("Signed out. Takes up to an hour.");return}
-    if(act==="qSearch"){$("detail").classList.add("hide");showTab("qsearch");await ST.search(uid);return}
-    if(act==="weakAreas"){await ST.weak(uid);return}
-    if(act==="userData"){await ST.download(uid);return}
     if(act==="grantPro"){
-      const f=await ask("Grant Pro",[["plan","Plan","monthly",["monthly","annual"]],["days","Days to add","32"]]);if(!f)return;
-      await api("grantPro",{uid,plan:f.plan,days:Number(f.days)});toast("Pro granted");
-    }else if(act==="revokePro"){if(!await sure("Revoke Pro now?"))return;await api("revokePro",{uid});toast("Pro revoked")}
-    else if(act==="resetStudy"){if(!await sure("Erase this user's study progress?"))return;await api("resetStudy",{uid});toast("Study data reset")}
+      const plan=prompt("Plan (monthly / annual):","monthly");if(!plan)return;
+      const days=prompt("Days to add:",plan==="annual"?"366":"32");if(!days)return;
+      await api("grantPro",{uid,plan:plan.trim(),days:Number(days)});toast("Pro granted");
+    }else if(act==="revokePro"){if(!confirm("Revoke Pro now?"))return;await api("revokePro",{uid});toast("Pro revoked")}
+    else if(act==="resetStudy"){if(!confirm("Erase this user's study progress?"))return;await api("resetStudy",{uid});toast("Study data reset")}
     else if(act==="ban"){
-      const was=box.dataset.banned==="true",f=was?{reason:""}:await ask("Ban user",[["reason","Reason","Violation of terms"]]);
-      if(!f)return;const reason=f.reason;await api("setBan",{uid,banned:!was,reason});toast(was?"Unbanned":"Banned — sessions revoked");
+      const was=box.dataset.banned==="true",reason=was?"":prompt("Reason for ban:","Violation of terms");
+      if(!was&&reason===null)return;await api("setBan",{uid,banned:!was,reason});toast(was?"Unbanned":"Banned — sessions revoked");
     }else if(act==="deleteUser"){
-      const f=await ask("Delete account permanently",[["em","Type the user’s email to confirm",""]]);
-      if(!f)return;const em=f.em;await api("deleteUser",{uid,confirmEmail:em});toast("Account deleted");$("detail").classList.add("hide");loadUsers(true);return;
+      const em=prompt("PERMANENT. Deletes the login and all data. Type the user's email to confirm:");
+      if(em===null)return;await api("deleteUser",{uid,confirmEmail:em});toast("Account deleted");$("detail").classList.add("hide");loadUsers(true);return;
     }
     openUser(uid);loadUsers(true);
   }catch(err){toast(err.message)}
@@ -220,7 +217,7 @@ $("t-coupons").onclick=async(e)=>{
   try{
     if(a==="add")await api("saveCoupon",{code:val("c-code"),discountType:$("c-type").value,discountValue:Number(val("c-val")),uses:Number(val("c-uses")),expiry:val("c-exp")});
     if(a==="tog")await api("toggleCoupon",{id:e.target.dataset.id,active:e.target.dataset.on!=="true"});
-    if(a==="del"){if(!await sure("Delete this coupon?"))return;await api("deleteCoupon",{id:e.target.dataset.id})}
+    if(a==="del"){if(!confirm("Delete this coupon?"))return;await api("deleteCoupon",{id:e.target.dataset.id})}
     toast("Done");loadCoupons();
   }catch(err){toast(err.message)}
 };
@@ -237,11 +234,11 @@ $("t-content").onclick=async(e)=>{
   try{
     if(a==="ann")await api("setAnnouncement",{bannerText:val("a-b"),popupTitle:val("a-t"),popupBody:val("a-p")});
     if(a==="annx")await api("clearAnnouncement");
-    if(a==="mon"||a==="moff"){if(a==="mon"&&!await sure("Show the maintenance screen to ALL users?"))return;await api("setMaintenance",{enabled:a==="mon",message:val("m-msg")})}
+    if(a==="mon"||a==="moff"){if(a==="mon"&&!confirm("Show the maintenance screen to ALL users?"))return;await api("setMaintenance",{enabled:a==="mon",message:val("m-msg")})}
     if(a==="exam")await api("saveExamDate",{courseId:val("e-c"),subjectId:val("e-i"),subjectName:val("e-n"),date:val("e-d")});
     if(a==="xe")await api("deleteExamDate",{id:e.target.dataset.id});
     if(a==="mat")await api("saveMaterial",{course:val("s-c"),subject:val("s-s"),title:val("s-t"),url:val("s-u"),type:$("s-y").value,proOnly:$("s-p").checked});
-    if(a==="xm"){if(!await sure("Delete this material?"))return;await api("deleteMaterial",{id:e.target.dataset.id})}
+    if(a==="xm"){if(!confirm("Delete this material?"))return;await api("deleteMaterial",{id:e.target.dataset.id})}
     toast("Saved");loadContent();
   }catch(err){toast(err.message)}
 };
@@ -251,7 +248,7 @@ async function loadInbox(){
     const kind=$("ik").value,r=await api("inbox",{kind,showResolved:$("i-all").checked}),w=can("resolveNote");
     $("irows").innerHTML=r.entries.map((e)=>`<div class="card note" data-id="${esc(e.id)}">
       <div class="mu">${esc(fmt(e.createdAt))} · ${esc(e.email||e.uid)}${e.category?" · "+esc(e.category):""}${e.course?" · "+esc(e.course):""}${e.questionId?" · Q "+esc(e.questionId):""}${e.subjectId?" · "+esc(e.subjectId):""}${e.appVersion?" · v"+esc(e.appVersion):""}</div>
-      <p>${esc(e.message)}</p>${(e.replies||[]).map((x)=>`<p class="mu">You: ${esc(x.text)}${x.delivered?"":" (not delivered)"}</p>`).join("")}${can("replyNote")?'<button data-in="reply">Reply</button>':""}${e.resolved&&e.note?`<p class="mu">Note: ${esc(e.note)}</p>`:""}
+      <p>${esc(e.message)}</p>${e.resolved&&e.note?`<p class="mu">Note: ${esc(e.note)}</p>`:""}
       ${w?`<div class="row">${e.resolved?'<span class="tag ok">resolved</span><button data-in="reopen">Reopen</button>':'<button class="pri" data-in="resolve">Mark resolved</button>'}</div>`:""}</div>`).join("")||'<p class="mu">Nothing here.</p>';
   }catch(e){toast(e.message)}
 }
@@ -259,9 +256,8 @@ $("ik").onchange=loadInbox;$("i-all").onchange=loadInbox;
 $("irows").onclick=async(e)=>{
   const a=e.target.dataset.in;if(!a)return;
   try{
-    if(a==="reply"){const id=e.target.closest(".note").dataset.id,f=await ask("Reply to student",[["text","Reply",""]],"Send");if(!f)return;const r=await api("replyNote",{kind:$("ik").value,id,text:f.text});toast(r.delivered?"Reply sent":"Saved, not delivered: the student has reminders off.");return loadInbox()}
-    const id=e.target.closest(".note").dataset.id,f=a==="resolve"?await ask("Mark resolved",[["note","Note (optional)",""]]):{note:""};if(!f)return;const note=f.note;
-    await api("resolveNote",{kind:$("ik").value,id,resolved:a==="resolve",note});
+    const note=a==="resolve"?prompt("Note (optional, e.g. 'fixed in next deploy'):","")??"":"";
+    await api("resolveNote",{kind:$("ik").value,id:e.target.closest(".note").dataset.id,resolved:a==="resolve",note});
     toast(a==="resolve"?"Resolved":"Reopened");loadInbox();
   }catch(err){toast(err.message)}
 };

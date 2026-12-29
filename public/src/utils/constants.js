@@ -4,6 +4,7 @@
 // ══════════════════════════════════════════════════════════════
 
 // ── Admin ──────────────────────────────────────────────────────
+export const ADMIN_EMAIL = "ayushmantripathi17@gmail.com";
 
 // ── Firebase Cloud Functions base URL ─────────────────────────
 import { API_BASE } from "../config/app-config.js";

@@ -40,6 +40,10 @@
           "destination": "/nfsu.html"
         },
         {
+          "source": "/nfsu/**",
+          "destination": "/nfsu.html"
+        },
+        {
           "source": "/course/**",
           "destination": "/index.html"
         },

@@ -99,6 +99,10 @@ function setExamDate(sid, val){
 // The table lives in config/seo-meta.json so scripts/prerender-course-pages.js can use the same text.
 const _pageMeta = PAGE_META;
 function _updatePageMeta(v){
+  const _nm = window.nfsuMeta && window.nfsuMeta(v);
+  if(_nm){ document.title=_nm.title; const _set=(sel,attr,val)=>{const e=document.querySelector(sel); if(e) e.setAttribute(attr,val);};
+    _set('meta[name="description"]','content',_nm.desc); _set('meta[property="og:title"]','content',_nm.title); _set('meta[property="og:description"]','content',_nm.desc);
+    _set('meta[property="og:url"]','content','https://exam-is-near.web.app'+_nm.path); _set('link[rel="canonical"]','href','https://exam-is-near.web.app'+_nm.path); return; }
   const m = _pageMeta[v] || _pageMeta['course:'+v] || _pageMeta['dashboard'];
   // Title
   document.title = sessionStorage.getItem('siteNfsu')==='1' ? m.title.replace(/Exam Is Near/g,'ArkSetu NFSU') : m.title;
@@ -128,14 +132,20 @@ function _updatePageMeta(v){
 }
 
 function switchView(v, pushState=true){
-  if(v === 'neetjee') v = 'dashboard'; // hub removed
-  if(String(v).startsWith('rank')) v = 'dashboard';
+  if(v === 'neetjee' && document.documentElement.classList.contains('site-nfsu')) v = 'dashboard';
+  // /rank, /neet/rank, /jee/rank — direct shortcut URLs to rank predictor
+  if(v === 'rank' || v === 'rank:neet' || v === 'rank:jee'){
+    njState.tab = 'rank';
+    if(v === 'rank:neet') njState.exam = 'neet';
+    if(v === 'rank:jee')  njState.exam = 'jee';
+    v = 'neetjee';
+  }
   // [FIX C8] Clean up Pomodoro fullscreen interval on nav away
   if(v !== 'pomodoro' && typeof pomCleanupFS === 'function') pomCleanupFS();
   // History API routing — update URL without page reload
   if(pushState){
-    const slug = v === 'dashboard' ? '/' : '/' + v;
-    history.pushState({view: v}, '', slug);
+    const slug = (window.nfsuPath && window.nfsuPath(v)) || (v === 'dashboard' ? '/' : '/' + v);
+    if(slug !== location.pathname) history.pushState({view: v}, '', slug);
   }
   _updatePageMeta(v);
   state.view=v; state.showAddForm=false; state.editingMatId=null;
@@ -149,6 +159,17 @@ function switchView(v, pushState=true){
     const fn=b.getAttribute("onclick")||"";
     b.classList.toggle("active",fn.includes("switchView('"+v+"')"));
   });
+  // Update NEET/JEE nav pill: hide for NFSU/CBSE, label by course
+  const njPill = document.getElementById("neetjee-nav-pill");
+  if(njPill){
+    if(CourseSelectorShared.activeCourse === 'nfsu' || CourseSelectorShared.activeCourse === 'nfsu1' || CourseSelectorShared.activeCourse === 'nfsu3' || CourseSelectorShared.activeCourse === 'nfsu4' || CourseSelectorShared.activeCourse === 'nfsu5' || CourseSelectorShared.activeCourse === 'nfsu6' || CourseSelectorShared.activeCourse === 'nfsu8' || CourseSelectorShared.activeCourse === 'cbse10' || CourseSelectorShared.activeCourse === 'cbse12' || CourseSelectorShared.activeCourse === null){
+      njPill.style.display = 'none';
+    } else {
+      njPill.style.display = '';
+      njPill.textContent = CourseSelectorShared.activeCourse === 'jee' ? '⚡ JEE' : '🩺 NEET';
+    }
+    njPill.classList.toggle("active", v === 'neetjee');
+  }
   render();
 }
 

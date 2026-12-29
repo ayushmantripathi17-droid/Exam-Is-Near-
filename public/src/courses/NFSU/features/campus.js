@@ -1,5 +1,4 @@
 // Campus tools for the NFSU site: attendance, assignments, SGPA, timetable. Stored on this device only.
-import { getSubjects } from "../../../core/course-selector.js";
 import "./ocr.js";
 import { AppStateShared } from "../../../core/app-state.js";
 const KEY = "nfsu_campus_v1";
@@ -23,6 +22,8 @@ const redraw = () => window.render && window.render();
 const card = "background:var(--n-card);border:1px solid var(--n-line);border-radius:14px;padding:14px;margin-bottom:10px";
 const inp = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--n-line);background:transparent;color:inherit;font:inherit;margin-top:6px";
 
+const NAVV = { attendance: "attendance", tasks: "assignments", grades: "sgpa", timetable: "timetable", goals: "goals" };
+const PAGE = { attendance: ["✅", "Attendance", "Every class, every day, and what you need to stay above your minimum"], tasks: ["📝", "Assignments", "Deadlines, tests and documents you can share"], grades: ["📈", "SGPA & CPI", "Your results, trend and goal"], timetable: ["🗓️", "Timetable", "Your weekly classes"], goals: ["🎯", "Goals", "Targets for this semester"] };
 const pick = {};
 const chipsRow = (key, items) => { const cur = pick[key] !== undefined && items.some((i) => i.v === pick[key]) ? pick[key] : (items[0] && items[0].v); pick[key] = cur;
   return `<div class="cp-chips" data-k="${key}">${items.map((i) => `<button type="button" class="cp-chip${i.v === cur ? " on" : ""}" onclick="campusPick('${key}','${E(i.v).replace(/'/g, "&#39;")}',this)">${E(i.l)}</button>`).join("")}</div>`; };
@@ -310,8 +311,8 @@ function plan_lines(p, line) {
 }
 function renderCampus() {
   try { return renderCampusInner(); } catch (e) {
-    return `<div style="${card}"><b>This section hit a problem</b><div style="font-size:13px;color:var(--n-sub);margin:6px 0 10px">Your saved campus data may be damaged. You can try again, or clear this section's data and start fresh.</div>
-      <button class="btn-gold" style="padding:9px 16px" onclick="campusReset()">Clear campus data</button></div>`; }
+    return `<div style="${card}"><b>This section hit a problem</b><div style="font-size:13px;color:var(--n-sub);margin:6px 0 10px">Your saved data may be damaged. You can try again, or clear it and start fresh.</div>
+      <button class="btn-gold" style="padding:9px 16px" onclick="campusReset()">Clear saved data</button></div>`; }
 }
 function renderCampusInner() {
   const d = load(), CURN = { nfsu1: "I", nfsu: "II", nfsu3: "III", nfsu4: "IV", nfsu5: "V", nfsu6: "VI", nfsu7: "VII", nfsu8: "VIII", nfsu9: "IX", nfsu10: "X" }[localStorage.getItem("activeCourse")] || "";
@@ -319,8 +320,8 @@ function renderCampusInner() {
   const body = ((tab === "attendance" || tab === "timetable") ? (scan && scan.kind === tab ? scanPanel() : (tab === "attendance" ? "" : scanBox(tab))) : "") + { attendance, tasks, grades, timetable, goals }[tab](d)
     + (tab === "attendance" && attView === "overview" ? (scan && scan.kind === "attendance" ? "" : `<details style="${card}"><summary style="cursor:pointer;font-weight:700">Import attendance from a photo, PDF or Excel</summary><div style="margin-top:10px">${scanBox("attendance")}</div></details>`) : "");
   setTimeout(() => { const h = document.querySelector(".header"); if (h) document.documentElement.style.setProperty("--hdr-h", h.offsetHeight + "px"); }, 0);
-  return `<div class="fade-in"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:6px"><div><div style="font-size:24px;font-weight:800;line-height:1.1">Campus</div><div style="font-size:12px;color:var(--n-sub);margin-top:3px">${CURN ? "Semester " + CURN + " · " : ""}${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</div></div><span style="font-size:11px;color:var(--n-sub)">Saved on this device</span></div>
-    <div class="cp-tabs">${tabs.map(([k, i, v]) => `<button class="cp-tab${tab === k ? " on" : ""}" onclick="campusTab('${k}')"><span>${i}</span>${v}</button>`).join("")}</div>${body}</div>`;
+  const pg = PAGE[tab] || PAGE.attendance;
+  return `<div class="fade-in"><div style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:var(--n-ind-bg2)">${pg[0]}</span><div style="min-width:0"><div style="font-size:23px;font-weight:800;line-height:1.1">${pg[1]}</div><div style="font-size:12px;color:var(--n-sub);margin-top:3px">${CURN ? "Semester " + CURN + " · " : ""}${pg[2]}</div></div></div></div>${body}</div>`;
 }
 const set = (fn) => { const d = load(); fn(d); save(d); redraw(); };
 Object.assign(window, {
@@ -337,7 +338,10 @@ Object.assign(window, {
       const s = subs().find((x) => x.id === document.getElementById("cp-ss-" + i).value); if (!s) return;
       if (sc.kind === "timetable") { const day = document.getElementById("cp-sd-" + i).value, time = document.getElementById("cp-st-" + i).value; if (!day || !time) return; ((d.tt = d.tt || {})[day] = d.tt[day] || []).push({ time, sub: s.name, room: "" }); }
       else { const p = Math.max(0, parseInt(document.getElementById("cp-sp-" + i).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-sq-" + i).value, 10) || 0); (d.att = d.att || {})[s.id] = { p, t }; } }); }); scan = null; },
-  campusTab: (k) => { tab = k; redraw(); },
+  campusTab: (k) => { if (window.switchView) window.switchView(NAVV[k] || "attendance"); },
+  renderCampusPage: (k) => { tab = k; return renderCampus(); },
+  campusSetAttView: (v) => { attView = v; },
+  campusAttViewNow: () => attView,
   campusMark: (id, v) => set((d) => { const today = isoOf(new Date());
     if (v === -1) { const k = (d.log || []).map((e) => e.s).lastIndexOf(id); d.att = d.att || {}; const r = d.att[id] || { p: 0, t: 0 };
       if (k >= 0) { const e = d.log.splice(k, 1)[0]; if (d.marks) delete d.marks[`${e.d}|${e.t}|${subName(id)}`]; r.t = Math.max(0, r.t - 1); if (e.p) r.p = Math.max(0, r.p - 1); } else if (r.t) { r.t--; if (r.p > r.t) r.p = r.t; } d.att[id] = r; }
@@ -360,7 +364,7 @@ Object.assign(window, {
   campusResetAtt: () => { if (!window.confirm("Delete ALL attendance data (totals, records and the calendar)? This cannot be undone.")) return; set((d) => { delete d.att; delete d.log; delete d.marks; delete d.estimated; }); },
   campusFlip: (date, time, subId) => set((d) => { const e = (d.log || []).find((x) => x.d === date && x.t === time && x.s === subId); if (e) logMark(d, date, time, subId, e.p ? 0 : 1); }),
   campusRec: (k) => { if (k === "all") recAbsent = false; else if (k === "absent") recAbsent = true; else recAll = k === "more"; redraw(); },
-  campusAttView: (v) => { attView = v; redraw(); },
+  campusAttView: (v) => { attView = v; if (window.nfsuSync) window.nfsuSync(); redraw(); },
   campusMonth: (k) => { let { y, m } = attMonth; m += k; if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; } attMonth = { y, m }; redraw(); },
   campusPickDate: (iso) => { attDay = iso; redraw(); },
   campusCrit: (v) => set((d) => { d.attCrit = v; }),

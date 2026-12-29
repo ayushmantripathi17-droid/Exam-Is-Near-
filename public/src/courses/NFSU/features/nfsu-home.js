@@ -1,16 +1,17 @@
-import { getSubjects } from "../../../core/course-selector.js";
 // College-style, campus-first home screen for the NFSU site.
 const course = () => localStorage.getItem("activeCourse") || "";
 const ROMAN = { nfsu1: "I", nfsu: "II", nfsu3: "III", nfsu4: "IV", nfsu5: "V", nfsu6: "VI", nfsu7: "VII", nfsu8: "VIII", nfsu9: "IX", nfsu10: "X" };
 const GP = { "O": 10, "A+": 9, "A": 8, "B+": 7, "B": 6, "C": 5, "P": 4, "F": 0 };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const E = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const ICON = { cal: "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", chart: "M4 20V10M10 20V4M16 20v-7M22 20H2", target: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", list: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01", book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5", folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z", cap: "M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5", bot: "M12 8V4M8 4h8M5 8h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM9 13h.01M15 13h.01", check: "M20 6 9 17l-5-5" };
+const ICON = {
+  cloud: "M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z", cal: "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", chart: "M4 20V10M10 20V4M16 20v-7M22 20H2", target: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", list: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01", book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5", folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z", cap: "M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5", bot: "M12 8V4M8 4h8M5 8h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM9 13h.01M15 13h.01", check: "M20 6 9 17l-5-5" };
 const ic = (n, c = "#1e3a8a", z = 20) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[n]}"/></svg>`;
 const box = "background:var(--n-card);border:1px solid var(--n-line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(30,58,138,.07)";
 const head = (icon, title, link) => `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:11px;background:var(--n-ind-bg);display:grid;place-items:center">${ic(icon)}</span><b style="font-size:16px">${title}</b></div>${link || ""}</div>`;
-const GO = (t) => `campusTab('${t}');switchView('campus')`;
-const lnk = (txt, tab) => `<a href="#" style="font-size:13px;font-weight:600;color:var(--n-ind-fg);text-decoration:none" onclick="campusTab('${tab}');switchView('campus');return false">${txt}</a>`;
+const VW = { attendance: 'attendance', tasks: 'assignments', grades: 'sgpa', timetable: 'timetable', goals: 'goals' };
+const GO = (t) => `switchView('${VW[t] || t}')`;
+const lnk = (txt, tab) => `<a href="#" style="font-size:13px;font-weight:600;color:var(--n-ind-fg);text-decoration:none" onclick="switchView('${VW[tab] || tab}');return false">${txt}</a>`;
 const ring = (pct, crit = 75) => { const r = 40, c = 2 * Math.PI * r, v = pct === null ? 0 : pct;
   return `<svg width="104" height="104" viewBox="0 0 104 104"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pct !== null && pct < crit ? "#fda4af" : "#6ee7b7"}"/><stop offset="1" stop-color="${pct !== null && pct < crit ? "#fb7185" : "#34d399"}"/></linearGradient></defs>
   <circle cx="52" cy="52" r="${r}" stroke="rgba(255,255,255,.18)" stroke-width="10" fill="none"/><circle cx="52" cy="52" r="${r}" stroke="url(#rg)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 52 52)"/>
@@ -68,8 +69,16 @@ function renderNfsuHome() {
     <div style="${box}">${head("target", "This week's targets")}${window.campusPlanLines((i, t) => `<div style="display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--n-line);font-size:14px;line-height:1.45"><span style="font-size:18px">${i}</span><span>${t}</span></div>`)}</div>` : ""}
     <div style="${box}">${head("list", "Assignments and tests", lnk("Add", "tasks"))}
       ${tasks.slice(0, 4).map((t) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--n-line)"><span style="font-size:14px"><b>${E(t.title)}</b><div style="font-size:12px;opacity:.74">${E(t.sub)}</div></span>${when(t.due)}</div>`).join("") || `<div style="font-size:14px;opacity:.74;padding:6px 0">Nothing pending. Add assignments and test dates to stay ahead.</div>`}</div>
-    ${c.ttimg ? `<div style="${box};padding:12px">${head("cal", "My timetable")}<img src="${c.ttimg}" onclick="campusTab('timetable');switchView('campus')" style="width:100%;border-radius:14px;cursor:pointer" alt="Timetable"></div>` : ""}
+    ${c.ttimg ? `<div style="${box};padding:12px">${head("cal", "My timetable")}<img src="${c.ttimg}" onclick="switchView('timetable')" style="width:100%;border-radius:14px;cursor:pointer" alt="Timetable"></div>` : ""}
   </div>`;
+}
+function renderNfsuMore() {
+  const group = (title, items) => `<div style="margin-bottom:14px"><div style="font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--n-sub);margin:0 2px 8px">${title}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${items.map(([i, t, d, v, bg, fg]) => `<button onclick="switchView('${v}')" style="text-align:left;border:0;border-radius:18px;padding:14px;background:var(--n-card);box-shadow:var(--n-shadow);cursor:pointer;font:inherit;color:inherit"><span style="width:36px;height:36px;border-radius:12px;background:${bg};display:grid;place-items:center">${ic(i, fg, 19)}</span><div style="font-weight:700;margin-top:10px;font-size:14px">${t}</div><div style="font-size:12px;color:var(--n-sub);margin-top:2px">${d}</div></button>`).join("")}</div></div>`;
+  return `<div class="fade-in"><div style="margin-bottom:14px"><div style="font-size:23px;font-weight:800">All sections</div><div style="font-size:12px;color:var(--n-sub);margin-top:3px">Everything in one place</div></div>
+    ${group("Track", [["check", "Attendance", "Daily record and calendar", "attendance", "var(--n-grn-bg)", "var(--n-grn-fg)"], ["list", "Assignments", "Deadlines and shared files", "assignments", "var(--n-red-bg)", "var(--n-red-fg)"], ["chart", "SGPA & CPI", "Results and goal CPI", "sgpa", "var(--n-amb-bg)", "var(--n-amb-fg)"], ["cal", "Timetable", "Your weekly classes", "timetable", "var(--n-ind-bg2)", "var(--n-ind-fg)"], ["target", "Goals", "Weekly targets", "goals", "var(--n-pnk-bg)", "var(--n-pnk-fg)"]])}
+    ${group("Study", [["book", "Syllabus", "Units and topics", "subjects", "var(--n-cya-bg)", "var(--n-cya-fg)"], ["folder", "Materials", "Notes and files", "files", "var(--n-grn-bg)", "var(--n-grn-fg)"], ["bot", "AI Help", "Ask anything", "ai", "var(--n-pnk-bg)", "var(--n-pnk-fg)"], ["check", "Flashcards", "Quick revision", "flashcards", "var(--n-ind-bg2)", "var(--n-ind-fg)"], ["list", "Practice", "Test yourself", "quiz", "var(--n-amb-bg)", "var(--n-amb-fg)"]])}
+    ${group("You", [["cap", "Profile", "Your details", "profile", "var(--n-ind-bg2)", "var(--n-ind-fg)"], ["cloud", "Account and data", "Sign in and sync", "sync", "var(--n-soft)", "var(--n-text)"]])}</div>`;
 }
 function showSetup(steps, done) {
   if (done >= steps.length || sessionStorage.getItem("nfsu_setup_seen") || localStorage.getItem("nfsu_setup_never") || window.state.view !== "dashboard" || document.getElementById("nfsu-setup")) return;
@@ -97,7 +106,7 @@ setTimeout(relabel, 1500); setTimeout(relabel, 4000);
 function tabbar() {
   if (!document.documentElement.classList.contains("site-nfsu") || document.getElementById("nfsu-tabbar")) return;
   const bar = document.createElement("nav"); bar.id = "nfsu-tabbar"; bar.setAttribute("aria-label", "Main");
-  bar.innerHTML = [["dashboard", "🏠", "Home"], ["subjects", "📚", "Syllabus"], ["campus", "🎓", "Campus"], ["files", "🗂️", "Materials"], ["ai", "🤖", "AI Help"]]
+  bar.innerHTML = [["dashboard", "🏠", "Home"], ["subjects", "📚", "Syllabus"], ["attendance", "✅", "Attendance"], ["assignments", "📝", "Assignments"], ["more", "☰", "More"]]
     .map(([v, i, t]) => `<button data-v="${v}" onclick="switchView('${v}')"><span class="ic">${i}</span>${t}</button>`).join("");
   const handle = document.createElement("button"); handle.id = "nfsu-handle"; handle.setAttribute("aria-label", "Show menu bar"); handle.textContent = "⌃";
   let idle = 0;
@@ -120,8 +129,8 @@ function themeBtn() {
   host.parentNode.insertBefore(b, host);
 }
 setTimeout(tabbar, 600); setTimeout(themeBtn, 800);
-Object.assign(window, { renderNfsuHome,
+Object.assign(window, { renderNfsuHome, renderNfsuMore,
   nfsuSetupLater: closeSetup,
   nfsuSetupNever: () => { localStorage.setItem("nfsu_setup_never", "1"); closeSetup(); },
-  nfsuSetupGo: (tab) => { closeSetup(); if (tab) { window.campusTab(tab); window.switchView("campus"); } else window.switchView("subjects"); } });
+  nfsuSetupGo: (tab) => { closeSetup(); window.switchView(tab ? ({ attendance: "attendance", timetable: "timetable", goals: "goals", tasks: "assignments", grades: "sgpa" }[tab] || "attendance") : "subjects"); } });
 export { renderNfsuHome };

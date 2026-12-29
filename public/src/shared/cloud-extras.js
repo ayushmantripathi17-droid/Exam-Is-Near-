@@ -107,7 +107,7 @@ export async function submitNote(kind, { message, category, course, questionId, 
     return { ok: true };
   } catch (e) {
     console.warn("[cloud] submitNote failed:", e.code || e.message);
-    return { ok: false, error: `Couldn't send (${e.code || e.message}). Please try again.` };
+    return { ok: false, error: "Couldn't send right now. Please try again in a moment." };
   }
 }
 
