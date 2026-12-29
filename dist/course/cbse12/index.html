@@ -239,11 +239,11 @@
 }
 </script>
 
-  <script type="module" crossorigin src="/assets/index-DmAMIdo7.js"></script>
+  <script type="module" crossorigin src="/assets/index-BMBaBUaV.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
   <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
   <link rel="modulepreload" crossorigin href="/assets/helpers-BtAdplBI.js">
-  <link rel="modulepreload" crossorigin href="/assets/pwa-install-DqgeyvJl.js">
+  <link rel="modulepreload" crossorigin href="/assets/pwa-install-B8Qy2s7d.js">
   <link rel="stylesheet" crossorigin href="/assets/index-CkOETNUT.css">
 </head>
 <body>
@@ -352,7 +352,11 @@
       <button class="nav-pill" onclick="switchView('about')">ℹ️ About</button>
       <button class="nav-pill" onclick="switchView('profile')">👤 Profile</button>
       <button class="nav-pill" onclick="openAccountCenter()">💬 Feedback &amp; Data</button>
-      <button class="nav-pill nfsu-only" id="campus-nav-pill" onclick="switchView('campus')">🎓 Campus</button>
+      <button class="nav-pill nfsu-only" onclick="switchView('attendance')">✅ Attendance</button>
+      <button class="nav-pill nfsu-only" onclick="switchView('assignments')">📝 Assignments</button>
+      <button class="nav-pill nfsu-only" onclick="switchView('sgpa')">📈 SGPA &amp; CPI</button>
+      <button class="nav-pill nfsu-only" onclick="switchView('timetable')">🗓️ Timetable</button>
+      <button class="nav-pill nfsu-only" onclick="switchView('goals')">🎯 Goals</button>
     </div>
     <button class="nav-hamburger" onclick="openNavDrawer()" title="Menu" aria-label="Open menu">☰</button>
   </div>
@@ -592,7 +596,12 @@
   <button class="nav-drawer-pill" onclick="closeNavDrawer();openAccountCenter()">💬 Feedback &amp; Data</button>
   <div style="margin-top:8px;border-top:1px solid #1e1e2e;padding-top:10px">
     <button class="nav-drawer-pill" onclick="closeNavDrawer();showCourseSelector()">🎯 Switch Course</button>
-    <button id="mobile-campus-btn" class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('campus')">🎓 Campus</button>
+    <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('attendance')">✅ Attendance</button>
+    <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('assignments')">📝 Assignments</button>
+    <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('sgpa')">📈 SGPA &amp; CPI</button>
+    <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('timetable')">🗓️ Timetable</button>
+    <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('goals')">🎯 Goals</button>
+    <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('more')">☰ All sections</button>
   </div>
 </div>
 
