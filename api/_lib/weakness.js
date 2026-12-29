@@ -19,7 +19,7 @@ function weakAreas(quizzes, now = Date.now()) {
       const key = `${quiz.subjectName || ""}|${name.toLowerCase()}`, ok = x.correct === true;
       const w = 0.5 ** (Math.max(0, now - at) / DAY / HALF_LIFE);
       const value = w * (FACTOR[ok][String(x.difficulty).toLowerCase()] || 1);
-      if (!topics.has(key)) topics.set(key, { topic: name, subject: quiz.subjectName || "", answers: [], right: 0, wrong: 0, weight: 0 });
+      if (!topics.has(key)) topics.set(key, { topic: name, subject: quiz.subjectName || "", subjectId: quiz.subject, chapter: quiz.chapter, answers: [], right: 0, wrong: 0, weight: 0 });
       const t = topics.get(key);
       t.answers.push({ at, ok });
       t.weight += w;
@@ -42,7 +42,7 @@ function weakAreas(quizzes, now = Date.now()) {
     const priority = n < MIN_ANSWERS ? 0 : Math.round((100 - mastery) * (t.weight / (t.weight + PRIOR)) * (trend === "slipping" ? 1.2 : trend === "improving" ? 0.8 : 1));
     const wrong = a.filter((x) => !x.ok).length;
     const action = { Weak: "Relearn the concept, then 10 easy questions", Shaky: "Practise 10 mixed questions", Revise: "Quick revision set", Strong: "No action", "Not enough data": `Answer ${MIN_ANSWERS - n} more` }[status];
-    return { topic: t.topic, subject: t.subject, answers: n, wrong, mastery, trend, status, priority, action, why: `${wrong} of ${n} wrong, ${trend}, last tried ${idle} days ago` };
+    return { topic: t.topic, subject: t.subject, subjectId: t.subjectId, chapter: t.chapter, answers: n, wrong, mastery, trend, status, priority, action, why: `${wrong} of ${n} wrong, ${trend}, last tried ${idle} days ago` };
   }).sort((a, b) => b.priority - a.priority || b.wrong - a.wrong);
 }
 module.exports = { weakAreas };

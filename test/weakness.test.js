@@ -15,3 +15,8 @@ test("ranks a weak topic first and will not judge two answers", () => {
 test("old strong topics ask for revision", () => {
   assert.strictEqual(weakAreas([set("Units", 40, 10, true)], NOW)[0].status, "Revise");
 });
+test("the app and the server score the same", async () => {
+  const app = await import("../public/src/shared/weak-areas.mjs");
+  const data = [set("Optics", 3, 8, false), set("Units", 30, 8, true)];
+  assert.deepStrictEqual(app.weakAreas(data, NOW), weakAreas(data, NOW));
+});

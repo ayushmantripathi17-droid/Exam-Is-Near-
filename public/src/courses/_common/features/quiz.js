@@ -1,3 +1,4 @@
+import { matchTopic } from "../../../shared/topic-match.mjs";
 import { AppStateShared } from "../../../core/app-state.js";
 import { CourseRuntime } from "../../../core/course-runtime.js";
 import { render } from "../ui/render-core.js";
@@ -85,8 +86,12 @@ async function startQuiz(unitName, qCount){
     const d=await getDoc(doc(AppStateShared.db,"app_config",`qb_${CourseSelectorShared.activeCourse}_${sub}`));
     own=(d.data()?.items||[]).filter(x=>!unitName||!x.unit||x.unit===unitName).sort(()=>Math.random()-0.5).slice(0,numQ);
   }catch(_){}
-  const extra=own.length<numQ ? await generateQuizFromAI(chapterCtx, numQ-own.length) : [];
+  // Topic names come from the syllabus, so the same topic is always counted together.
+  const units=getSubjects().find(s=>s.id===sub)?.units||[];
+  const topicNames=units.filter(u=>!unitName||u.name===unitName).flatMap(u=>u.topics||[]).filter(t=>typeof t==="string");
+  const extra=own.length<numQ ? await generateQuizFromAI(chapterCtx, numQ-own.length, topicNames.length<=80 ? topicNames : []) : [];
   const questions=own.concat(extra||[]);
+  questions.forEach(q=>{ q.topic=matchTopic(q.topic||q.q, topicNames)||q.topic; });
   if(!questions.length){quizState.generating=false;render();return;}
   quizState.questions=questions;
   quizState.current=0;
