@@ -66,6 +66,11 @@ function shape(rec, pro) {
 const actions = {
   ...require("./_lib/adminData")(audit),
   async stats() {
+    // Older records carried the admin's email in documents that students can read: strip it.
+    const gone = admin.firestore.FieldValue.delete();
+    await Promise.all(["announcement", "maintenance", "courses"].map((id) => db.collection("app_config").doc(id).update({ updatedBy: gone }).catch(() => {})));
+    await db.collection("study-materials").orderBy("createdBy").limit(200).get()
+      .then((r) => Promise.all(r.docs.map((d) => d.ref.update({ createdBy: gone })))).catch(() => {});
     let total = 0, disabled = 0, week = 0, token;
     for (let i = 0; i < 20; i++) { // cap: 20k users scanned, keeps it inside the 30s limit
       const page = await admin.auth().listUsers(1000, token);
@@ -359,20 +364,20 @@ const actions = {
   },
   async setAnnouncement(p, by) {
     const t = (k, n) => String(p[k] || "").trim().slice(0, n);
-    const d = { active: true, id: String(Date.now()), bannerText: t("bannerText", 200), popupTitle: t("popupTitle", 100), popupBody: t("popupBody", 600), updatedAt: Date.now(), updatedBy: by.email };
+    const d = { active: true, id: String(Date.now()), bannerText: t("bannerText", 200), popupTitle: t("popupTitle", 100), popupBody: t("popupBody", 600), updatedAt: Date.now() };
     if (!d.bannerText && !d.popupTitle) throw fail(400, "Add banner text or a popup title.");
     await db.collection("app_config").doc("announcement").set(d);
     await audit(by, "announcement", null, d.bannerText || d.popupTitle);
     return {};
   },
   async clearAnnouncement(p, by) {
-    await db.collection("app_config").doc("announcement").set({ active: false, updatedAt: Date.now(), updatedBy: by.email }, { merge: true });
+    await db.collection("app_config").doc("announcement").set({ active: false, updatedAt: Date.now() }, { merge: true });
     await audit(by, "announcement_clear", null, "");
     return {};
   },
   async setMaintenance(p, by) {
     const enabled = p.enabled === true, message = String(p.message || "").slice(0, 300);
-    await db.collection("app_config").doc("maintenance").set({ enabled, message, updatedAt: Date.now(), updatedBy: by.email });
+    await db.collection("app_config").doc("maintenance").set({ enabled, message, updatedAt: Date.now() });
     await audit(by, enabled ? "maintenance_on" : "maintenance_off", null, message);
     return {};
   },
@@ -396,7 +401,7 @@ const actions = {
     const id = `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     await db.collection("study-materials").doc(id).set({
       id, course: t("course", 40), title: t("title", 150), subject: t("subject", 100), type: t("type", 20) || "link", url: t("url", 1000),
-      description: t("description", 400) || null, proOnly: p.proOnly === true, isQuestionPaper: p.isQuestionPaper === true, createdAt: Date.now(), createdBy: by.email });
+      description: t("description", 400) || null, proOnly: p.proOnly === true, isQuestionPaper: p.isQuestionPaper === true, createdAt: Date.now() });
     await audit(by, "material_add", null, t("title", 150));
     return { id };
   },

@@ -324,7 +324,7 @@ module.exports = (audit) => ({
   async saveCourses(p, by) {
     const config = clean(p.config && typeof p.config === "object" ? p.config : {});
     if (JSON.stringify(config).length > 300000) throw fail(400, "Course config is too large.");
-    await db.collection("app_config").doc("courses").set({ config, updatedAt: Date.now(), updatedBy: by.email });
+    await db.collection("app_config").doc("courses").set({ config, updatedAt: Date.now() });
     await audit(by, "save_courses", null, String(p.note || "").slice(0, 100));
     return { config };
   },

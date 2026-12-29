@@ -896,3 +896,6 @@ html.site-nfsu[data-theme="dark"] [style*="--c:#118AB2"]{--c:#5ec9ec!important}
   .st-chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
   .st-chips>*{flex:none}
 }
+
+/* Messages must show above sheets and dialogs, or errors look like nothing happened */
+#toast{z-index:2147483000!important}
