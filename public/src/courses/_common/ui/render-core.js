@@ -541,28 +541,6 @@ function renderSubjects(){
 </style>`;
   if(syl.page) return `${stCss}<div class="st" style="--c:${sub.color}">${syl.page}</div>`;
 
-  // ── FORMULAS PANEL (JEE) ──
-  let formulasPanel = "";
-  if(sub.formulas){
-    const fTopics = Object.keys(sub.formulas);
-    const selF = state["formulaTab_"+sub.id] || fTopics[0];
-    const fList = (sub.formulas[selF]||[]).map(f=>`
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:7px 10px;background:#0a0a14;border:1px solid #1e1e2e;border-radius:8px;margin-bottom:6px">
-        <span style="color:${sub.color};font-size:14px;flex-shrink:0;margin-top:1px">∫</span>
-        <span style="font-size:12px;color:#d4c8a8;font-family:monospace;line-height:1.6">${esc(f)}</span>
-      </div>`).join("");
-    const fTabs = fTopics.map(t=>`<button onclick="state['formulaTab_${sub.id}']='${esc(t)}';render()" style="background:${t===selF?sub.color:"#0a0a14"};color:${t===selF?"#08080f":"#666"};border:1px solid ${t===selF?sub.color:"#1e1e2e"};border-radius:20px;padding:5px 11px;font-size:10px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all 0.2s">${esc(t)}</button>`).join("");
-    formulasPanel = `<div class="card" style="margin-top:14px;border-color:${sub.color}33">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-        <span style="font-size:18px">🧮</span>
-        <div style="font-size:14px;font-weight:bold;color:${sub.color}">Key Formulas</div>
-        <span style="font-size:10px;color:#444;background:#1a1a2a;padding:2px 8px;border-radius:10px">JEE Quick Reference</span>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${fTabs}</div>
-      ${fList}
-    </div>`;
-  }
-
   // ── NCERT IMPORTANT LINES PANEL (NEET) ──
   let ncertPanel = "";
   if(sub.ncert){
@@ -611,16 +589,10 @@ function renderSubjects(){
     ${(sub.lawRef&&_lawRef())?_lawRef().renderTopicRefModeSwitch():""}
     ${unitCards}
     ${(sub.lawRef&&_lawRef())?_lawRef().renderSubjectPyqAccordion(sub):""}
-    ${formulasPanel}
     ${ncertPanel}
     <div class="card" style="margin-top:8px">
       <div class="section-label">📝 Quick Notes — ${esc(sub.name)}</div>
       <textarea rows="4" placeholder="Doubts, key points, formulas to remember..." oninput="saveSubjectNote('${sub.id}',this.value)">${esc(state.subjectNotes[sub.id]||"")}</textarea>
-    </div>
-    <div class="card" style="margin-top:12px">
-      <div style="font-size:14px;font-weight:bold;margin-bottom:4px">📂 Subject Resources</div>
-      <div style="font-size:11px;color:#555;margin-bottom:16px">Question Papers · Notes · Study Materials · YouTube Playlists</div>
-      ${renderSubjectSectionTabs(sub)}
     </div>
   </div>
   ${renderSectionModal()}
