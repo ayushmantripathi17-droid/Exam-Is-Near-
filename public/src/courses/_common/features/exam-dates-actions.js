@@ -128,14 +128,8 @@ function _updatePageMeta(v){
 }
 
 function switchView(v, pushState=true){
-  if(v === 'neetjee' && document.documentElement.classList.contains('site-nfsu')) v = 'dashboard';
-  // /rank, /neet/rank, /jee/rank — direct shortcut URLs to rank predictor
-  if(v === 'rank' || v === 'rank:neet' || v === 'rank:jee'){
-    njState.tab = 'rank';
-    if(v === 'rank:neet') njState.exam = 'neet';
-    if(v === 'rank:jee')  njState.exam = 'jee';
-    v = 'neetjee';
-  }
+  if(v === 'neetjee') v = 'dashboard'; // hub removed
+  if(String(v).startsWith('rank')) v = 'dashboard';
   // [FIX C8] Clean up Pomodoro fullscreen interval on nav away
   if(v !== 'pomodoro' && typeof pomCleanupFS === 'function') pomCleanupFS();
   // History API routing — update URL without page reload
@@ -155,17 +149,6 @@ function switchView(v, pushState=true){
     const fn=b.getAttribute("onclick")||"";
     b.classList.toggle("active",fn.includes("switchView('"+v+"')"));
   });
-  // Update NEET/JEE nav pill: hide for NFSU/CBSE, label by course
-  const njPill = document.getElementById("neetjee-nav-pill");
-  if(njPill){
-    if(CourseSelectorShared.activeCourse === 'nfsu' || CourseSelectorShared.activeCourse === 'nfsu1' || CourseSelectorShared.activeCourse === 'nfsu3' || CourseSelectorShared.activeCourse === 'nfsu4' || CourseSelectorShared.activeCourse === 'nfsu5' || CourseSelectorShared.activeCourse === 'nfsu6' || CourseSelectorShared.activeCourse === 'nfsu8' || CourseSelectorShared.activeCourse === 'cbse10' || CourseSelectorShared.activeCourse === 'cbse12' || CourseSelectorShared.activeCourse === null){
-      njPill.style.display = 'none';
-    } else {
-      njPill.style.display = '';
-      njPill.textContent = CourseSelectorShared.activeCourse === 'jee' ? '⚡ JEE' : '🩺 NEET';
-    }
-    njPill.classList.toggle("active", v === 'neetjee');
-  }
   render();
 }
 

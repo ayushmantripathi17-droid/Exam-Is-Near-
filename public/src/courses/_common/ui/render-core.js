@@ -9,7 +9,7 @@ import { renderFolderPicker, renderProfile, renderSectionModal, renderSubjectSec
 import "../../NFSU/features/campus.js";
 import "../../NFSU/features/nfsu-home.js";
 import "../../NFSU/features/nfsu-profile.js";
-import { renderNeetJee, renderHubToolkit } from "../../JEE/features/neetjee-hub-renderer.js";
+import { applyOfficialUnits } from "../syllabus-units.js";
 import { AppStateShared, state } from "../../../core/app-state.js";
 import { RINGTONES, selectedRingtone, updateTimerDisplay } from "../features/clock-alarms-timer.js";
 import { loadAIChatHistory } from "../features/ai-assistant-setup.js";
@@ -54,7 +54,7 @@ async function _doRender(){
     setTimeout(()=>{ sl.classList.add('hidden'); setTimeout(()=>{ sl.style.display='none'; },500); }, _delay);
   }
   const c=document.getElementById("main-content");
-  const views={dashboard:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuHome():renderDashboard(),subjects:renderSubjects,alarms:renderAlarms,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuProfile():renderProfile(),neetjee:renderNeetJee,campus:()=>window.renderCampus()};
+  const views={dashboard:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuHome():renderDashboard(),subjects:renderSubjects,alarms:renderAlarms,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuProfile():renderProfile(),campus:()=>window.renderCampus()};
   if(!c) return;
   const fn=views[state.view]||renderDashboard;
   try{
@@ -453,6 +453,9 @@ function renderDashboard(){
 }
 
 // ── SUBJECTS VIEW ─────────────────────────────────────────────────
+const openSyl=new Set();
+window.toggleSyllabus=(k)=>{openSyl.has(k)?openSyl.delete(k):openSyl.add(k);render();};
+
 function renderSubjects(){
   const _subs=getSubjects();
   let sub=_subs.find(s=>s.id===state.activeSubject);
@@ -467,13 +470,14 @@ function renderSubjects(){
     }
     return `<div class="empty-state"><div style="font-size:36px;margin-bottom:10px">📚</div><div>No subjects found. Please select a course.</div><button class="btn-gold" onclick="showCourseSelector()" style="margin-top:16px;padding:10px 24px">🎯 Select Course</button></div>`;
   }
+  applyOfficialUnits(sub);
   const pct=getSubjectPct(sub.id);
 
   const subBtns=getSubjects().map(s=>`<button class="st-chip ${s.id===state.activeSubject?"on":""}" style="--c:${s.color}" onclick="setActiveSubject('${s.id}')"><span class="st-chip-ic">${s.icon}</span> ${esc(s.name)}</button>`).join("");
 
   const _dlv=getDaysLeft(getExamDate(sub.id));
   const _dlCol=_dlv===null?"":_dlv<=3?"#FF6B35":_dlv<=7?"#FFE66D":"#06D6A0";
-  const unitCards=sub.units.map((unit,ui)=>{
+  const chapters=sub.units.map((unit,ui)=>{
     const done=unit.topics.filter((_,i)=>state.progress[`${sub.id}-${unit.id}-${i}`]).length;
     const total=unit.topics.length;
     const up=total?Math.round(done/total*100):0;
@@ -490,19 +494,40 @@ function renderSubjects(){
         ${_lr?`<div style="font-size:12px;padding:4px 8px;border-radius:6px;transition:transform .2s;transform:rotate(${refOpen?90:0}deg);color:${refOpen?"#FFE66D":"var(--text-5,#777)"}" onclick="event.stopPropagation();toggleTopicRefExpand('${sub.id}','${unit.id}',${idx})">▸</div>`:""}
       </div>${_lr?_lr.renderTopicRefPanel(sub,unit,idx):""}`;
     }).join("");
-    return `<div class="st-unit" style="animation-delay:${Math.min(ui,10)*0.05}s">
-      <div class="st-unit-h">
-        <div class="st-unit-n">${esc(unit.name)}</div>
-        <div class="st-unit-c">${done===total&&total?`<span class="float-anim" style="display:inline-block">🏆</span> `:""}${done}/${total}</div>
-      </div>
+    const full=total>0&&done===total;
+    const key=`${sub.id}/${unit.id}`, open=openSyl.has(key);
+    const html=`<div class="st-unit">
+      <button type="button" class="sy-h" aria-expanded="${open}" onclick="toggleSyllabus('${key}')">
+        <span class="st-cb ${full?"sy-ok":""}">${full?"✓":""}</span><span class="st-unit-n">${esc(unit.name)}</span>
+        <span class="st-unit-c">${done}/${total}</span><span aria-hidden="true">${open?"▾":"▸"}</span>
+      </button>
       <div class="st-ubar"><i style="width:${up}%"></i></div>
-      <div class="st-topics">${topics}</div>
+      ${open?`<div class="st-topics">${topics}</div>`:""}
+    </div>`;
+    return {group:unit.group, gi:ui, done, total, html};
+  });
+  // Unit -> chapters -> topics. Courses without a chapter level show Unit -> topics.
+  const groups=new Map();
+  chapters.forEach(c=>{const g=c.group||`#${c.gi}`;(groups.get(g)||groups.set(g,[]).get(g)).push(c);});
+  const unitCards=[...groups].map(([name,list])=>{
+    if(name[0]==="#") return list[0].html;
+    const full=list.every(c=>c.done===c.total), key=`${sub.id}/${name}`, open=openSyl.has(key);
+    const n=list.filter(c=>c.done===c.total).length;
+    return `<div class="sy-g">
+      <button type="button" class="sy-h" aria-expanded="${open}" onclick="toggleSyllabus(this.dataset.k)" data-k="${esc(key)}">
+        <span class="st-cb ${full?"sy-ok":""}">${full?"✓":""}</span><span class="st-unit-n">${esc(name)}</span>
+        <span class="st-unit-c">${n}/${list.length} ${list.length===1?"chapter":"chapters"}</span><span aria-hidden="true">${open?"▾":"▸"}</span>
+      </button>
+      ${open?list.map(c=>c.html).join(""):""}
     </div>`;
   }).join("");
 
   const stCss=`<style>
 .st{--line:var(--border-2,#2a2a3a);--surf:var(--surface,#0f0f18);--mute:var(--text-5,#777);--txt:var(--text,#eee);--acc:var(--gold,#FFE66D);max-width:880px;margin:0 auto}
 .st *{box-sizing:border-box}
+.sy-g{border:1px solid var(--line);border-radius:14px;padding:4px 10px;margin-top:10px}
+.sy-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;color:var(--txt);font:inherit;text-align:left;cursor:pointer}
+.sy-h .st-unit-n{flex:1}.st-cb.sy-ok{background:#06D6A0;border-color:#06D6A0;color:#000}
 .st-chips{display:flex;flex-wrap:wrap;gap:8px}
 .st-chip{--c:#7C6CF0;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surf);color:var(--mute);padding:9px 14px;border-radius:99px;font-weight:600;font-size:12.5px;font-family:inherit;cursor:pointer;transition:.2s;white-space:nowrap}
 .st-chip:hover{color:var(--txt);border-color:var(--c)}
