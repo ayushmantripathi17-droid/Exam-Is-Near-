@@ -10,6 +10,7 @@ import "../../NFSU/features/campus.js";
 import "../../NFSU/features/nfsu-home.js";
 import "../../NFSU/features/nfsu-profile.js";
 import { applyOfficialUnits } from "../syllabus-units.js";
+import { syllabusView } from "../syllabus-page.js";
 import { AppStateShared, state } from "../../../core/app-state.js";
 import { RINGTONES, selectedRingtone, updateTimerDisplay } from "../features/clock-alarms-timer.js";
 import { loadAIChatHistory } from "../features/ai-assistant-setup.js";
@@ -453,9 +454,6 @@ function renderDashboard(){
 }
 
 // ── SUBJECTS VIEW ─────────────────────────────────────────────────
-const openSyl=new Set();
-window.toggleSyllabus=(k)=>{openSyl.has(k)?openSyl.delete(k):openSyl.add(k);render();};
-
 function renderSubjects(){
   const _subs=getSubjects();
   let sub=_subs.find(s=>s.id===state.activeSubject);
@@ -480,7 +478,6 @@ function renderSubjects(){
   const chapters=sub.units.map((unit,ui)=>{
     const done=unit.topics.filter((_,i)=>state.progress[`${sub.id}-${unit.id}-${i}`]).length;
     const total=unit.topics.length;
-    const up=total?Math.round(done/total*100):0;
     const topics=unit.topics.map((topic,idx)=>{
       const k=`${sub.id}-${unit.id}-${idx}`;
       const isDone=!!state.progress[k];
@@ -494,38 +491,16 @@ function renderSubjects(){
         ${_lr?`<div style="font-size:12px;padding:4px 8px;border-radius:6px;transition:transform .2s;transform:rotate(${refOpen?90:0}deg);color:${refOpen?"#FFE66D":"var(--text-5,#777)"}" onclick="event.stopPropagation();toggleTopicRefExpand('${sub.id}','${unit.id}',${idx})">▸</div>`:""}
       </div>${_lr?_lr.renderTopicRefPanel(sub,unit,idx):""}`;
     }).join("");
-    const full=total>0&&done===total;
-    const key=`${sub.id}/${unit.id}`, open=openSyl.has(key);
-    const html=`<div class="st-unit">
-      <button type="button" class="sy-h" aria-expanded="${open}" onclick="toggleSyllabus('${key}')">
-        <span class="st-cb ${full?"sy-ok":""}">${full?"✓":""}</span><span class="st-unit-n">${esc(unit.name)}</span>
-        <span class="st-unit-c">${done}/${total}</span><span aria-hidden="true">${open?"▾":"▸"}</span>
-      </button>
-      <div class="st-ubar"><i style="width:${up}%"></i></div>
-      ${open?`<div class="st-topics">${topics}</div>`:""}
-    </div>`;
-    return {group:unit.group, gi:ui, done, total, html};
+    return {id:unit.id, name:unit.name, group:unit.group, done, total, topics};
   });
-  // Unit -> chapters -> topics. Courses without a chapter level show Unit -> topics.
-  const groups=new Map();
-  chapters.forEach(c=>{const g=c.group||`#${c.gi}`;(groups.get(g)||groups.set(g,[]).get(g)).push(c);});
-  const unitCards=[...groups].map(([name,list])=>{
-    if(name[0]==="#") return list[0].html;
-    const full=list.every(c=>c.done===c.total), key=`${sub.id}/${name}`, open=openSyl.has(key);
-    const n=list.filter(c=>c.done===c.total).length;
-    return `<div class="sy-g">
-      <button type="button" class="sy-h" aria-expanded="${open}" onclick="toggleSyllabus(this.dataset.k)" data-k="${esc(key)}">
-        <span class="st-cb ${full?"sy-ok":""}">${full?"✓":""}</span><span class="st-unit-n">${esc(name)}</span>
-        <span class="st-unit-c">${n}/${list.length} ${list.length===1?"chapter":"chapters"}</span><span aria-hidden="true">${open?"▾":"▸"}</span>
-      </button>
-      ${open?list.map(c=>c.html).join(""):""}
-    </div>`;
-  }).join("");
+  const syl=syllabusView(sub,chapters);
+  const unitCards=syl.list;
 
   const stCss=`<style>
 .st{--line:var(--border-2,#2a2a3a);--surf:var(--surface,#0f0f18);--mute:var(--text-5,#777);--txt:var(--text,#eee);--acc:var(--gold,#FFE66D);max-width:880px;margin:0 auto}
 .st *{box-sizing:border-box}
-.sy-g{border:1px solid var(--line);border-radius:14px;padding:4px 10px;margin-top:10px}
+.sy-back{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;min-height:44px;cursor:pointer}
+.sy-sub{font-size:13px;color:var(--mute);margin:16px 0 4px}
 .sy-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;color:var(--txt);font:inherit;text-align:left;cursor:pointer}
 .sy-h .st-unit-n{flex:1}.st-cb.sy-ok{background:#06D6A0;border-color:#06D6A0;color:#000}
 .st-chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -564,6 +539,7 @@ function renderSubjects(){
 .st textarea{border-radius:12px}
 @media(max-width:520px){.st-head-p{font-size:32px}.st-head-n{font-size:19px}}
 </style>`;
+  if(syl.page) return `${stCss}<div class="st" style="--c:${sub.color}">${syl.page}</div>`;
 
   // ── FORMULAS PANEL (JEE) ──
   let formulasPanel = "";
