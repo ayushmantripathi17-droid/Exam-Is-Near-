@@ -1,3 +1,4 @@
+import { mergeLogs } from "../shared/merge-log.mjs";
 import { addPerCourseKeys, mergeFieldsFor } from "./sync-payload.js";
 import { CourseRuntime } from "./course-runtime.js";
 import { FIREBASE_CONFIG } from "../config/app-config.js";
@@ -380,6 +381,16 @@ async function googleSignOut(){
   }
 }
 
+// Same account and course on this device: keep sets the cloud has not received yet.
+function applyQuizLog(remote){
+  const owner=`${AppStateShared.syncUserId}|${CourseSelectorShared.activeCourse}`;
+  const saved=localStorage.getItem('ein_quiz_owner')||'';
+  const mine=saved===owner || saved===`|${CourseSelectorShared.activeCourse}`;
+  CourseRuntime.quizLog=mine ? mergeLogs(CourseRuntime.quizLog, remote, Number(localStorage.getItem('ein_quiz_cleared_at'))||0) : remote;
+  localStorage.setItem('ein_quiz_owner', owner);
+  if(mine && CourseRuntime.quizLog.some(e=>!remote.some(r=>r.id===e.id))) setTimeout(()=>window.saveQuizLog?.(), 2000);
+}
+
 async function subscribeToFirestore(){
   if(!AppStateShared.db||!AppStateShared.syncUserId) return;
   try{
@@ -423,7 +434,7 @@ async function subscribeToFirestore(){
             else if(k==="cbse12Stream")      { if(remote[k]){ CourseSelectorShared.cbse12Stream=remote[k]; localStorage.setItem('cbse12Stream',remote[k]); } }
             else if(k==="courseChosen")      { if(remote[k]) localStorage.setItem('courseChosen',remote[k]); }
             else if(k==="flashDecks")        { if(remote[k]&&typeof remote[k]==='object'){ Object.assign(CourseRuntime.flashDecks,remote[k]); CourseRuntime.saveFlashDecks(); } }
-            else if(k==="quizLog")           { if(Array.isArray(remote[k])){ CourseRuntime.quizLog=remote[k]; localStorage.setItem('ein_quiz_log',JSON.stringify(CourseRuntime.quizLog)); } }
+            else if(k==="quizLog")           { if(Array.isArray(remote[k]) && remote["quizLog_"+CourseSelectorShared.activeCourse]===undefined){ applyQuizLog(remote[k]); localStorage.setItem('ein_quiz_log',JSON.stringify(CourseRuntime.quizLog)); } }
             else if(k==="flashLog")          { if(Array.isArray(remote[k])){ CourseRuntime.flashLog=remote[k]; localStorage.setItem('ein_flash_log',JSON.stringify(CourseRuntime.flashLog)); } }
             // [FIX] Per-course studyLog/hoursToday: apply to state if it matches the active course
             else if(k.startsWith("studyLog_")) {
@@ -442,7 +453,7 @@ async function subscribeToFirestore(){
             else if(k.startsWith("quizLog_")) {
               const cid=k.slice(8);
               localStorage.setItem("st_"+k, JSON.stringify(remote[k]));
-              if(CourseSelectorShared.activeCourse===cid && Array.isArray(remote[k])){ CourseRuntime.quizLog=remote[k]; localStorage.setItem('ein_quiz_log',JSON.stringify(CourseRuntime.quizLog)); }
+              if(CourseSelectorShared.activeCourse===cid && Array.isArray(remote[k])){ applyQuizLog(remote[k]); localStorage.setItem('ein_quiz_log',JSON.stringify(CourseRuntime.quizLog)); }
             }
             else if(k.startsWith("flashLog_")) {
               const cid=k.slice(9);

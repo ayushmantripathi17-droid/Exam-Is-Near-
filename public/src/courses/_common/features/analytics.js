@@ -90,10 +90,16 @@ async function renderAnalytics(){
     }).sort((x,y)=>(x.mastery??101)-(y.mastery??101));
     const tone=m=>m===null?"var(--mute)":m<45?"#FF6B35":m<70?"#FFB700":"#06D6A0";
     const next=areas.filter(x=>x.status!=="Strong"&&subs.some(sub=>sub.id===x.subjectId)).slice(0,3);
+    // Every topic of one subject, with the questions that pulled it down.
+    const every=weakAreas(CourseRuntime.quizLog);
+    const missed=(id,topic)=>CourseRuntime.quizLog.filter(e=>e.subject===id).flatMap(e=>e.questions||[])
+      .filter(q=>!q.correct && String(q.topic||"").trim().toLowerCase()===topic.toLowerCase()).slice(0,3);
+    const detail=id=>every.filter(t=>t.subjectId===id).map(t=>`<div style="margin:10px 0 0 10px"><div class="an-row-h"><span>${esc(t.topic)}</span><b style="color:${t.status==="Not enough data"?"var(--mute)":tone(t.mastery)}">${t.status==="Not enough data"?t.status:t.status+" "+t.mastery+"%"}</b></div><div class="an-muted">${esc(t.why)}. ${esc(t.action)}.</div>${missed(id,t.topic).map(q=>`<div class="an-muted" style="margin-top:6px">✗ ${esc(q.q)}<br>Correct: ${esc(q.options?.[q.answer]??"")}${q.difficulty?` · ${esc(q.difficulty)}`:""}</div>`).join("")}</div>`).join("")||'<div class="an-muted" style="margin-top:8px">No practice recorded for this subject yet.</div>';
     const insightsHtml=`
     <div class="an-card">
       <div class="an-ch"><div class="an-lbl">🔍 SUBJECT MASTERY · WEAKEST FIRST</div>${proBadge}</div>
-      ${scored.map(x=>`<div class="an-row" style="--c:${tone(x.mastery)}"><div class="an-row-h"><span>${x.s.icon} ${esc(x.s.name)}</span><b>${x.mastery===null?"Not enough practice":x.mastery+"%"}</b></div><div class="an-bar"><i style="width:${x.mastery??0}%"></i></div><div class="an-muted">Syllabus covered: ${x.covered}%</div></div>`).join("")}
+      <div class="an-muted" style="margin-bottom:10px">Tap a subject to see what is weakening it.</div>
+      ${scored.map(x=>`<details class="an-row" style="--c:${tone(x.mastery)}"><summary style="cursor:pointer;list-style:none"><div class="an-row-h"><span>${x.s.icon} ${esc(x.s.name)} ▾</span><b>${x.mastery===null?"Not enough practice":x.mastery+"%"}</b></div><div class="an-bar"><i style="width:${x.mastery??0}%"></i></div><div class="an-muted">Syllabus covered: ${x.covered}%</div></summary>${detail(x.s.id)}</details>`).join("")}
       ${next.length?`<div class="an-lbl" style="margin:16px 0 8px">WORK ON NEXT</div>${next.map(x=>`<div class="an-eff"><span>${esc(x.topic)}<div class="an-muted">${esc(x.why)}. ${esc(x.action)}.</div></span><b style="color:${tone(x.mastery)}">${x.status}</b></div>`).join("")}`:""}
     </div>`;
     proHtml=`<div class="an-two">${weeklyHtml}${awardsHtml}</div>${insightsHtml}`;

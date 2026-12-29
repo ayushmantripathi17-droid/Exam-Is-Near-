@@ -33,9 +33,10 @@ function toggleQuizReview(id){
 
 function saveQuizLog(){
   localStorage.setItem('ein_quiz_log', JSON.stringify(CourseRuntime.quizLog.slice(0, QUIZ_LOG_MAX)));
+  localStorage.setItem('ein_quiz_owner', `${AppStateShared.syncUserId||''}|${CourseSelectorShared.activeCourse}`);
   if(!_firestoreUpdating){ clearTimeout(S._timer); S._timer = setTimeout(pushToFirebase, 1200); }
 }
-function clearQuizLog(){ if(!confirm('Clear all practice logs?')) return; CourseRuntime.quizLog=[]; saveQuizLog(); render(); }
+function clearQuizLog(){ if(!confirm('Clear all practice logs?')) return; CourseRuntime.quizLog=[]; localStorage.setItem('ein_quiz_cleared_at', Date.now()); saveQuizLog(); render(); }
 function clearFlashLog(){ if(!confirm('Clear flashcard logs?')) return; CourseRuntime.flashLog=[]; saveFlashLog(); render(); }
 function saveFlashLog(){
   localStorage.setItem('ein_flash_log', JSON.stringify(CourseRuntime.flashLog.slice(0, FLASH_LOG_MAX)));
@@ -424,6 +425,9 @@ function renderQuiz(){
       ${inner}
     </div>`;
   }
+
+  // The flag starts as false after a reload: confirm it, then redraw if it was wrong.
+  isProUser().then(p=>{ if(!!p!==!!CourseRuntime._proStatusCache){ CourseRuntime._proStatusCache=!!p; render(); } });
 
   // ── Focus Areas (analysis of practice history) — shown on the setup / results screens ──
   let focusHtml="";
