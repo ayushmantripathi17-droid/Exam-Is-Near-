@@ -117,7 +117,7 @@ Object.assign(window, { genId, today, esc, showToast, isCrawlerUA, sanitizeForFi
 // ── Service worker registration (unchanged from the original inline script) ──
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").then(() => {}).catch(() => {});
+    navigator.serviceWorker.register("/sw.js").then(() => {}).catch(() => {});
   });
 }
 

@@ -26,6 +26,7 @@ const inp = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid var
 const NAVV = { attendance: "attendance", tasks: "assignments", grades: "sgpa", timetable: "timetable", goals: "goals" };
 const PAGE = { attendance: ["✅", "Attendance", "Every class, every day, and what you need to stay above your minimum"], tasks: ["📝", "Assignments", "Deadlines, tests and documents you can share"], grades: ["📈", "SGPA & CPI", "Your results, trend and goal"], timetable: ["🗓️", "Timetable", "Your weekly classes"], goals: ["🎯", "Goals", "Targets for this semester"] };
 const pick = {};
+document.head.insertAdjacentHTML("beforeend", "<style>.cp-chips{display:flex;flex-wrap:wrap;gap:8px}.cp-chip{border:1px solid var(--n-line);border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;background:transparent;color:inherit;cursor:pointer}.cp-chip.on{background:#4f46e5;border-color:#4f46e5;color:#fff}</style>");
 const chipsRow = (key, items) => { const cur = pick[key] !== undefined && items.some((i) => i.v === pick[key]) ? pick[key] : (items[0] && items[0].v); pick[key] = cur;
   return `<div class="cp-chips" data-k="${key}">${items.map((i) => `<button type="button" class="cp-chip${i.v === cur ? " on" : ""}" onclick="campusPick('${key}','${E(i.v).replace(/'/g, "&#39;")}',this)">${E(i.l)}</button>`).join("")}</div>`; };
 const subChips = (key, byName) => chipsRow(key, subs().map((x) => ({ v: byName ? x.name : x.id, l: x.name })));
@@ -195,8 +196,7 @@ function ttGrid(d) {
 }
 function timetable(d) {
   const tt = d.tt || {};
-  const photo = `<div style="${card}"><b>📷 Timetable photo</b><div style="font-size:12px;opacity:.78;margin:4px 0 8px">Keep a picture of your official timetable handy. Saved on this device.</div>
-    ${d.ttimg ? `<img src="${d.ttimg}" style="width:100%;border-radius:10px;margin-bottom:8px" alt="Timetable"><button class="btn-ghost" style="padding:6px 12px" onclick="campusDelPhoto()">Remove photo</button>` : `<input type="file" accept="image/*" onchange="campusPhoto(this)">`}</div>`;
+  const photo = d.ttimg ? `<div style="${card}"><b>📷 Your timetable photo</b><img src="${d.ttimg}" style="width:100%;border-radius:10px;margin:8px 0" alt="Timetable"><button class="btn-ghost" style="padding:6px 12px" onclick="campusDelPhoto()">Remove photo</button></div>` : "";
   const opts = subs().map((s) => `<option value="${E(s.name)}">${E(s.name)}</option>`).join("");
   return ttGrid(d) + photo + `<div style="${card}"><b>Add a class</b><div style="font-size:12px;color:var(--n-sub);margin:10px 0 6px">Day</div>${chipsRow("td", DAYS.map((x) => ({ v: x, l: x })))}
     <input id="cp-time" type="time" style="${inp}"><div style="font-size:12px;color:var(--n-sub);margin:10px 0 6px">Subject</div>${subChips("tt", true)}<input id="cp-room" placeholder="Room (optional)" style="${inp}">
@@ -276,7 +276,7 @@ function plan() {
     pct, need, spare, cpw, weeksNeeded: need && cpw ? Math.ceil(need / cpw) : null, sg, tg, sgpa: cr ? (pts / cr).toFixed(2) : null };
 }
 const scanBox = (kind) => `<div style="${card};background:linear-gradient(135deg,var(--n-ind-bg),#fff)"><b>${kind === "timetable" ? "📥 Add your timetable" : "📥 Import attendance"}</b>
-  <div style="font-size:12px;opacity:.78;margin:4px 0 10px">Upload a ${kind === "timetable" ? "photo, PDF or Excel sheet of your timetable" : "photo, PDF or Excel sheet of your attendance"}. It is read on this phone and not uploaded. Check the result before adding it.</div>
+  <div style="font-size:12px;opacity:.78;margin:4px 0 10px">Upload a ${kind === "timetable" ? "photo, PDF or Excel sheet of your timetable" : "photo, PDF or Excel sheet of your attendance"}. It is read on this phone and not uploaded.${kind === "timetable" ? " A photo is also kept here for reference." : ""} Check the result before adding it.</div>
   <label class="btn-gold" style="display:inline-block;padding:10px 18px;cursor:pointer">Choose photo, PDF or Excel<input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv" style="display:none" onchange="campusScan('${kind}',this)"></label></div>`;
 function scanPanel() {
   if (!scan) return "";
@@ -329,7 +329,7 @@ Object.assign(window, {
   renderCampus, campusPlan: plan, campusPlanLines: (line) => plan_lines(plan(), line),
   campusSaveGoals: () => set((d) => { d.semEnd = document.getElementById("cp-end").value; d.semStart = document.getElementById("cp-ss").value; d.targetSgpa = document.getElementById("cp-tg").value; }),
   campusScanDiscard: () => { scan = null; redraw(); },
-  campusScan: async (kind, inp) => { const file = inp.files && inp.files[0]; if (!file) return; scan = { kind, busy: true, msg: "Loading the scanner (first time takes a few seconds)…" }; redraw();
+  campusScan: async (kind, inp) => { const file = inp.files && inp.files[0]; if (!file) return; if (kind === "timetable" && /^image\//.test(file.type)) window.campusPhoto(inp); scan = { kind, busy: true, msg: "Loading the scanner (first time takes a few seconds)…" }; redraw();
     try { const O = window.nfsuOcr, got = await O.readFile(file, (p) => { const el = document.getElementById("cp-scan-status"); if (el) el.textContent = `Reading text… ${p}%`; }), text = got.text;
       let rows = [];
       if (kind === "timetable") { rows = (got.grids || []).flatMap((g) => O.parseGrid(g, subs())); if (!rows.length) rows = O.parseTimetable(text, subs()); } else rows = O.parseAttendance(text, subs());

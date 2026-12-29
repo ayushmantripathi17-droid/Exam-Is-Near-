@@ -1,3 +1,4 @@
+import { stripUser } from "./user-path.js";
 import { applyOverrides } from "./course-overrides.js";
 import { CourseRuntime } from "./course-runtime.js";
 import { SUBJECTS_CBSE10, SUBJECTS_JEE, SUBJECTS_NEET, SUBJECTS_NFSU, SUBJECTS_NFSU1, SUBJECTS_NFSU3, SUBJECTS_NFSU4, SUBJECTS_NFSU5, SUBJECTS_NFSU6, SUBJECTS_NFSU8, _subjectsFromIds } from "../courses/subjects-bridge.js";
@@ -258,7 +259,7 @@ const COURSE_TREE = [
 
 // /nfsu = college site; everywhere else = competitive and school exams. The flag survives
 // in-app navigation (which changes the path) and resets on the home page.
-const _path = location.pathname;
+const _path = stripUser(location.pathname);
 if (location.hostname.includes('nfsu') || /^\/(course\/)?nfsu/.test(_path)) sessionStorage.setItem('siteNfsu', '1');
 else if (_path === '/' || _path.startsWith('/course/')) sessionStorage.removeItem('siteNfsu');
 const IS_NFSU = sessionStorage.getItem('siteNfsu') === '1';

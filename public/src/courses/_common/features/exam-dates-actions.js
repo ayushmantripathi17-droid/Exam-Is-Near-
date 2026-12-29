@@ -1,3 +1,4 @@
+import { ownPath } from "../../../core/user-path.js";
 import { CourseRuntime } from "../../../core/course-runtime.js";
 import { CourseSelectorShared, getSubjects } from "../../../core/course-selector.js";
 import { AppStateShared, state } from "../../../core/app-state.js";
@@ -138,7 +139,7 @@ function switchView(v, pushState=true){
   if(v !== 'pomodoro' && typeof pomCleanupFS === 'function') pomCleanupFS();
   // History API routing — update URL without page reload
   if(pushState){
-    const slug = (window.nfsuPath && window.nfsuPath(v)) || (v === 'dashboard' ? '/' : '/' + v);
+    const slug = (window.nfsuPath && window.nfsuPath(v)) || ownPath(v === 'dashboard' ? '/' : '/' + v);
     if(slug !== location.pathname) history.pushState({view: v}, '', slug);
   }
   _updatePageMeta(v);

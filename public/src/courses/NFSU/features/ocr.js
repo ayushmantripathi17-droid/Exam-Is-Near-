@@ -3,7 +3,7 @@ let engine = null;
 const DAYS = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat" };
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("Could not load the scanner")); document.head.appendChild(s); }); }
 async function shrink(file) {
-  const bmp = await createImageBitmap(file), w = Math.min(2000, bmp.width), h = Math.round(bmp.height * (w / bmp.width));
+  const bmp = await createImageBitmap(file), w = Math.min(2400, Math.max(1600, bmp.width)), h = Math.round(bmp.height * (w / bmp.width));
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const cx = cv.getContext("2d"); cx.drawImage(bmp, 0, 0, w, h);
   const im = cx.getImageData(0, 0, w, h), d = im.data; for (let i = 0; i < d.length; i += 4) { const g = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; d[i] = d[i + 1] = d[i + 2] = g; } cx.putImageData(im, 0, 0);
   return new Promise((r) => cv.toBlob(r, "image/png"));
@@ -24,7 +24,25 @@ function score(line, name) {
   toks.forEach((t) => { if (words.some((w) => w === t || (t.length >= 6 && w.length >= 5 && lev(w, t) <= 1))) hit++; });
   return hit / toks.length;
 }
-function matches(line, subs) { return subs.map((s) => ({ s, sc: score(line, s.name) })).filter((x) => x.sc >= 0.6).sort((a, b) => b.sc - a.sc).map((x) => x.s); }
+// Timetables often print short forms ("Consti", "Crimes", "OSC"), so a word that belongs to only one
+// subject, its first letters, or the subject's initials also count.
+const wordsOf = (s) => norm(s).split(/\s+/).filter(Boolean);
+function shortAt(words, sub, subs) {
+  const all = wordsOf(sub.name), long = all.filter((t) => t.length >= 3);
+  const unique = long.filter((t) => subs.filter((s) => wordsOf(s.name).includes(t)).length === 1);
+  const initials = long.length >= 2 ? long.map((t) => t[0]).join("") : "";
+  return words.findIndex((w) => w === initials || unique.some((t) => w.length >= 4 && t.startsWith(w)));
+}
+// Matches come back in the order they appear in the line, so each one gets the time of its own column.
+function matches(line, subs) {
+  const words = wordsOf(line);
+  return subs.map((s) => {
+    const first = wordsOf(s.name)[0];
+    let at = score(line, s.name) >= 0.6 ? words.findIndex((w) => w === first || (w.length >= 5 && lev(w, first) <= 1)) : -1;
+    if (at < 0) at = shortAt(words, s, subs);
+    return { s, at };
+  }).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at).map((x) => x.s);
+}
 function to24(h, m, ap) { h = +h; if (ap) { ap = ap.toLowerCase(); if (ap === "pm" && h < 12) h += 12; if (ap === "am" && h === 12) h = 0; } else if (h >= 1 && h <= 6) h += 12; return String(h).padStart(2, "0") + ":" + m; }
 function parseTimetable(text, subs) {
   const rows = []; let day = ""; let header = [];

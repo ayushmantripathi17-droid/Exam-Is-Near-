@@ -35,6 +35,7 @@
         }
       ],
       "rewrites": [
+        { "source": "/u/**", "destination": "/index.html" },
         {
           "source": "/nfsu",
           "destination": "/nfsu.html"

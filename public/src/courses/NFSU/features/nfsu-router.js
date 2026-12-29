@@ -1,4 +1,5 @@
 // Addresses for the NFSU site: every screen has its own link under /nfsu, so refresh, sharing and the back button all work.
+import { ownPath, stripUser } from "../../../core/user-path.js";
 const isNfsu = () => document.documentElement.classList.contains("site-nfsu");
 const SLUG = { dashboard: "", subjects: "syllabus", files: "materials", ai: "ai", profile: "profile", sync: "account", attendance: "attendance", assignments: "assignments", sgpa: "sgpa", timetable: "timetable", goals: "goals", flashcards: "flashcards", quiz: "practice", pomodoro: "timer", more: "more" };
 const VIEW = Object.fromEntries(Object.entries(SLUG).filter(([, s]) => s).map(([v, s]) => [s, v]));
@@ -8,10 +9,10 @@ function nfsuPath(v) {
   let p = "/nfsu" + (SLUG[v] ? "/" + SLUG[v] : "");
   if (v === "attendance" && window.campusAttViewNow && window.campusAttViewNow() === "monthly") p += "/calendar";
   if (v === "subjects" && window.state && window.state.activeSubject) p += "/" + encodeURIComponent(window.state.activeSubject);
-  return p;
+  return ownPath(p);
 }
 function nfsuRoute(path) {
-  const m = String(path).replace(/\/+$/, "").match(/^\/nfsu(?:\/([^/]+))?(?:\/([^/]+))?$/); if (!m) return null;
+  const m = stripUser(path).replace(/\/+$/, "").match(/^\/nfsu(?:\/([^/]+))?(?:\/([^/]+))?$/); if (!m) return null;
   const v = m[1] ? VIEW[m[1]] : "dashboard"; if (!v) return { view: "dashboard", sub: "", bad: true };
   return { view: v, sub: m[2] ? decodeURIComponent(m[2]) : "" };
 }

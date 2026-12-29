@@ -107,29 +107,20 @@ setTimeout(relabel, 1500); setTimeout(relabel, 4000);
 function tabbar() {
   if (!document.documentElement.classList.contains("site-nfsu") || document.getElementById("nfsu-tabbar")) return;
   const bar = document.createElement("nav"); bar.id = "nfsu-tabbar"; bar.setAttribute("aria-label", "Main");
-  bar.innerHTML = [["dashboard", "🏠", "Home"], ["subjects", "📚", "Syllabus"], ["attendance", "✅", "Attendance"], ["assignments", "📝", "Assignments"], ["more", "☰", "More"]]
+  bar.innerHTML = [["dashboard", "🏠", "Home"], ["timetable", "🗓️", "Timetable"], ["attendance", "✅", "Attendance"], ["subjects", "📚", "Syllabus"], ["more", "☰", "More"]]
     .map(([v, i, t]) => `<button data-v="${v}" onclick="switchView('${v}')"><span class="ic">${i}</span>${t}</button>`).join("");
   const handle = document.createElement("button"); handle.id = "nfsu-handle"; handle.setAttribute("aria-label", "Show menu bar"); handle.textContent = "⌃";
-  let idle = 0;
-  const arm = () => { clearTimeout(idle); idle = setTimeout(() => hide(), 5000); };
-  const show = () => { bar.classList.remove("hide"); handle.classList.remove("on"); arm(); }, hide = () => { clearTimeout(idle); bar.classList.add("hide"); handle.classList.add("on"); };
-  handle.onclick = show; document.body.append(bar, handle); arm();
-  ["touchstart", "click", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (!bar.classList.contains("hide")) arm(); }, { passive: true }));
+  const show = () => { bar.classList.remove("hide"); handle.classList.remove("on"); }, hide = () => { bar.classList.add("hide"); handle.classList.add("on"); };
+  handle.onclick = show; document.body.append(bar, handle);
   let last = window.scrollY;
   window.addEventListener("scroll", () => {
     const y = window.scrollY, d = y - last; last = y;
     const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
-    if (d < -6 || atEnd) show(); else if (d > 8) hide(); else if (!bar.classList.contains("hide")) arm();
+    if (d < -6 || atEnd) show(); else if (d > 8) hide();
   }, { passive: true });
   setInterval(() => bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === (window.state && window.state.view))), 400);
 }
-function themeBtn() {
-  if (!document.documentElement.classList.contains("site-nfsu") || document.getElementById("nfsu-theme")) return;
-  const host = document.querySelector(".nav-hamburger"); if (!host || !host.parentNode) return;
-  const b = document.createElement("button"); b.id = "nfsu-theme"; b.setAttribute("aria-label", "Switch light or dark mode"); b.textContent = "🌓"; b.onclick = () => window.__toggleTheme && window.__toggleTheme();
-  host.parentNode.insertBefore(b, host);
-}
-setTimeout(tabbar, 600); setTimeout(themeBtn, 800);
+setTimeout(tabbar, 600);
 Object.assign(window, { renderNfsuHome, renderNfsuMore,
   nfsuSetupLater: closeSetup,
   nfsuSetupNever: () => { localStorage.setItem("nfsu_setup_never", "1"); closeSetup(); },

@@ -505,20 +505,20 @@ async function _updateProHeaderUI(){
   // and coupon activations immediately without waiting for the 5-min cache to expire
   const isPro = await isProUser({ forceRefresh: true });
   ["pro-header-badge","go-pro-header-btn"].forEach(id=>{ const el=document.getElementById(id); if(el) el.remove(); });
-  const anchor = document.getElementById("sync-badge");
+  const anchor = document.getElementById("user-badge");
   if(!anchor || !anchor.parentNode) return;
   if(isPro){
     const badge = document.createElement("div");
     badge.id = "pro-header-badge";
     badge.className = "pro-badge";
-    badge.style.cssText = "margin-top:5px;cursor:default";
+    badge.style.cssText = "cursor:default";
     badge.innerHTML = "⭐ PRO MEMBER";
     badge.title = "You have an active Pro subscription — verified server-side";
     anchor.parentNode.insertBefore(badge, anchor.nextSibling);
   } else {
     const btn = document.createElement("button");
     btn.id = "go-pro-header-btn";
-    btn.style.cssText = "margin-top:5px;background:linear-gradient(135deg,#1a1200,#120e00);border:1px solid #FFE66D33;border-radius:12px;color:#FFE66D;padding:4px 11px;font-size:10px;font-family:'Inter',inherit;cursor:pointer;font-weight:700;letter-spacing:0.5px;display:block;transition:all 0.2s";
+    btn.style.cssText = "background:linear-gradient(135deg,#1a1200,#120e00);border:1px solid #FFE66D33;border-radius:12px;color:#FFE66D;padding:4px 11px;font-size:10px;font-family:'Inter',inherit;cursor:pointer;font-weight:700;letter-spacing:0.5px;display:block;transition:all 0.2s";
     btn.innerHTML = "⭐ Go Pro · ₹149/mo";
     btn.onclick = openProModal;
     btn.onmouseover = ()=>{ btn.style.borderColor="#FFE66D66"; btn.style.background="linear-gradient(135deg,#201800,#181000)"; };

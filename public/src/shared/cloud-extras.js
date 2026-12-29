@@ -3,6 +3,7 @@
 //   • feedback + question reports              • export / delete my data (POST /api/account)
 // Every function is best-effort: it returns quietly when the user is signed out or offline, and it
 // never throws into the UI. Firestore rules for these collections are in firestore.rules.
+import { forgetUser } from "../core/user-vault.js";
 import { AppStateShared } from "../core/app-state.js";
 import { API_BASE } from "../config/app-config.js";
 
@@ -145,6 +146,11 @@ export async function deleteMyAccount(confirmEmail) {
   const { GoogleAuthProvider, reauthenticateWithPopup, signOut } = await import("firebase/auth");
   await reauthenticateWithPopup(AppStateShared.currentUser, new GoogleAuthProvider());
   await callAccount({ action: "delete", confirmEmail });
+  try {
+    await forgetUser(AppStateShared.currentUser.uid);
+  } catch (_) {
+    /* storage blocked: localStorage is still cleared below */
+  }
   try {
     await signOut(AppStateShared.auth);
   } catch (_) {

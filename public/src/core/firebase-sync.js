@@ -1,3 +1,5 @@
+import { ownPath, setUserId, stripUser } from "./user-path.js";
+import { switchOwner } from "./user-vault.js";
 import { mergeLogs } from "../shared/merge-log.mjs";
 import { addPerCourseKeys, mergeFieldsFor } from "./sync-payload.js";
 import { CourseRuntime } from "./course-runtime.js";
@@ -165,7 +167,15 @@ async function initFirebase(){
       setTimeout(()=>{CourseRuntime.checkMaintenance();CourseRuntime.loadAnnouncement();},1200);
     }
 
-    onAuthStateChanged(AppStateShared.auth, user=>{
+    onAuthStateChanged(AppStateShared.auth, async user=>{
+      // Swap on-device data before anything reads or syncs it.
+      try{ if(await switchOwner(user?.uid)) return; }
+      catch(e){
+        console.error("[vault]",e);
+        if(user){ showToast("⚠️ Couldn't separate this account's data on this device, so you were not signed in.","alarm"); await signOut(AppStateShared.auth); return; }
+      }
+      setUserId(user?.uid);
+      history.replaceState(history.state, "", ownPath(location.pathname) + location.search);
       if(user){
         AppStateShared.currentUser=user;
         AppStateShared.syncUserId=user.uid;
@@ -691,7 +701,7 @@ async function loadAll(){
     '/course/cbse10': 'course:cbse10', '/course/cbse12': 'course:cbse12'
   };
   const _nr = document.documentElement.classList.contains('site-nfsu') && window.nfsuRoute ? window.nfsuRoute(window.location.pathname) : null;
-  const _initView = _nr ? _nr.view : (_routeMap[window.location.pathname] || state.view || 'dashboard');
+  const _initView = _nr ? _nr.view : (_routeMap[stripUser(window.location.pathname)] || state.view || 'dashboard');
   // Handle course deep-links: /course/jee → switchCourse('jee') then go to dashboard
   if(_nr){
     window.nfsuApply(_nr); CourseRuntime.switchView(_nr.view, false);
@@ -702,14 +712,14 @@ async function loadAll(){
     history.replaceState({view:'dashboard'}, '', '/');
   } else {
     CourseRuntime.switchView(_initView, false);
-    const _initSlug = _initView === 'dashboard' ? '/' : '/' + _initView;
+    const _initSlug = ownPath(_initView === 'dashboard' ? '/' : '/' + _initView);
     history.replaceState({view: _initView}, '', _initSlug);
   }
   // Handle browser back/forward
   window.addEventListener('popstate', (e) => {
     const _pr = document.documentElement.classList.contains('site-nfsu') && window.nfsuRoute ? window.nfsuRoute(window.location.pathname) : null;
     if(_pr){ window.nfsuApply(_pr); CourseRuntime.switchView(_pr.view, false); return; }
-    const v = (e.state && e.state.view) || _routeMap[window.location.pathname] || 'dashboard';
+    const v = (e.state && e.state.view) || _routeMap[stripUser(window.location.pathname)] || 'dashboard';
     if(v && v.startsWith('course:')){
       const _cid = v.split(':')[1];
       if(typeof switchCourse === 'function') switchCourse(_cid);
