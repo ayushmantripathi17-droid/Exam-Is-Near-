@@ -1,3 +1,5 @@
+import { weakAreas } from "../../../shared/weak-areas.mjs";
+import { CourseRuntime } from "../../../core/course-runtime.js";
 import { getStreak, getSubjectPct, getTotalHours } from "./exam-dates-actions.js";
 import { state } from "../../../core/app-state.js";
 import { getSubjects } from "../../../core/course-selector.js";
@@ -80,28 +82,26 @@ async function renderAnalytics(){
       ${nextAward?`<div class="an-muted" style="margin-top:12px">Next: ${nextAward.icon} ${nextAward.label} at ${nextAward.days} days — <b style="color:var(--txt)">${nextAward.days-streak}</b> to go</div>`:""}
     </div>`;
 
-    const subPcts = subs.map(s=>({s,pct:getSubjectPct(s.id)}));
-    subPcts.sort((a,b)=>a.pct-b.pct);
-    const weakest = subPcts[0];
-    const strongest = subPcts[subPcts.length-1];
-    const effScores = subs.map(s=>{
-      const h = subHours[s.id]||0;
-      const pct = getSubjectPct(s.id);
-      const eff = h>0 ? Math.round((pct/Math.max(h,0.1))*10)/10 : 0;
-      return{s,h,pct,eff};
-    }).filter(x=>x.h>0).sort((a,b)=>b.eff-a.eff);
-
-    const insightsHtml = strongest&&weakest?`
+    // Ranked by answers to practice questions, not by how much of the syllabus is ticked.
+    const areas=weakAreas(CourseRuntime.quizLog).filter(x=>x.status!=="Not enough data");
+    const scored=subs.map(sub=>{
+      const own=areas.filter(x=>x.subjectId===sub.id), n=own.reduce((t,x)=>t+x.answers,0);
+      return {s:sub, mastery:n?Math.round(own.reduce((t,x)=>t+x.mastery*x.answers,0)/n):null, covered:getSubjectPct(sub.id)};
+    }).sort((x,y)=>(x.mastery??101)-(y.mastery??101));
+    const tone=m=>m===null?"var(--mute)":m<45?"#FF6B35":m<70?"#FFB700":"#06D6A0";
+    const next=areas.filter(x=>x.status!=="Strong"&&subs.some(sub=>sub.id===x.subjectId)).slice(0,3);
+    // Every topic of one subject, with the questions that pulled it down.
+    const every=weakAreas(CourseRuntime.quizLog);
+    const missed=(id,topic)=>CourseRuntime.quizLog.filter(e=>e.subject===id).flatMap(e=>e.questions||[])
+      .filter(q=>!q.correct && String(q.topic||"").trim().toLowerCase()===topic.toLowerCase()).slice(0,3);
+    const detail=id=>every.filter(t=>t.subjectId===id).map(t=>`<div style="margin:10px 0 0 10px"><div class="an-row-h"><span>${esc(t.topic)}</span><b style="color:${t.status==="Not enough data"?"var(--mute)":tone(t.mastery)}">${t.status==="Not enough data"?t.status:t.status+" "+t.mastery+"%"}</b></div><div class="an-muted">${esc(t.why)}. ${esc(t.action)}.</div>${missed(id,t.topic).map(q=>`<div class="an-muted" style="margin-top:6px">✗ ${esc(q.q)}<br>Correct: ${esc(q.options?.[q.answer]??"")}${q.difficulty?` · ${esc(q.difficulty)}`:""}</div>`).join("")}</div>`).join("")||'<div class="an-muted" style="margin-top:8px">No practice recorded for this subject yet.</div>';
+    const insightsHtml=`
     <div class="an-card">
-      <div class="an-ch"><div class="an-lbl">🔍 SUBJECT INSIGHTS</div>${proBadge}</div>
-      <div class="an-ins">
-        <div class="an-in" style="--c:#06D6A0"><span class="ic">${strongest.s.icon}</span><em>Strongest</em><small>${esc(strongest.s.name)}</small><b>${strongest.pct}%</b></div>
-        <div class="an-in" style="--c:#FF6B35"><span class="ic">${weakest.s.icon}</span><em>Needs Focus</em><small>${esc(weakest.s.name)}</small><b>${weakest.pct}%</b></div>
-      </div>
-      ${effScores.length>0?`
-      <div class="an-lbl" style="margin:16px 0 10px">EFFICIENCY · % GAINED PER HOUR</div>
-      ${effScores.map(x=>`<div class="an-eff"><span>${x.s.icon} ${esc(x.s.name)}</span><b style="color:${x.eff>=5?'#06D6A0':x.eff>=2?'#FFE66D':'#FF6B35'}">${x.eff}%/hr</b></div>`).join("")}`:""}
-    </div>`:"";
+      <div class="an-ch"><div class="an-lbl">🔍 SUBJECT MASTERY · WEAKEST FIRST</div>${proBadge}</div>
+      <div class="an-muted" style="margin-bottom:10px">Tap a subject to see what is weakening it.</div>
+      ${scored.map(x=>`<details class="an-row" style="--c:${tone(x.mastery)}"><summary style="cursor:pointer;list-style:none"><div class="an-row-h"><span>${x.s.icon} ${esc(x.s.name)} ▾</span><b>${x.mastery===null?"Not enough practice":x.mastery+"%"}</b></div><div class="an-bar"><i style="width:${x.mastery??0}%"></i></div><div class="an-muted">Syllabus covered: ${x.covered}%</div></summary>${detail(x.s.id)}</details>`).join("")}
+      ${next.length?`<div class="an-lbl" style="margin:16px 0 8px">WORK ON NEXT</div>${next.map(x=>`<div class="an-eff"><span>${esc(x.topic)}<div class="an-muted">${esc(x.why)}. ${esc(x.action)}.</div></span><b style="color:${tone(x.mastery)}">${x.status}</b></div>`).join("")}`:""}
+    </div>`;
     proHtml=`<div class="an-two">${weeklyHtml}${awardsHtml}</div>${insightsHtml}`;
   }
 
@@ -110,7 +110,7 @@ async function renderAnalytics(){
     <div style="font-size:34px">📊</div>
     <div style="flex:1;min-width:0">
       <b>Advanced Analytics</b>
-      <span>Weekly reports · Streak awards · Subject insights · Efficiency scores</span>
+      <span>Weekly reports · Streak awards · Subject mastery · Topics to work on</span>
     </div>
     <div class="an-up">Upgrade ⭐</div>
   </div>` : "";

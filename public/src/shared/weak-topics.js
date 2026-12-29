@@ -5,6 +5,7 @@
 // No new Firestore fields, no new sync logic — pure derived view.
 // ══════════════════════════════════════════════════════════════
 
+import { weakAreas } from "./weak-areas.mjs";
 import { esc } from "../utils/helpers.js";
 
 const MIN_ATTEMPTS_TO_SURFACE = 1; // a topic needs at least one quiz attempt to be ranked
@@ -119,7 +120,11 @@ export function analyzePractice(quizLog){
 }
 
 /** Weakest specific topics; falls back to chapters for older practice history that has no topic tags. */
-export function getFocusTopics(subjects, limit = 3){
+export function getFocusTopics(subjects, limit = 3, quizLog = []){
+  const scored = weakAreas(quizLog.filter(e => e && e.total));
+  if (scored.length) return scored.filter(a => a.status !== "Strong" && a.status !== "Not enough data").slice(0, limit)
+    .map(a => ({ kind: "topic", name: a.topic, chapter: a.chapter || "All Chapters", subject: a.subjectId, subjectName: a.subject,
+      accuracy: a.mastery, note: `${a.status} · ${a.why}. ${a.action}.` }));
   const rank = (a, b) => a.accuracy - b.accuracy || b.total - a.total;
   const topics = [];
   subjects.forEach(s => s.topics.forEach(t => {
@@ -144,7 +149,7 @@ export function renderFocusAnalysis(quizLog){
   }
   const pcOf = p => p >= 70 ? "#06D6A0" : p >= 50 ? "#FFE66D" : "#FF6B35";
   const chLabel = n => n === "All Chapters" ? "Mixed chapters" : n;
-  const focus = getFocusTopics(subjects);
+  const focus = getFocusTopics(subjects, 5, quizLog);
   if (typeof window !== "undefined") window.__focusTopics = focus;
   const anyTopics = subjects.some(s => s.topics.length);
 
@@ -156,12 +161,12 @@ export function renderFocusAnalysis(quizLog){
       <div class="qz-log-c" style="color:${pcOf(t.accuracy)};border-color:${pcOf(t.accuracy)}">${t.accuracy}%</div>
       <div style="flex:1;min-width:0">
         <b>${esc(title)}</b>
-        <span class="s">${esc(where)} · ${t.correct}/${t.total} correct</span>
+        <span class="s">${esc(where)} · ${esc(t.note || `${t.correct}/${t.total} correct`)}</span>
       </div>
       <button class="qz-btn" style="padding:7px 12px;font-size:11.5px;color:var(--acc)" onclick="startFocusPractice(${i})">Practice →</button>
     </div></div>`;
   }).join("")
-    : `<div style="font-size:12.5px;color:#06D6A0;margin-bottom:6px">🌟 No weak topics right now — everything you've practiced is at ${STRONG_PCT}%+. Try harder chapters or 50-question sets.</div>`;
+    : `<div style="font-size:12.5px;color:var(--mute);margin-bottom:6px">No weak topics found yet. A topic is judged after 5 answers.</div>`;
 
   const subjHtml = subjects.slice().sort((a, b) => a.accuracy - b.accuracy).map(s => {
     const enough = s.total >= MIN_Q_FOR_RANKING;
@@ -184,7 +189,7 @@ export function renderFocusAnalysis(quizLog){
     ${focusHtml}
     <div class="qz-grp">Subject-wise accuracy</div>
     ${subjHtml}
-    <div style="font-size:10.5px;color:var(--mute)">Based on your practice history. Topics need ${MIN_Q_FOR_TOPIC}+ questions to be ranked.${anyTopics ? "" : " Practice a few new sets to see specific topics instead of whole chapters."}</div>
+    <div style="font-size:10.5px;color:var(--mute)">Topic scores need 5 answers, favour recent practice and discount lucky guesses.</div>
   </div>`;
 }
 

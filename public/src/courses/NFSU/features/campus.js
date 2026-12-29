@@ -1,4 +1,5 @@
 // Campus tools for the NFSU site: attendance, assignments, SGPA, timetable. Stored on this device only.
+import { getSubjects } from "../../../core/course-selector.js";
 import "./ocr.js";
 import { AppStateShared } from "../../../core/app-state.js";
 const KEY = "nfsu_campus_v1";

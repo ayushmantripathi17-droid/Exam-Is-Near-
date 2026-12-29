@@ -51,7 +51,7 @@ async function exportData(uid, email) {
 async function deleteAccount(decoded, confirmEmail) {
   const { uid } = decoded;
   const email = (decoded.email || "").toLowerCase();
-  if (email === SUPER) throw fail(400, "The super admin account cannot be deleted here.");
+  if (email === SUPER) throw fail(400, "This account cannot be deleted from the app.");
   if (!email || String(confirmEmail || "").toLowerCase() !== email) throw fail(400, "confirmEmail must match your account email.", "CONFIRM_EMAIL");
   if (!decoded.auth_time || Date.now() / 1000 - decoded.auth_time > REAUTH_WINDOW_S)
     throw fail(403, "Please sign in again, then retry deleting your account.", "REAUTH_REQUIRED");

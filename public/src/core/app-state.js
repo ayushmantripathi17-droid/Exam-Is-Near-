@@ -39,7 +39,7 @@ AppStateShared.auth = null;
 AppStateShared.storage = null;
 AppStateShared.currentUser = null;
 function isAdmin(){
-  return !!(AppStateShared.currentUser && AppStateShared.currentUser.email === 'ayushmantripathi17@gmail.com');
+  return false; // admins open the console by its address; no admin identity is shipped to the app
 }
 AppStateShared.syncUserId = null;
 AppStateShared.syncStatus = "offline";

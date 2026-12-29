@@ -173,6 +173,7 @@ async function activateProInDB(uid, { plan, amountPaidRupees, couponCode, orderI
       isPro: true,
       plan,
       planType: plan,
+      courseLock: true,
       amountPaid: amountPaidRupees,
       couponCode: couponCode || null,
       orderId: orderId || null,
@@ -251,7 +252,7 @@ async function processPayment({ orderId, paymentId, expectedUid = null, source, 
     tx.set(
       proRef,
       {
-        isPro: true, plan, planType: plan,
+        isPro: true, plan, planType: plan, courseLock: true,
         amountPaid: Math.round(amountPaise / 100),
         couponCode, orderId, paymentId,
         activatedAt: now, expiresAt, updatedAt: now,
