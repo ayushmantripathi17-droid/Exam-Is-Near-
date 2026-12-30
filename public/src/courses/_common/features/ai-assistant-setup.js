@@ -2,7 +2,7 @@ import { CourseRuntime } from "../../../core/course-runtime.js";
 import { isProUser, openProModal } from "./payments-pro.js";
 import { AppStateShared } from "../../../core/app-state.js";
 import { AiAssistantViewShared, _aiLoadSessions, _aiPersistCurrentSession, _aiSaveSessions, _aiSessionTitle, _aiSessions, getAIQuickPrompts, getAIWelcomeCards, renderAIMsgBubble } from "./ai-assistant-view.js";
-import { showToast } from "../../../utils/helpers.js";
+import { showToast, dayKey } from "../../../utils/helpers.js";
 import { API_BASE } from "../../../config/app-config.js";
 import { CBSE11_STREAMS, CBSE12_STREAMS, CourseSelectorShared, getSubjects } from "../../../core/course-selector.js";
 import { getDaysLeft, getExamDate, getSubjectPct, getTotalHours } from "./exam-dates-actions.js";
@@ -25,7 +25,7 @@ AiAssistantSetupShared.aiHistory = [];
 const FREE_AI_MSG_LIMIT  = 5;   // AI chat messages per session for free users
 const FREE_QUIZ_LIMIT    = 3;   // Quiz attempts per session for free users
 // [FIX C3] Daily-reset counters: reset when calendar date changes
-const _freeCounterDay = () => new Date().toISOString().split('T')[0];
+const _freeCounterDay = () => dayKey();
 function _initDailyCounter(key){
   try{
     const stored = JSON.parse(localStorage.getItem(key)||'null');

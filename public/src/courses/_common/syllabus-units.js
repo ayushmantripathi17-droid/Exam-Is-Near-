@@ -2,7 +2,7 @@
 // JEE: NTA JEE (Main) 2027 syllabus (topic level). NEET: NMC 2026 unit names (no 2027 notice yet).
 // Progress keys use topic position, so topics are only ever appended.
 // Row: [unit, [chapter ids], {chapterId|"+New chapter": "topic|topic"}]
-const OUT = "Not in the official syllabus (optional)";
+export const OUT = "Not in the official syllabus (optional)";
 const LAB_P = "Vernier Calipers|Screw Gauge|Simple Pendulum: Energy Dissipation Graph|Metre Scale: Mass by Principle of Moments|Young's Modulus of a Wire|Surface Tension by Capillary Rise & Detergents|Viscosity by Terminal Velocity|Speed of Sound by Resonance Tube|Specific Heat of Solid & Liquid by Mixtures|Resistivity using Metre Bridge|Resistance using Ohm's Law|Galvanometer by Half Deflection|Focal Length by Parallax: Mirrors & Convex Lens|Prism: Deviation vs Incidence|Glass Slab Refractive Index by Travelling Microscope|p-n Junction Characteristics|Zener Diode & Breakdown Voltage|Identifying Diode, LED, Resistor & Capacitor";
 const LAB_C = "Detection of N, S & Halogens|Tests for Hydroxyl, Carbonyl, Carboxyl & Amino Groups|Preparation of Mohr's Salt & Potash Alum|Preparation of Acetanilide, p-Nitroacetanilide, Aniline Yellow & Iodoform|Titrations: Acids, Bases & Indicators|Titrations: Oxalic Acid and Mohr's Salt vs KMnO4|Salt Analysis: Cations|Salt Analysis: Anions|Enthalpy of Solution of CuSO4|Enthalpy of Neutralisation|Lyophilic & Lyophobic Sols|Kinetics of Iodide with H2O2";
 const PHY = (names, c) => names.map((n, i) => [n, c[i][0], c[i][1]]);

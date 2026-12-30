@@ -57,6 +57,7 @@ module.exports = async (req, res) => {
       result: { month, totalCaptured, totalFee, totalTax, settled, settlements, txCount: captured.length },
     });
   } catch (e) {
-    res.status(500).json({ error: { message: "Razorpay fees fetch failed: " + e.message } });
+    console.error(e);
+    res.status(500).json({ error: { message: "Request failed. Please try again." } });
   }
 };

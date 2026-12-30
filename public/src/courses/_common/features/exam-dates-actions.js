@@ -1,9 +1,10 @@
+import { OUT } from "../syllabus-units.js";
 import { ownPath } from "../../../core/user-path.js";
 import { CourseRuntime } from "../../../core/course-runtime.js";
 import { CourseSelectorShared, getSubjects } from "../../../core/course-selector.js";
 import { AppStateShared, state } from "../../../core/app-state.js";
 import { render } from "../ui/render-core.js";
-import { genId, showToast, today } from "../../../utils/helpers.js";
+import { genId, showToast, today, dayKey } from "../../../utils/helpers.js";
 import { njState } from "../../../shared/exam-hub-state.js";
 import { pomCleanupFS } from "./pomodoro-full.js";
 import { loadAdminMaterials } from "./files-materials.js";
@@ -32,19 +33,20 @@ function getSubjectPct(sid){
   const sub=getSubjects().find(s=>s.id===sid);
   if(!sub) return 0;
   let total=0,done=0;
-  sub.units.forEach(u=>u.topics.forEach((_,i)=>{total++;if(state.progress[`${sid}-${u.id}-${i}`])done++;}));
+  sub.units.filter(u=>u.group!==OUT).forEach(u=>u.topics.forEach((_,i)=>{total++;if(state.progress[`${sid}-${u.id}-${i}`])done++;}));
   return total?Math.round((done/total)*100):0;
 }
 function getTotalPct(){
   let total=0,done=0;
-  getSubjects().forEach(s=>s.units.forEach(u=>u.topics.forEach((_,i)=>{total++;if(state.progress[`${s.id}-${u.id}-${i}`])done++;})));
+  getSubjects().forEach(s=>s.units.filter(u=>u.group!==OUT).forEach(u=>u.topics.forEach((_,i)=>{total++;if(state.progress[`${s.id}-${u.id}-${i}`])done++;})));
   return total?Math.round((done/total)*100):0;
 }
 function getTotalHours(){return Object.values(state.studyLog).reduce((s,d)=>s+(d.hours||0),0);}
 function getStreak(){
   let streak=0;const d=new Date();
+  if(!(state.studyLog[dayKey(d)]?.hours > 0)) d.setDate(d.getDate()-1); // today is not over yet
   while(streak<366){
-    const k=d.toISOString().split("T")[0];
+    const k=dayKey(d);
     if(state.studyLog[k]?.hours>0){streak++;d.setDate(d.getDate()-1);}else break;
   }
   return streak;
@@ -133,6 +135,7 @@ function _updatePageMeta(v){
 }
 
 function switchView(v, pushState=true){
+  if(v === 'alarms') v = 'pomodoro'; // alarms removed
   if(v === 'neetjee') v = 'dashboard'; // hub removed
   if(String(v).startsWith('rank')) v = 'dashboard';
   // [FIX C8] Clean up Pomodoro fullscreen interval on nav away

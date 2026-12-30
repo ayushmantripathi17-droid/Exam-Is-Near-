@@ -43,6 +43,7 @@ module.exports = async (req, res) => {
       },
     });
   } catch (e) {
-    res.status(500).json({ error: { message: "Status check failed: " + e.message } });
+    console.error(e);
+    res.status(500).json({ error: { message: "Request failed. Please try again." } });
   }
 };

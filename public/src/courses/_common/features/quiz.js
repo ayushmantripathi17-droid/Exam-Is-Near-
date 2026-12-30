@@ -305,7 +305,7 @@ function renderQuiz(){
     body=`<div class="qz-empty">
         <div class="e">🧠</div><b>AI-Powered Practice</b>
         <p>Select a subject and click "Start Practice" to test yourself!</p>
-        ${CourseRuntime._proStatusCache?"":"<div class='qz-free'>Free: "+Math.max(0,FREE_QUIZ_LIMIT-AiAssistantSetupShared.freeQuizCount)+" practice attempts left this session · <span onclick='openProModal()'>Go Pro for unlimited ⭐</span></div>"}
+        ${CourseRuntime._proStatusCache?"":"<div class='qz-free'>Free: "+Math.max(0,FREE_QUIZ_LIMIT-AiAssistantSetupShared.freeQuizCount)+" practice attempts left today · <span onclick='openProModal()'>Go Pro for unlimited ⭐</span></div>"}
       </div>`;
   } else if(quizState.done){
     const ratio=quizState.score/total;
@@ -445,7 +445,7 @@ function renderQuiz(){
     <div class="qz-h2">Test yourself chapter by chapter with AI-generated questions.</div>
     <div class="qz-setup">
       <div><label>SUBJECT</label><select onchange="quizState.subSel=this.value;quizState.unitSel='';render()"><option value="">— Select Subject —</option>${subOpts}</select></div>
-      <div><label>CHAPTER</label><select onchange="quizState.unitSel=this.value"><option value="">All Chapters</option>${unitOpts}</select></div>
+      <div><label>UNIT</label><select onchange="quizState.unitSel=this.value"><option value="">All Units</option>${unitOpts}</select></div>
       <div><label>QUESTIONS</label><select onchange="quizState.countSel=this.value">${cntOpts}</select></div>
       <button class="qz-btn p" onclick="startQuiz(quizState.unitSel||null, quizState.countSel||15)" ${quizState.generating||!quizState.subSel?"disabled":""}>${quizState.generating?"⏳ Generating…":"✨ Start Practice"}</button>
     </div>

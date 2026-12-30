@@ -12,8 +12,12 @@ export function genId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
+export function dayKey(d = new Date()) {
+  const two = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; // local date
+}
 export function today() {
-  return new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
+  return dayKey();
 }
 
 // ── HTML escaping (prevent XSS in manual innerHTML) ────────────

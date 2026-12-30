@@ -3,7 +3,7 @@ import { CourseRuntime } from "../../../core/course-runtime.js";
 import { getStreak, getSubjectPct, getTotalHours } from "./exam-dates-actions.js";
 import { state } from "../../../core/app-state.js";
 import { getSubjects } from "../../../core/course-selector.js";
-import { today, esc } from "../../../utils/helpers.js";
+import { today, esc, dayKey } from "../../../utils/helpers.js";
 import { isProUser } from "./payments-pro.js";
 
 // ══════════════════════════════════════════════════════════════
@@ -23,7 +23,7 @@ async function renderAnalytics(){
     const cells=[];
     for(let i=29;i>=0;i--){
       const d=new Date(); d.setDate(d.getDate()-i);
-      const k=d.toISOString().split("T")[0];
+      const k=dayKey(d);
       const h=(state.studyLog[k]?.hours)||0;
       const intensity=Math.min(1,h/4);
       const isToday=k===today();

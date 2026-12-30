@@ -16,7 +16,7 @@ import { AppStateShared, state } from "../../../core/app-state.js";
 import { RINGTONES, selectedRingtone, updateTimerDisplay } from "../features/clock-alarms-timer.js";
 import { loadAIChatHistory } from "../features/ai-assistant-setup.js";
 import { updateDriveBadge, updateSyncBadge, updateUserBadge } from "../../../core/firebase-sync.js";
-import { esc, today } from "../../../utils/helpers.js";
+import { esc, today, dayKey } from "../../../utils/helpers.js";
 import { CBSE11_STREAMS, CBSE12_STREAMS, CourseSelectorShared, getSubjects } from "../../../core/course-selector.js";
 import { _examDateToISO, getDaysLeft, getExamDate, getStreak, getSubjectPct, getTotalHours, getTotalPct } from "../features/exam-dates-actions.js";
 import { MOODS, MOOD_LABELS } from "../../../shared/app-constants.js";
@@ -56,7 +56,7 @@ async function _doRender(){
     setTimeout(()=>{ sl.classList.add('hidden'); setTimeout(()=>{ sl.style.display='none'; },500); }, _delay);
   }
   const c=document.getElementById("main-content");
-  const views={dashboard:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuHome():renderDashboard(),subjects:renderSubjects,alarms:renderAlarms,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuProfile():renderProfile(),campus:()=>window.renderCampusPage("attendance"),attendance:()=>window.renderCampusPage("attendance"),assignments:()=>window.renderCampusPage("tasks"),sgpa:()=>window.renderCampusPage("grades"),timetable:()=>window.renderCampusPage("timetable"),goals:()=>window.renderCampusPage("goals"),more:()=>window.renderNfsuMore()};
+  const views={dashboard:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuHome():renderDashboard(),subjects:renderSubjects,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuProfile():renderProfile(),campus:()=>window.renderCampusPage("attendance"),attendance:()=>window.renderCampusPage("attendance"),assignments:()=>window.renderCampusPage("tasks"),sgpa:()=>window.renderCampusPage("grades"),timetable:()=>window.renderCampusPage("timetable"),goals:()=>window.renderCampusPage("goals"),more:()=>window.renderNfsuMore()};
   if(!c) return;
   const fn=views[state.view]||renderDashboard;
   try{
@@ -72,7 +72,7 @@ async function _doRender(){
       <button class="btn-gold" onclick="switchView('dashboard')" style="padding:10px 24px">← Go to Dashboard</button>
     </div>`;
   }
-  if(state.view==="alarms") updateTimerDisplay();
+  document.querySelectorAll('#tabbar button').forEach(b=>{const on=b.dataset.view===state.view||(b.dataset.view==='more'&&!['dashboard','subjects','quiz','pomodoro'].includes(state.view));on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');});
   if(state.view==="ai") loadAIChatHistory();
   updateSyncBadge();
   updateDriveBadge();
@@ -280,7 +280,6 @@ function renderDashboard(){
   const subs=getSubjects();
   const dl=(id)=>getDaysLeft(getExamDate(id));
   const nextExam=subs.filter(s=>dl(s.id)!==null&&dl(s.id)>=0).slice().sort((a,b)=>dl(a.id)-dl(b.id))[0]||null;
-  const activeAlarms=state.alarms.filter(a=>a.enabled).length;
   const streak=getStreak();
   const dailyGoal=parseFloat(localStorage.getItem('st_dailyGoal')||'6');
   const todayHours=state.hoursToday||0;
@@ -312,7 +311,7 @@ function renderDashboard(){
 
   const streakBar=Array.from({length:7},(_,i)=>{
     const d=new Date(); d.setDate(d.getDate()-6+i);
-    const k=d.toISOString().split('T')[0];
+    const k=dayKey(d);
     const has=state.studyLog[k]?.hours>0;
     const isToday=k===today();
     return `<div class="ov-day" title="${k}">
@@ -418,7 +417,7 @@ function renderDashboard(){
         </div>
         <div class="ov-hero-r">
           <div class="ov-hero-t">Keep grinding! 💪</div>
-          <div class="ov-hero-s">${nextExam?"Next: "+esc(nextExam.name)+(nd!==null?" in "+nd+"d":""):"No exams set"} · ${activeAlarms} active alarm${activeAlarms!==1?"s":""}</div>
+          <div class="ov-hero-s">${nextExam?"Next: "+esc(nextExam.name)+(nd!==null?" in "+nd+"d":""):"No exams set"}</div>
           <div class="ov-stats">
             ${[["⏱️",getTotalHours()+"h","Logged"],["🔥",streak+"d","Streak"],["📁",state.files.length,"Files"]].map(([ic,v,l])=>`<div class="ov-stat"><b>${ic} ${v}</b><span>${l}</span></div>`).join("")}
           </div>
@@ -605,157 +604,6 @@ function renderSubjects(){
 
 
 // ── ALARMS ───────────────────────────────────────────────────
-function renderAlarms(){
-  const timerTotal=state.timerMode==="study"?25*60:state.timerMode==="short"?5*60:15*60;
-  const timerPct=state.timerSeconds/timerTotal;
-  const circ=2*Math.PI*54;
-  const offset=circ*(1-timerPct);
-  const timerMin=Math.floor(state.timerSeconds/60);
-  const timerSec=state.timerSeconds%60;
-  const notifOn=typeof Notification!=='undefined'&&Notification.permission==='granted';
-
-  const alarmList=state.alarms.length===0?`<div class="al-empty"><div style="font-size:44px;margin-bottom:8px">⏰</div><b>No alarms set yet</b><span>Create one above or add the 50 smart presets.</span></div>`:
-    `<div class="al-list">${state.alarms.map(a=>`
-      <div class="al-item ${a.enabled?"on":""} alarm-item ${a.enabled?"active-alarm":""}">
-        <div class="al-ic">${a.enabled?"⏰":"🔕"}</div>
-        <div class="al-info">
-          <div class="al-time">${esc(a.time)}</div>
-          <div class="al-lbl">${esc(a.label)}${a.repeat?" · Repeats":""}${a.ringtone?" · "+RINGTONES.find(r=>r.id===a.ringtone)?.name.split(" ")[0]:""}</div>
-        </div>
-        <button class="alarm-toggle ${a.enabled?"on":""}" onclick="toggleAlarm('${a.id}')" title="${a.enabled?"Disable":"Enable"}"></button>
-        <button class="al-del" onclick="deleteAlarm('${a.id}')" title="Delete">🗑️</button>
-      </div>`).join("")}</div>`;
-
-  const css=`<style>
-.al{--line:var(--border-2,#2a2a3a);--surf:var(--surface,#0f0f18);--mute:var(--text-5,#777);--txt:var(--text,#eee);--acc:var(--gold,#FFE66D);max-width:1000px;margin:0 auto}
-.al *{box-sizing:border-box}
-.al-h1{font-size:26px;font-weight:800;letter-spacing:-.5px;color:var(--txt);line-height:1.1}
-.al-h2{font-size:13px;color:var(--mute);margin:6px 0 18px}
-.al-card{background:var(--glass-bg,var(--surf));border:1px solid var(--line);border-radius:20px;padding:20px}
-.al-lbl-s{font-size:10px;font-weight:800;letter-spacing:1.6px;color:var(--mute);margin-bottom:12px}
-.al-top{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-@media(max-width:760px){.al-top{grid-template-columns:1fr}}
-.al-timer{text-align:center;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,#FF6B35 18%,transparent),transparent 65%),var(--glass-bg,var(--surf))}
-.al-seg{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:color-mix(in srgb,var(--txt) 6%,transparent);border:1px solid var(--line);margin-bottom:18px}
-.al-seg button{border:none;background:none;color:var(--mute);padding:8px 14px;border-radius:99px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;transition:.2s}
-.al-seg button.on{background:#FF6B35;color:#fff;box-shadow:0 6px 16px -6px #FF6B35}
-.al-ring{position:relative;width:170px;height:170px;margin:0 auto 18px}
-.al-ring svg{transform:rotate(-90deg);display:block}
-.al-ring-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.al-ring-t #timer-display{font-size:36px;font-weight:800;color:#FF6B35;font-family:'JetBrains Mono',monospace;letter-spacing:-1px}
-.al-ring-t span{font-size:10px;letter-spacing:2px;color:var(--mute);margin-top:2px}
-.al-btns{display:flex;justify-content:center;gap:10px}
-.al-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--surf);color:var(--text-2,#ccc);padding:11px 18px;border-radius:12px;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer;transition:.2s}
-.al-btn:hover{border-color:var(--acc);transform:translateY(-1px)}
-.al-btn.p{background:linear-gradient(135deg,#FFE66D,#ffb700);color:#12100a;border-color:transparent;box-shadow:0 6px 18px -6px #FFB70088;padding:11px 26px}
-.al-form{display:grid;gap:12px}
-.al-form label{display:block;font-size:10px;font-weight:800;letter-spacing:1.4px;color:var(--mute);margin-bottom:6px}
-.al-row2{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
-.al-form input:not([type=checkbox]),.al-form select{width:100%;margin:0;border-radius:12px;padding:11px 13px}
-.al-chk{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text-3,#aaa);cursor:pointer}
-.al-chk input{width:auto!important;accent-color:#FFE66D}
-.al-tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
-@media(max-width:760px){.al-tiles{grid-template-columns:1fr}}
-.al-tile{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px}
-.al-tile b{display:block;font-size:13.5px;color:var(--txt)}
-.al-tile span{font-size:11.5px;color:var(--mute);line-height:1.4}
-.al-sec{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
-.al-sec h3{margin:0;font-size:16px;font-weight:800;color:var(--txt);letter-spacing:-.3px}
-.al-count{font-size:12px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);padding:3px 11px;border-radius:99px}
-.al-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-.al-item{display:flex;align-items:center;gap:13px;padding:14px 16px;background:var(--glass-bg,var(--surf));border:1px solid var(--line);border-radius:16px;transition:.2s}
-.al-item.on{border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
-.al-item:hover{transform:translateY(-2px)}
-.al-ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--txt) 6%,transparent);flex-shrink:0}
-.al-item.on .al-ic{background:color-mix(in srgb,var(--acc) 16%,transparent)}
-.al-info{flex:1;min-width:0}
-.al-time{font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;letter-spacing:-.5px;color:var(--mute)}
-.al-item.on .al-time{color:var(--acc)}
-.al-lbl{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.al-del{background:none;border:none;cursor:pointer;font-size:15px;opacity:.55;padding:6px;border-radius:8px;transition:.2s}
-.al-del:hover{opacity:1;background:#ff5c5c18}
-.al-empty{text-align:center;padding:40px 16px;border:1.5px dashed var(--line);border-radius:18px;color:var(--mute)}
-.al-empty b{display:block;color:var(--txt);font-size:15px;margin-bottom:4px}
-.al-empty span{font-size:12.5px}
-</style>`;
-
-  return`${css}<div class="al fade-in">
-    <div class="al-h1">Alarms & Timer</div>
-    <div class="al-h2">Focus sessions and daily study reminders.</div>
-
-    <div class="al-top">
-      <div class="al-card al-timer">
-        <div class="al-lbl-s">🍅 POMODORO TIMER</div>
-        <div class="al-seg">
-          ${[["study","25 min","🎯"],["short","5 min","☕"],["long","15 min","🧘"]].map(([m,l,ic])=>`<button class="${state.timerMode===m?"on":""}" onclick="setTimerMode('${m}')">${ic} ${l}</button>`).join("")}
-        </div>
-        <div class="al-ring">
-          <svg width="170" height="170" viewBox="0 0 140 140">
-            <circle cx="70" cy="70" r="54" fill="none" stroke="currentColor" style="color:color-mix(in srgb,var(--txt) 9%,transparent)" stroke-width="8"/>
-            <circle id="timer-ring-fill" cx="70" cy="70" r="54" fill="none" stroke="#FF6B35" stroke-width="8"
-              stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round" class="timer-ring"/>
-          </svg>
-          <div class="al-ring-t">
-            <div id="timer-display" style="${state.timerRunning?"animation:countdownPulse 1s ease-in-out infinite":""}">${String(timerMin).padStart(2,"0")}:${String(timerSec).padStart(2,"0")}</div>
-            <span>${state.timerMode==="study"?"FOCUS":state.timerMode==="short"?"BREAK":"LONG BREAK"}</span>
-          </div>
-        </div>
-        <div class="al-btns">
-          ${!state.timerRunning
-            ?`<button class="al-btn p" onclick="startTimer()">▶ Start</button>`
-            :`<button class="al-btn" onclick="pauseTimer()">⏸ Pause</button>`}
-          <button class="al-btn" onclick="resetTimer(${timerTotal})">↺ Reset</button>
-        </div>
-      </div>
-
-      <div class="al-card">
-        <div class="al-lbl-s">⏰ SET NEW ALARM</div>
-        <div class="al-form">
-          <div class="al-row2">
-            <div><label>TIME</label><input type="time" id="al-time" value="07:00"/></div>
-            <div><label>LABEL</label><input id="al-label" placeholder="Morning Study, Break, etc." value="Study Time"/></div>
-          </div>
-          <div>
-            <label>RINGTONE</label>
-            <select id="al-ringtone" onchange="setRingtone(this.value)" style="font-size:12.5px">
-              ${RINGTONES.map(r=>`<option value="${r.id}" ${selectedRingtone===r.id?"selected":""}>${r.name} — ${r.desc}</option>`).join("")}
-            </select>
-          </div>
-          <label class="al-chk" for="al-repeat" style="margin:0;font-size:13px;letter-spacing:0;font-weight:500"><input type="checkbox" id="al-repeat"/> Repeat daily</label>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="al-btn p" onclick="saveNewAlarm()">+ Set Alarm</button>
-            <button class="al-btn" onclick="setRingtone(document.getElementById('al-ringtone').value)">🔔 Preview Sound</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="al-tiles">
-      <div class="al-card al-tile">
-        <div><b style="color:#4ECDC4">🔔 Browser Notifications</b><span>Get a popup even when the app is in the background</span></div>
-        <button class="al-btn" onclick="
-          if(!('Notification' in window)){showToast('⚠️ Notifications not supported on this browser','alarm');return;}
-          Notification.requestPermission().then(p=>{
-            if(p==='granted') showToast('✅ Notifications enabled!','success');
-            else showToast('⚠️ Notifications blocked. Allow in browser settings.','alarm');
-            render();
-          })">${notifOn?'✅ Notifications On':'Enable'}</button>
-      </div>
-      <div class="al-card al-tile">
-        <div><b style="color:var(--gold,#FFE66D)">⏰ 50 Smart Study Alarms</b><span>Ready-made daily schedule with Pomodoro, breaks &amp; bedtime</span></div>
-        <button class="al-btn p" style="padding:10px 16px" onclick="if(confirm('Add 50 preset study alarms to your schedule?'))addPresetAlarms()">+ Add 50</button>
-      </div>
-    </div>
-
-    <div class="al-sec"><h3>Your Alarms</h3><span class="al-count">${state.alarms.length}</span></div>
-    ${alarmList}
-
-    <div style="margin-top:18px;text-align:center">
-      <button class="al-btn" onclick="triggerAlarm({label:'Test Alarm',time:'Now'})">🔔 Test Alarm Sound</button>
-    </div>
-  </div>`;
-}
-
 // ── LOG ───────────────────────────────────────────────────────
 function renderLog(){
   const subsAll=getSubjects();
@@ -841,8 +689,8 @@ function renderLog(){
 // ══════════════════════════════════════════════════════════════
 // FILE FUNCTIONS
 
-export { _doRender, _renderResolvers, _renderTimer, render, renderAlarms, renderDashboard, renderLog, renderSubjects, renderSync };
+export { _doRender, _renderResolvers, _renderTimer, render, renderDashboard, renderLog, renderSubjects, renderSync };
 
 if (typeof window !== "undefined") {
-  Object.assign(window, { _doRender, _renderResolvers, _renderTimer, render, renderAlarms, renderDashboard, renderLog, renderSubjects, renderSync });
+  Object.assign(window, { _doRender, _renderResolvers, _renderTimer, render, renderDashboard, renderLog, renderSubjects, renderSync });
 }

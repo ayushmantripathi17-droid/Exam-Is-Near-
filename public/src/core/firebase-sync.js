@@ -1,3 +1,4 @@
+import { applySynced, collectSynced, writeSynced } from "./synced.mjs";
 import { ownPath, setUserId, stripUser } from "./user-path.js";
 import { switchOwner } from "./user-vault.js";
 import { recheck, startBackup, stopBackup } from "./cloud-backup.js";
@@ -427,6 +428,7 @@ async function subscribeToFirestore(){
         if(snap.exists()){
           _firestoreUpdating = true; // suppress S() → pushToFirebase during remote apply
           const remote=snap.data();
+          applySynced(remote);
           const keys=["progress","studyLog","mood","hoursToday","subjectNotes","materials","alarms",
                       "pomSubjectHours","examDateOverrides",
                       "subjectSections","activeSectionTab","subjectDriveFolders",
@@ -585,6 +587,7 @@ async function pushToFirebase(){
       flashLog:(CourseRuntime.flashLog||[]).slice(0, CourseRuntime.FLASH_LOG_MAX),
       updatedAt:Date.now()
     };
+    Object.assign(raw, collectSynced()); // data saved with saveSynced()
     const data=sanitizeForFirestore(raw);
     // Per-course copies (see sync-payload.js); the unsuffixed fields stay as the shared fallback.
     addPerCourseKeys(data, CourseSelectorShared.activeCourse);
@@ -624,6 +627,13 @@ let _firestoreUpdating = false;
 function S(k,v){
   LS(k,v);
   if(_firestoreUpdating) return; // skip push — data came FROM Firestore
+  clearTimeout(S._timer);
+  S._timer=setTimeout(pushToFirebase,1200);
+}
+
+// For new features: saves on this device and syncs to the signed-in account.
+export function saveSynced(name, value){
+  writeSynced(name, value);
   clearTimeout(S._timer);
   S._timer=setTimeout(pushToFirebase,1200);
 }

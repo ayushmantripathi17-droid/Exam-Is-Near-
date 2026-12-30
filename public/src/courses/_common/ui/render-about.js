@@ -1,7 +1,7 @@
 import { loadAll } from "../../../core/firebase-sync.js";
 import { checkShareLinkOnLoad } from "../features/files-materials.js";
 import { CourseSelectorShared, showCourseSelector } from "../../../core/course-selector.js";
-import { checkAlarms, updateClock } from "../features/clock-alarms-timer.js";
+import { updateClock } from "../features/clock-alarms-timer.js";
 
 // ══════════════════════════════════════════════════════════════
 function renderAbout(){
@@ -135,7 +135,7 @@ if("Notification" in window && Notification.permission==="default"){
 }
 
 // Clock — every second
-setInterval(()=>{updateClock();checkAlarms();},1000);
+setInterval(()=>{updateClock();},1000);
 updateClock();
 
 // ══════════════════════════════════════════════════════════════

@@ -1,3 +1,4 @@
+import { applyOfficialUnits } from "../courses/_common/syllabus-units.js";
 import { stripUser } from "./user-path.js";
 import { applyOverrides } from "./course-overrides.js";
 import { CourseRuntime } from "./course-runtime.js";
@@ -380,6 +381,12 @@ if (CourseSelectorShared.activeCourse && CourseSelectorShared.activeCourse.start
 }
 
 function getSubjects(){
+  const list = rawSubjects();
+  list.forEach(applyOfficialUnits); // same topic list on every screen
+  return list;
+}
+
+function rawSubjects(){
   if(!CourseSelectorShared.activeCourse || CourseSelectorShared.activeCourse === "nfsu") return SUBJECTS_NFSU;
   if(CourseSelectorShared.activeCourse === "nfsu1") return SUBJECTS_NFSU1;
   if(CourseSelectorShared.activeCourse === "nfsu3") return SUBJECTS_NFSU3;

@@ -19,6 +19,7 @@ module.exports = async (req, res) => {
     const result = await runLegalUpdatesRefresh();
     res.status(200).json({ result });
   } catch (e) {
-    res.status(500).json({ error: { message: e.message } });
+    console.error(e);
+    res.status(500).json({ error: { message: "Request failed. Please try again." } });
   }
 };

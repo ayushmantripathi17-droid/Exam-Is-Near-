@@ -121,6 +121,7 @@ module.exports = async (req, res) => {
     }
     res.status(200).json({ result: { success: true, isPro: true, plan: "trial", planType: "trial", expiresAt: outcome.expiresAt } });
   } catch (e) {
-    res.status(500).json({ error: { message: "Activation failed: " + e.message } });
+    console.error(e);
+    res.status(500).json({ error: { message: "Request failed. Please try again." } });
   }
 };

@@ -1,6 +1,6 @@
 import { CourseRuntime } from "../core/course-runtime.js";
 import { AppStateShared } from "../core/app-state.js";
-import { showToast } from "../utils/helpers.js";
+import { showToast, dayKey } from "../utils/helpers.js";
 import { API_BASE } from "../config/app-config.js";
 import { CBSE12_STREAMS, CourseSelectorShared, getSubjects } from "../core/course-selector.js";
 import { friendlyAiError, friendlyNetworkError } from "../utils/errors.js";
@@ -21,7 +21,7 @@ let aiHistory = [];
 const FREE_AI_MSG_LIMIT  = 5;   // AI chat messages per session for free users
 const FREE_QUIZ_LIMIT    = 3;   // Quiz attempts per session for free users
 // [FIX C3] Daily-reset counters: reset when calendar date changes
-const _freeCounterDay = () => new Date().toISOString().split('T')[0];
+const _freeCounterDay = () => dayKey();
 function _initDailyCounter(key){
   try{
     const stored = JSON.parse(localStorage.getItem(key)||'null');

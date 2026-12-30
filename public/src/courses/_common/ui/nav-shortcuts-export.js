@@ -44,7 +44,7 @@ document.addEventListener("keydown",(e)=>{
   // Global shortcuts
   if(e.ctrlKey||e.metaKey) return; // Don't override browser shortcuts
   const shortcutMap={
-    '1':'dashboard','2':'subjects','3':'alarms','4':'pomodoro',
+    '1':'dashboard','2':'subjects','3':'files','4':'pomodoro',
     '5':'flashcards','6':'quiz','7':'ai','8':'analytics',
     'l':'log','f':'files','s':'sync'
   };

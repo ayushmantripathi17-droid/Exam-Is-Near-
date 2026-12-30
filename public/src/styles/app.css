@@ -899,3 +899,15 @@ html.site-nfsu[data-theme="dark"] [style*="--c:#118AB2"]{--c:#5ec9ec!important}
 
 /* Messages must show above sheets and dialogs, or errors look like nothing happened */
 #toast{z-index:2147483000!important}
+
+/* Bottom bar: main sections within thumb reach on phones */
+#tabbar{display:none}
+@media (max-width:700px){
+  html:not(.site-nfsu) #tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:200;background:var(--card,#fff);border-top:1px solid var(--border-2,#8884);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html:not(.site-nfsu) body{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+  html:not(.site-nfsu) body:not(.ai-fullscreen-view) .nav-hamburger{display:none!important}
+  body.ai-fullscreen-view #tabbar{display:none!important}
+  #tabbar button{flex:1;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--text-5,#777);font-family:inherit;font-size:11px;font-weight:600;line-height:1;cursor:pointer}
+  #tabbar button[aria-current]{color:var(--gold,#b7791f)}
+  [data-theme="light"] #tabbar button[aria-current]{color:#8a5a00}
+}

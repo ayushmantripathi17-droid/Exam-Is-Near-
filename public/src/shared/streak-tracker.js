@@ -1,3 +1,4 @@
+import { dayKey } from "../utils/helpers.js";
 // ══════════════════════════════════════════════════════════════
 // STREAK TRACKER — shared across JEE / NEET / CBSE / NFSU
 // The raw day-count streak already lived in each course's
@@ -20,8 +21,9 @@ export const STREAK_MILESTONES = [
 /** Current consecutive-day streak from a studyLog object ({date: {hours,...}}). */
 export function getCurrentStreak(studyLog){
   let streak = 0; const d = new Date();
+  if(!(studyLog[dayKey(d)]?.hours > 0)) d.setDate(d.getDate()-1); // today is not over yet
   while (streak < 1000){
-    const k = d.toISOString().split("T")[0];
+    const k = dayKey(d);
     if (studyLog[k]?.hours > 0){ streak++; d.setDate(d.getDate()-1); }
     else break;
   }

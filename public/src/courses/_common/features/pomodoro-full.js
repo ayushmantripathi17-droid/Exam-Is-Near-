@@ -369,6 +369,8 @@ function renderPomodoro(){
 
   const css=`<style>
 .pm{--line:var(--border-2,#2a2a3a);--surf:var(--surface,#0f0f18);--mute:var(--text-5,#777);--txt:var(--text,#eee);--acc:var(--gold,#FFE66D);--rc:${ringColor};width:100%;padding:8px 4px 40px}
+[data-theme="light"] .pm{--rc:color-mix(in srgb,${ringColor} 55%,#000);--gold:#8a5a00;--acc:#8a5a00}
+@media (hover:none){.pm-hint{display:none}}
 .pm *{box-sizing:border-box}
 .pm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .pm-h1{font-size:26px;font-weight:800;letter-spacing:-.5px;color:var(--txt);line-height:1.1}
