@@ -2,7 +2,8 @@
   "name": "Exam Is Near — Study Smart",
   "short_name": "Exam Is Near",
   "description": "AI-powered study companion by ArkSetu. Pomodoro, flashcards, quiz mode, analytics & more.",
-  "start_url": "/index.html",
+  "id": "/index.html",
+  "start_url": "/app",
   "display": "standalone",
   "background_color": "#08080f",
   "theme_color": "#08080f",
@@ -40,14 +41,14 @@
       "name": "Study Overview",
       "short_name": "Overview",
       "description": "Open study dashboard",
-      "url": "/index.html#dashboard",
+      "url": "/app#dashboard",
       "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
       "name": "AI Tutor",
       "short_name": "AI Tutor",
       "description": "Ask the AI study assistant",
-      "url": "/index.html#ai",
+      "url": "/app#ai",
       "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]

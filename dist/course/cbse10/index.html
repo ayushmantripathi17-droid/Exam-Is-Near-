@@ -66,7 +66,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="Exam Is Near"/>
-<link rel="manifest" href="/assets/manifest-BUvRDW2B.json"/>
+<link rel="manifest" href="/assets/manifest-7Ui2nDRs.json"/>
 
 <!-- App Icons — Google uses the 16x16 or 32x32 favicon.png at root for search results -->
 <!-- IMPORTANT: favicon.ico must physically exist at /favicon.ico in public/ folder -->
@@ -239,18 +239,17 @@
 }
 </script>
 
-  <script type="module" crossorigin src="/assets/index-BMBaBUaV.js"></script>
+  <script type="module" crossorigin src="/assets/index-DRdt7ppw.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
   <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
   <link rel="modulepreload" crossorigin href="/assets/helpers-BtAdplBI.js">
-  <link rel="modulepreload" crossorigin href="/assets/pwa-install-B8Qy2s7d.js">
+  <link rel="modulepreload" crossorigin href="/assets/pwa-install-CB_um8DN.js">
   <link rel="stylesheet" crossorigin href="/assets/index-CkOETNUT.css">
 </head>
 <body>
 <a class="skip-link" href="#app">Skip to main content</a>
 <h1 class="sr-only">Exam Is Near: free AI study companion for NEET, JEE, UPSC and CBSE students</h1>
 <noscript><div style="padding:24px;font-family:sans-serif;text-align:center">Exam Is Near needs JavaScript to run. Please enable JavaScript in your browser, or read about the app on our <a href="/landing">landing page</a>.</div></noscript>
-<button class="theme-toggle" id="theme-toggle-btn" onclick="window.__toggleTheme()" aria-label="Toggle light/dark theme" title="Toggle theme">🌙</button>
 
 <!-- ── SPLASH SCREEN: full-screen animated logo, hides after app loads ── -->
 <style>@keyframes spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}@keyframes splashLogoIn{0%{opacity:0;transform:scale(.7)}60%{transform:scale(1.08)}to{opacity:1;transform:scale(1)}}@keyframes splashTextIn{0%{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}@keyframes splashPillIn{0%{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}#static-landing{z-index:99999;text-align:center;background:#f5f7ff;flex-direction:column;justify-content:center;align-items:center;padding:40px 24px;font-family:Inter,Segoe UI,system-ui,sans-serif;transition:opacity .5s;display:flex;position:fixed;inset:0;overflow:hidden}#static-landing.hidden{opacity:0;pointer-events:none}#splash-logo{filter:drop-shadow(0 4px 24px #ff620033)drop-shadow(0 8px 48px #1b3d8833);border-radius:28%;width:min(160px,40vw);height:min(160px,40vw);margin-bottom:28px;animation:.7s cubic-bezier(.34,1.56,.64,1) forwards splashLogoIn}#splash-brand{margin-bottom:32px;animation:.6s .4s both splashTextIn}#splash-brand .brand-name{letter-spacing:-1px;background:linear-gradient(135deg,#1b3d88,#2a5fd4);-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;margin-bottom:4px;font-size:clamp(2rem,9vw,3.4rem);font-weight:900}#splash-brand .brand-sub{color:#ff6200;letter-spacing:1px;font-size:clamp(.9rem,4vw,1.2rem);font-weight:600}.splash-pills{flex-wrap:wrap;justify-content:center;gap:8px;max-width:400px;margin-bottom:36px;animation:.6s .7s both splashPillIn;display:flex}.splash-pill{color:#fff;border:none;border-radius:20px;padding:7px 15px;font-size:12px;font-weight:700}.splash-pill.orange{background:#ff6200}.splash-pill.blue{background:#1b3d88}.splash-pill.green{background:#00a878}.splash-pill.gold{background:#e6a817}.splash-pill.pink{background:#e91e8c}.splash-pill.purple{background:#7c3aed}.splash-pill.teal{background:#0097a7}.splash-pill.red{background:#e53935}#splash-loader{color:#bbb;letter-spacing:2px;text-transform:uppercase;align-items:center;gap:8px;font-size:11px;animation:.5s 1s both splashPillIn;display:flex}</style>
@@ -333,7 +332,7 @@
       <div class="date-display" id="live-date"></div>
       <div id="sync-badge" style="margin-top:3px"><span style="color:#555;font-size:11px;cursor:pointer" onclick="googleSignIn()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();googleSignIn()}">🔐 Sign in with Google</span></div>
       <div id="drive-badge" style="margin-top:2px"></div>
-      <div id="user-badge" style="margin-top:4px"></div>
+      <div id="user-row" style="display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px"><div id="user-badge"></div></div>
       <button id="pwa-install-btn" onclick="installPWA()" style="display:none;margin-top:4px;background:linear-gradient(135deg,#06D6A0,#059669);border:none;color:#fff;padding:5px 12px;border-radius:12px;font-size:10px;font-family:inherit;cursor:pointer;font-weight:bold">📲 Install App</button>
     </div>
     <div class="nav-bar">
@@ -352,6 +351,7 @@
       <button class="nav-pill" onclick="switchView('about')">ℹ️ About</button>
       <button class="nav-pill" onclick="switchView('profile')">👤 Profile</button>
       <button class="nav-pill" onclick="openAccountCenter()">💬 Feedback &amp; Data</button>
+      <button class="nav-pill" onclick="window.__toggleTheme()">🌓 Theme</button>
       <button class="nav-pill nfsu-only" onclick="switchView('attendance')">✅ Attendance</button>
       <button class="nav-pill nfsu-only" onclick="switchView('assignments')">📝 Assignments</button>
       <button class="nav-pill nfsu-only" onclick="switchView('sgpa')">📈 SGPA &amp; CPI</button>
@@ -594,6 +594,7 @@
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('about')">ℹ️ About</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('profile')">👤 Profile</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();openAccountCenter()">💬 Feedback &amp; Data</button>
+  <button class="nav-drawer-pill" onclick="window.__toggleTheme()">🌓 Light / dark mode</button>
   <div style="margin-top:8px;border-top:1px solid #1e1e2e;padding-top:10px">
     <button class="nav-drawer-pill" onclick="closeNavDrawer();showCourseSelector()">🎯 Switch Course</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('attendance')">✅ Attendance</button>

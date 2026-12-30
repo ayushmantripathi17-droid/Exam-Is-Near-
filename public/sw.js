@@ -6,12 +6,13 @@
 // structure) and fetch the new app fresh. See MIGRATION_NOTES.md.
 // ══════════════════════════════════════════════════════════
 
-const CACHE_NAME = 'exam-is-near-v13';
-const CACHE_STATIC = 'ein-static-v12';
+const CACHE_NAME = 'exam-is-near-v14';
+const CACHE_STATIC = 'ein-static-v13';
 
 // Core assets to pre-cache on install — NO external URLs (they fail in SW context)
 const PRECACHE_ASSETS = [
   './index.html',
+  './app.html',
   './manifest.json',
   './offline.html',
 ];
@@ -105,7 +106,7 @@ self.addEventListener('fetch', event => {
   if (staticPages.includes(url.pathname)) return;
 
   // App shell (index.html, manifest.json) — Network first, cache fallback
-  if (url.pathname === '/' || url.pathname.startsWith('/nfsu') || url.pathname.endsWith('index.html') || url.pathname.endsWith('manifest.json')) {
+  if (url.pathname === '/' || url.pathname === '/app' || url.pathname.startsWith('/course/') || url.pathname.startsWith('/nfsu') || url.pathname.endsWith('index.html') || url.pathname.endsWith('manifest.json')) {
     event.respondWith(
       fetch(event.request)
         .then(response => {
@@ -128,7 +129,7 @@ self.addEventListener('fetch', event => {
         caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
         return response;
       // Don't fall back to index.html for direct .html page requests
-      }).catch(() => event.request.mode === 'navigate' ? (caches.match('./index.html').then(r => r || caches.match('./offline.html'))) : (url.pathname.endsWith('.html') ? null : caches.match('./index.html')));
+      }).catch(() => event.request.mode === 'navigate' ? (caches.match(url.pathname === '/' ? './index.html' : './app.html').then(r => r || caches.match('./offline.html'))) : (url.pathname.endsWith('.html') ? null : caches.match('./index.html')));
     })
   );
 });

@@ -35,7 +35,9 @@
         }
       ],
       "rewrites": [
-        { "source": "/u/**", "destination": "/index.html" },
+        { "source": "/app", "destination": "/app.html" },
+        { "source": "/app/**", "destination": "/app.html" },
+        { "source": "/u/**", "destination": "/app.html" },
         {
           "source": "/nfsu",
           "destination": "/nfsu.html"
@@ -46,7 +48,7 @@
         },
         {
           "source": "/course/**",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/neet/rank",
@@ -82,63 +84,63 @@
         },
         {
           "source": "/dashboard",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/subjects",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/alarms",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/files",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/pomodoro",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/flashcards",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/quiz",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/analytics",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/ai",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/sync",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/log",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/about",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/profile",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/neetjee",
-          "destination": "/index.html"
+          "destination": "/app.html"
         },
         {
           "source": "/rank",
-          "destination": "/index.html"
+          "destination": "/app.html"
         }
       ],
       "headers": [
@@ -270,6 +272,15 @@
         },
         {
           "source": "/sw.js",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "app.html",
           "headers": [
             {
               "key": "Cache-Control",

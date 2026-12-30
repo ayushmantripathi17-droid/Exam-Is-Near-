@@ -680,7 +680,7 @@ async function loadAll(){
   setTimeout(()=>initFirebase(),400);
   // History API routing: read URL path on load
   const _routeMap = {
-    '/': 'dashboard', '/dashboard': 'dashboard',
+    '/': 'dashboard', '/app': 'dashboard', '/dashboard': 'dashboard',
     '/subjects': 'subjects', '/alarms': 'alarms',
     '/files': 'files', '/pomodoro': 'pomodoro',
     '/flashcards': 'flashcards', '/quiz': 'quiz',
@@ -709,7 +709,7 @@ async function loadAll(){
   } else if(_initView && _initView.startsWith('course:')){
     const _cid = _initView.split(':')[1];
     if(typeof switchCourse === 'function') switchCourse(_cid);
-    history.replaceState({view:'dashboard'}, '', '/');
+    history.replaceState({view:'dashboard'}, '', '/app');
   } else {
     CourseRuntime.switchView(_initView, false);
     const _initSlug = ownPath(_initView === 'dashboard' ? '/' : '/' + _initView);

@@ -3,10 +3,12 @@
 const USER = /^\/u\/[A-Za-z0-9_-]{6,128}(?=\/|$)/;
 let prefix = "";
 export const setUserId = (uid) => { prefix = uid ? `/u/${uid}` : ""; };
-export const stripUser = (path) => String(path).replace(USER, "") || "/";
+// "/" is the website; the app's signed-out home is "/app".
+export const stripUser = (path) => String(path).replace(USER, "").replace(/^\/app\/?$/, "") || "/";
 // The same screen under the signed-in user's own uid (replaces anyone else's).
 export const ownPath = (path) => {
   const p = stripUser(path);
+  if (p === "/") return prefix || "/app";
   if (!prefix || p.startsWith("/course/")) return p;
-  return p === "/" ? prefix : prefix + p;
+  return prefix + p;
 };

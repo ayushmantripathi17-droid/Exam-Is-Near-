@@ -15,7 +15,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/prerender-course-pages.js",
+    "build": "vite build && node scripts/prerender-course-pages.js && node scripts/home.js",
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
     "deploy": "npm run build && firebase deploy --only hosting,firestore:rules",

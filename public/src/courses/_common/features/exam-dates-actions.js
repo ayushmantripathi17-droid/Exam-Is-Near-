@@ -117,7 +117,7 @@ function _updatePageMeta(v){
   if(ogd) ogd.setAttribute('content', m.desc);
   // OG url
   let ogu = document.querySelector('meta[property="og:url"]');
-  const slug = v === 'dashboard' ? '' : '/' + v;
+  const slug = v === 'dashboard' ? '/app' : '/' + v;
   if(ogu) ogu.setAttribute('content', 'https://exam-is-near.web.app' + slug);
   // Twitter
   let twt = document.querySelector('meta[name="twitter:title"]');
@@ -139,7 +139,7 @@ function switchView(v, pushState=true){
   if(v !== 'pomodoro' && typeof pomCleanupFS === 'function') pomCleanupFS();
   // History API routing — update URL without page reload
   if(pushState){
-    const slug = (window.nfsuPath && window.nfsuPath(v)) || ownPath(v === 'dashboard' ? '/' : '/' + v);
+    const slug = (window.nfsuPath && window.nfsuPath(v)) || ownPath(v === 'dashboard' ? '/app' : '/' + v);
     if(slug !== location.pathname) history.pushState({view: v}, '', slug);
   }
   _updatePageMeta(v);

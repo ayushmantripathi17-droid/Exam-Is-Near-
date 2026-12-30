@@ -150,7 +150,7 @@ export function openAccountCenter(opts = {}) {
       try {
         await deleteMyAccount($("#" + ID + "-email").value.trim());
         alert("Your account and data have been deleted.");
-        location.href = "/";
+        location.href = "/app";
       } catch (err) {
         const msg = err && err.code === "REAUTH_REQUIRED" ? "Please try again and sign in when Google asks." : err.message || "Couldn't delete right now.";
         showToast("⚠️ " + msg, "alarm");
