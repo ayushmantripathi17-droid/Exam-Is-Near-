@@ -178,7 +178,7 @@ function attendance(d) {
     ${shown.map(recRow).join("") || `<div style="font-size:13px;color:var(--n-sub);padding:10px 0">${recAbsent ? "No absences recorded." : "No dated records yet. Mark today's classes above to start your record."}</div>`}
     ${dated.length > 8 ? `<button onclick="campusRec('${recAll ? "less" : "more"}')" style="width:100%;border:0;background:none;color:var(--n-ind-fg);font:inherit;font-weight:700;padding:10px 0 0;cursor:pointer">${recAll ? "Show fewer" : `Show all ${dated.length}`}</button>` : ""}
     ${undated ? `<div style="font-size:11px;color:var(--n-sub);margin-top:8px">${undated} class${undated > 1 ? "es" : ""} came from totals typed in by hand, so their dates are unknown.</div>` : ""}</div>`;
-  const est = log.some((e) => e.est) ? `<div style="${card};background:var(--n-amb-bg);border-color:var(--n-amb-bg2);font-size:13px">Some totals were <b>estimated from your timetable</b> and assume you attended every class. Switch any day in the record above.</div>` : "";
+  const est = log.some((e) => e.est) ? `<div style="${card};background:var(--n-amb-bg);border-color:var(--n-amb-bg2);font-size:13px">Some totals were <b>estimated from your timetable</b> and assume you attended every class. Switch any day in the record below.</div>` : "";
   const estBtn = !d.estimated && Object.values(d.tt || {}).some((l) => l.length) ? `<details style="${card}"><summary style="cursor:pointer;font-weight:700">Estimate classes held so far</summary><div style="font-size:12px;color:var(--n-sub);margin:8px 0">Enter the date your semester began and the app counts classes from your timetable.</div>
     <input id="cp-start" type="date" value="${E(d.semStart || "")}" style="${inp}"><button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusEstimate()">Estimate classes held</button></details>` : "";
   const sem = semesterStats(d, C);
@@ -195,7 +195,13 @@ function attendance(d) {
         ${sl.slice(0, 20).map(recRow).join("") || `<div style="font-size:12px;color:var(--n-sub);padding:8px 0">No dated records yet.</div>`}
         <button onclick="campusResetSub('${s.id}')" style="margin-top:10px;border:0;background:var(--n-red-bg);color:var(--n-red-fg);border-radius:10px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">Delete this subject's attendance</button>
         <div style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px"><span>Attended</span><input id="cp-ap-${s.id}" type="number" min="0" value="${r.p}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--n-line);background:transparent;color:inherit"><span>of</span><input id="cp-at-${s.id}" type="number" min="0" value="${r.t}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--n-line);background:transparent;color:inherit"><button class="btn-ghost" style="padding:6px 10px" onclick="campusSetAtt('${s.id}')">Save</button></div></details></div>`; }).join("");
-  return toggle + backupLine() + hero + todayCard + estimateCard(d, C, CP) + holidayCard(d) + records + est + estBtn + `<div style="font-weight:700;margin:6px 2px 8px">By subject</div>` + (cards || "<p>No subjects found.</p>") + `<div style="${card};border-color:var(--n-red-bg2)"><b style="color:var(--n-red-fg)">Delete attendance data</b><div style="font-size:12px;color:var(--n-sub);margin:4px 0 10px">Removes every total, dated record and calendar entry saved on this device. You can also delete a single day with the bin icon, or one subject inside its card.</div>
+  const heading = (h) => `<div style="font-weight:700;margin:14px 2px 8px">${h}</div>`;
+  // Today first, then where each subject stands, then planning, then the past.
+  return toggle + hero + todayCard
+    + heading("By subject") + (cards || "<p>No subjects found.</p>")
+    + heading("Plan your semester") + estimateCard(d, C, CP) + holidayCard(d)
+    + heading("History") + estBtn + est + records
+    + backupLine() + `<div style="${card};border-color:var(--n-red-bg2)"><b style="color:var(--n-red-fg)">Delete attendance data</b><div style="font-size:12px;color:var(--n-sub);margin:4px 0 10px">Removes every total, dated record and calendar entry, here and in your cloud backup. You can also delete a single day with the bin icon, or one subject inside its card.</div>
     <button onclick="campusResetAtt()" style="border:0;background:#be123c;color:#fff;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer">Delete all attendance data</button></div>`;
 }
 
@@ -399,7 +405,23 @@ function renderCampus() {
     return `<div style="${card}"><b>This section hit a problem</b><div style="font-size:13px;color:var(--n-sub);margin:6px 0 10px">Your saved data may be damaged. You can try again, or clear it and start fresh.</div>
       <button class="btn-gold" style="padding:9px 16px" onclick="campusReset()">Clear saved data</button></div>`; }
 }
+// Asked once: after Save or Not now it never appears again. Dates stay editable on the Attendance page.
+function askSemester() {
+  const wanted = () => { const d = load(); return !d.semStart && !d.semAsked && ["attendance", "timetable"].includes(window.state?.view) && !document.getElementById("cp-sem-pop"); };
+  if (!wanted()) return;
+  setTimeout(() => {
+    if (!wanted()) return;
+    document.body.insertAdjacentHTML("beforeend", `<div id="cp-sem-pop" role="dialog" aria-modal="true" aria-label="Semester dates" style="position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:20px">
+      <div style="background:var(--n-card);color:var(--n-text);border-radius:22px;padding:20px;width:min(360px,100%)"><b style="font-size:18px">When did your semester start?</b>
+        <div style="font-size:13px;color:var(--n-sub);margin:6px 0 12px">Used to count your classes and attendance. You are asked only once.</div>
+        <label style="font-size:12px">Semester starts<input id="cp-pop-s" type="date" style="${inp}"></label>
+        <label style="font-size:12px">Semester ends (optional)<input id="cp-pop-e" type="date" style="${inp}"></label>
+        <div id="cp-pop-err" style="font-size:12px;color:var(--n-red-fg);margin-top:8px"></div>
+        <div style="display:flex;gap:8px;margin-top:12px"><button class="btn-gold" style="padding:10px 18px" onclick="campusSemPop(true)">Save</button><button class="btn-ghost" style="padding:10px 18px" onclick="campusSemPop(false)">Not now</button></div></div></div>`);
+  }, 400);
+}
 function renderCampusInner() {
+  askSemester();
   const d = load(), CURN = { nfsu1: "I", nfsu: "II", nfsu3: "III", nfsu4: "IV", nfsu5: "V", nfsu6: "VI", nfsu7: "VII", nfsu8: "VIII", nfsu9: "IX", nfsu10: "X" }[localStorage.getItem("activeCourse")] || "";
   const tabs = [["attendance", "✅", "Attendance"], ["tasks", "📝", "Assignments"], ["grades", "📈", "SGPA & CPI"], ["timetable", "🗓️", "Timetable"], ["goals", "🎯", "Goals"]];
   const body = ((tab === "attendance" || tab === "timetable") ? (scan && scan.kind === tab ? scanPanel() : (tab === "attendance" ? "" : scanBox(tab))) : "") + { attendance, tasks, grades, timetable, goals }[tab](d)
@@ -473,6 +495,12 @@ Object.assign(window, {
       for (let x = a, k = 0; x <= b && k < 200; x = shift(x, 1), k++) d.holidays[x] = 1; });
   },
   campusDelHolidays: (a, b) => set((d) => { for (let x = a, k = 0; x <= b && k < 400; x = shift(x, 1), k++) delete (d.holidays || {})[x]; }),
+  campusSemPop: (keep) => {
+    const s = document.getElementById("cp-pop-s").value, e = document.getElementById("cp-pop-e").value;
+    if (keep && (!s || (e && e < s))) { document.getElementById("cp-pop-err").textContent = s ? "The end date is before the start date." : "Choose the start date."; return; }
+    document.getElementById("cp-sem-pop").remove();
+    set((d) => { d.semAsked = 1; if (keep) { d.semStart = s; if (e) d.semEnd = e; } });
+  },
   campusSaveSem: () => set((d) => { d.semStart = document.getElementById("cp-es").value; d.semEnd = document.getElementById("cp-ee").value; }),
   campusTtFrom: (v) => { ttFrom = v === isoOf(new Date()) ? "" : v; },
   campusTtFix: (v) => { ttFix = !!v; },
@@ -494,7 +522,6 @@ Object.assign(window, {
     img.onload = () => { const w = Math.min(1000, img.width), h = Math.round(img.height * (w / img.width)); const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
       cv.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url); const data = cv.toDataURL("image/jpeg", 0.7); set((d) => { d.ttimg = data; }); }; img.src = url; },
   campusDelPhoto: () => set((d) => { delete d.ttimg; }),
-  campusMarkClass: (time, subName2, v) => set((d) => { const s = subs().find((x) => x.name === subName2); if (!s) return; const date = isoOf(new Date()); if ((d.marks || {})[`${date}|${time}|${subName2}`] !== undefined) return; logMark(d, date, time, s.id, v); }),
   campusUpload: async (id, inp) => {
     const file = inp.files && inp.files[0]; if (!file) return;
     if (file.size > 10 * 1048576) { toast("That file is over 10 MB. Please choose a smaller one.", "error"); return; }
