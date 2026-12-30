@@ -27,4 +27,5 @@ fs.writeFileSync("dist/app.html", app.replace(/(<link\s+rel=["']canonical["']\s+
 fs.writeFileSync("dist/index.html", home);
 fs.cpSync("website/public/courses", "dist/courses", { recursive: true });
 fs.cpSync("website/public/syllabus", "dist/syllabus", { recursive: true });
+fs.cpSync("website/public/img", "dist/img", { recursive: true });
 console.log("website at /, app at /app");
