@@ -25,5 +25,6 @@ const home = read("website/public/index.html")
 
 fs.writeFileSync("dist/app.html", app.replace(/(<link\s+rel=["']canonical["']\s+href=["'])[^"']*/, `$1${APP}/app`));
 fs.writeFileSync("dist/index.html", home);
+fs.cpSync("website/public/courses", "dist/courses", { recursive: true });
 fs.cpSync("website/public/syllabus", "dist/syllabus", { recursive: true });
 console.log("website at /, app at /app");
