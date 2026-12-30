@@ -1,5 +1,6 @@
 import { getSubjects } from "../../../core/course-selector.js";
 // College-style, campus-first home screen for the NFSU site.
+import { classesOn, dayIso, isHoliday } from "./tt-history.js";
 const course = () => localStorage.getItem("activeCourse") || "";
 const ROMAN = { nfsu1: "I", nfsu: "II", nfsu3: "III", nfsu4: "IV", nfsu5: "V", nfsu6: "VI", nfsu7: "VII", nfsu8: "VIII", nfsu9: "IX", nfsu10: "X" };
 const GP = { "O": 10, "A+": 9, "A": 8, "B+": 7, "B": 6, "C": 5, "P": 4, "F": 0 };
@@ -30,7 +31,7 @@ function renderNfsuHome() {
   const pct = att.t ? Math.round((att.p / att.t) * 100) : null;
   const low = subs.filter((s) => { const r = (c.att || {})[s.id]; return r && r.t && r.p / r.t < CRIT / 100; });
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()], iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-  const today = ((c.tt || {})[day] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
+  const today = classesOn(c, iso).slice().sort((a, b) => a.time.localeCompare(b.time));
   const tasks = (c.tasks || []).filter((t) => !t.done).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")));
   const hm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
   const nextIdx = today.findIndex((x) => x.time >= hm && (c.marks || {})[`${iso}|${x.time}|${x.sub}`] === undefined);
@@ -46,8 +47,8 @@ function renderNfsuHome() {
       <div style="margin-top:8px">${m === undefined ? `<button onclick="${q(1)}" style="border:0;background:var(--n-grn-bg);color:var(--n-grn-fg);border-radius:10px;padding:7px 14px;font-weight:700;margin-right:6px">Present</button><button onclick="${q(0)}" style="border:0;background:var(--n-red-bg);color:var(--n-red-fg);border-radius:10px;padding:7px 14px;font-weight:700">Absent</button>`
         : `<span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:${m ? "var(--n-grn-bg)" : "var(--n-red-bg)"};color:${m ? "var(--n-grn-fg)" : "var(--n-red-fg)"}">${m ? "Marked present" : "Marked absent"}</span>`}</div></div></div>`; };
   const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((now.getDay() + 6) % 7));
-  const week = DAYS.map((d, k) => { const n = ((c.tt || {})[d] || []).length, on = d === day, dt = new Date(mon); dt.setDate(mon.getDate() + k);
-    return `<div style="flex:1;text-align:center;padding:9px 0;border-radius:14px;${on ? "background:linear-gradient(135deg,#1e3a8a,#3b5bdb);color:#fff;box-shadow:0 6px 14px rgba(30,58,138,.3)" : "background:var(--n-soft)"}"><div style="font-size:11px;opacity:.8">${d}</div><div style="font-weight:800;font-size:18px;line-height:1.2">${dt.getDate()}</div><div style="font-size:10px;opacity:.78">${n ? n + (n > 1 ? " classes" : " class") : "free"}</div></div>`; }).join("");
+  const week = DAYS.map((d, k) => { const on = d === day, dt = new Date(mon); dt.setDate(mon.getDate() + k); const n = classesOn(c, dayIso(dt)).length, off = isHoliday(c, dayIso(dt));
+    return `<div style="flex:1;text-align:center;padding:9px 0;border-radius:14px;${on ? "background:linear-gradient(135deg,#1e3a8a,#3b5bdb);color:#fff;box-shadow:0 6px 14px rgba(30,58,138,.3)" : "background:var(--n-soft)"}"><div style="font-size:11px;opacity:.8">${d}</div><div style="font-weight:800;font-size:18px;line-height:1.2">${dt.getDate()}</div><div style="font-size:10px;opacity:.78">${off ? "holiday" : n ? n + (n > 1 ? " classes" : " class") : "free"}</div></div>`; }).join("");
   const tile = (icon, label, act, bg, fg) => `<button onclick="${act}" style="border:0;border-radius:18px;padding:14px 4px;background:var(--n-card);box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px rgba(30,58,138,.07);cursor:pointer;font:inherit;color:inherit"><span style="width:42px;height:42px;border-radius:14px;background:${bg};display:grid;place-items:center;margin:0 auto">${ic(icon, fg, 22)}</span><div style="font-size:12px;font-weight:600;margin-top:8px">${label}</div></button>`;
   setTimeout(() => showSetup(steps, doneN), 700);
   return `<div class="fade-in">
