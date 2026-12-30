@@ -387,23 +387,23 @@
       <button class="nav-pill active" onclick="switchView('dashboard')">📊 Overview</button>
       <button class="nav-pill" onclick="switchView('subjects')">📚 Study</button>
       <button class="nav-pill" onclick="switchView('files')">📁 Study Material</button>
-      <button class="nav-pill" onclick="switchView('pomodoro')">🍅 Pomodoro</button>
-      <button class="nav-pill" onclick="switchView('flashcards')">🃏 Flashcards</button>
       <button class="nav-pill" onclick="switchView('quiz')">🧠 Practice</button>
-      <button class="nav-pill" onclick="showCourseSelector()" style="font-size:10px;padding:6px 10px" title="Switch Course">🎯 Course</button>
+      <button class="nav-pill" onclick="switchView('flashcards')">🃏 Flashcards</button>
+      <button class="nav-pill" onclick="switchView('pomodoro')">🍅 Pomodoro</button>
       <button class="nav-pill" onclick="switchView('analytics')">📈 Analytics</button>
-      <button class="nav-pill" onclick="switchView('ai')">🤖 AI Assistant</button>
-      <button class="nav-pill" onclick="switchView('sync')">🔄 Sync</button>
       <button class="nav-pill" onclick="switchView('log')">📝 Log</button>
-      <button class="nav-pill" onclick="switchView('about')">ℹ️ About</button>
+      <button class="nav-pill" onclick="switchView('ai')">🤖 AI Assistant</button>
       <button class="nav-pill" onclick="switchView('profile')">👤 Profile</button>
+      <button class="nav-pill" onclick="switchView('sync')">🔄 Sync</button>
       <button class="nav-pill" onclick="openAccountCenter()">💬 Feedback &amp; Data</button>
-      <button class="nav-pill" onclick="window.__toggleTheme()">🌓 Theme</button>
+      <button class="nav-pill" onclick="switchView('about')">ℹ️ About</button>
       <button class="nav-pill nfsu-only" onclick="switchView('attendance')">✅ Attendance</button>
       <button class="nav-pill nfsu-only" onclick="switchView('assignments')">📝 Assignments</button>
       <button class="nav-pill nfsu-only" onclick="switchView('sgpa')">📈 SGPA &amp; CPI</button>
       <button class="nav-pill nfsu-only" onclick="switchView('timetable')">🗓️ Timetable</button>
       <button class="nav-pill nfsu-only" onclick="switchView('goals')">🎯 Goals</button>
+      <button class="nav-pill" onclick="showCourseSelector()" style="font-size:10px;padding:6px 10px" title="Switch Course">🎯 Course</button>
+      <button class="nav-pill" onclick="window.__toggleTheme()">🌓 Theme</button>
     </div>
     <button class="nav-hamburger" onclick="openNavDrawer()" title="Menu" aria-label="Open menu">☰</button>
   </div>
@@ -634,28 +634,32 @@
     </div>
     <button aria-label="Close menu" onclick="closeNavDrawer()" style="background:none;border:none;color:#666;font-size:20px;cursor:pointer">✕</button>
   </div>
+  <div class="nav-group">Learn</div>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('dashboard')">📊 Overview</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('subjects')">📚 Study Subjects</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('files')">📁 Study Material</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('pomodoro')">🍅 Pomodoro</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('flashcards')">🃏 Flashcards</button>
+  <div class="nav-group">Practise</div>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('quiz')">🧠 Practice Mode</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('flashcards')">🃏 Flashcards</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('pomodoro')">🍅 Pomodoro</button>
+  <div class="nav-group">Track</div>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('analytics')">📈 Analytics</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('ai')">🤖 AI Assistant</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('sync')">🔄 Sync &amp; Account</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('log')">📝 Study Log</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('about')">ℹ️ About</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('ai')">🤖 AI Assistant</button>
+  <div class="nav-group">Account</div>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('profile')">👤 Profile</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('sync')">🔄 Sync &amp; Account</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();openAccountCenter()">💬 Feedback &amp; Data</button>
-  <button class="nav-drawer-pill" onclick="window.__toggleTheme()">🌓 Light / dark mode</button>
-  <div style="margin-top:8px;border-top:1px solid #1e1e2e;padding-top:10px">
-    <button class="nav-drawer-pill" onclick="closeNavDrawer();showCourseSelector()">🎯 Switch Course</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('about')">ℹ️ About</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('attendance')">✅ Attendance</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('assignments')">📝 Assignments</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('sgpa')">📈 SGPA &amp; CPI</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('timetable')">🗓️ Timetable</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('goals')">🎯 Goals</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('more')">☰ All sections</button>
+  <button class="nav-drawer-pill" onclick="window.__toggleTheme()">🌓 Light / dark mode</button>
+  <div style="margin-top:8px;border-top:1px solid #1e1e2e;padding-top:10px">
+    <button class="nav-drawer-pill" onclick="closeNavDrawer();showCourseSelector()">🎯 Switch Course</button>
   </div>
 </div>
 

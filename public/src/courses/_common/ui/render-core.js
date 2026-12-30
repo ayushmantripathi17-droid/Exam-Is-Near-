@@ -55,6 +55,8 @@ async function _doRender(){
     const _delay = Math.max(0, 2000 - _elapsed);
     setTimeout(()=>{ sl.classList.add('hidden'); setTimeout(()=>{ sl.style.display='none'; },500); }, _delay);
   }
+  const day=today()+localStorage.getItem("activeCourse");
+  if(state.hoursDay!==day){ state.hoursDay=day; state.hoursToday=state.studyLog[today()]?.hours||0; }
   const c=document.getElementById("main-content");
   const views={dashboard:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuHome():renderDashboard(),subjects:renderSubjects,files:renderFiles,sync:renderSync,log:renderLog,about:renderAbout,pomodoro:renderPomodoro,flashcards:renderFlashcards,quiz:renderQuiz,analytics:renderAnalytics,ai:renderAI,profile:()=>document.documentElement.classList.contains("site-nfsu")?window.renderNfsuProfile():renderProfile(),campus:()=>window.renderCampusPage("attendance"),attendance:()=>window.renderCampusPage("attendance"),assignments:()=>window.renderCampusPage("tasks"),sgpa:()=>window.renderCampusPage("grades"),timetable:()=>window.renderCampusPage("timetable"),goals:()=>window.renderCampusPage("goals"),more:()=>window.renderNfsuMore()};
   if(!c) return;

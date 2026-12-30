@@ -1,7 +1,7 @@
 import { state } from "../../../core/app-state.js";
 import { S } from "../../../core/firebase-sync.js";
 import { render } from "../ui/render-core.js";
-import { esc, showToast } from "../../../utils/helpers.js";
+import { esc, showToast, today } from "../../../utils/helpers.js";
 import { spawnStars } from "./clock-alarms-timer.js";
 import { getSubjects } from "../../../core/course-selector.js";
 import { njState } from "../../../shared/exam-hub-state.js";
@@ -81,6 +81,15 @@ function pomToggleSound(){
   render();
 }
 
+function pomAddStudyTime(seconds){
+  const course=localStorage.getItem("activeCourse");
+  const prev=state.studyLog[today()]||{mood:state.mood};
+  const hours=Math.round(((prev.hours||0)+seconds/3600)*100)/100;
+  state.studyLog[today()]={...prev,hours,subject:pomState.subject};
+  state.hoursToday=hours;
+  S(course?"studyLog_"+course:"studyLog",state.studyLog);
+}
+
 function pomStart(){
   if(pomState.running) return;
   if(!pomState.subject){ showToast("⚠️ Please select a subject first!","alarm"); return; }
@@ -90,12 +99,17 @@ function pomStart(){
   const workTotal=pomState.workMins*60;
   const shortTotal=pomState.shortBreak*60;
   const longTotal=pomState.longBreak*60;
+  let last=Date.now();
   pomState.interval=setInterval(()=>{
     if(!pomState.running) return;
-    pomState.timeLeft--;
+    // Count real time: phones slow timers down while the screen is off
+    const step=Math.min(pomState.timeLeft, Math.floor((Date.now()-last)/1000));
+    if(step<1 && pomState.timeLeft>0) return;
+    last+=step*1000;
+    pomState.timeLeft-=step;
     // Track study seconds per subject during work mode
     if(pomState.mode==="work" && pomState.subject){
-      pomState.subjectHours[pomState.subject]=(pomState.subjectHours[pomState.subject]||0)+1;
+      pomState.subjectHours[pomState.subject]=(pomState.subjectHours[pomState.subject]||0)+step;
       pomSaveHours();
     }
     if(pomState.timeLeft<=0){
@@ -103,6 +117,7 @@ function pomStart(){
       clearInterval(pomState.interval);
       if(pomState.mode==="work"){
         pomState.sessions++;
+        pomAddStudyTime(workTotal); // counts towards today, streak and goal
         // Log session
         pomState.sessionLog.push({subject:pomState.subject,duration:workTotal,mode:"work",timestamp:Date.now()});
         pomSaveLog();
@@ -128,7 +143,7 @@ function pomStart(){
       }
     }
     updatePomDisplay();
-  },1000);
+  },500);
   updatePomDisplay();
 }
 
