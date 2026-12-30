@@ -28,5 +28,5 @@ fs.writeFileSync("dist/index.html", home);
 fs.cpSync("website/public/courses", "dist/courses", { recursive: true });
 fs.cpSync("website/public/syllabus", "dist/syllabus", { recursive: true });
 fs.cpSync("website/public/img", "dist/img", { recursive: true });
-for (const f of ["signin.html", "stats.html", "visit.js"]) fs.copyFileSync("website/public/" + f, "dist/" + f);
+for (const f of ["signin.html", "stats.html", "visit.js", "buy.html"]) fs.copyFileSync("website/public/" + f, "dist/" + f);
 console.log("website at /, app at /app");

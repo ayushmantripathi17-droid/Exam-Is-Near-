@@ -239,12 +239,12 @@
 }
 </script>
 
-  <script type="module" crossorigin src="/assets/index-CrBloqgE.js"></script>
+  <script type="module" crossorigin src="/assets/index-bkzBB7s1.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
   <link rel="modulepreload" crossorigin href="/assets/app-config-zo_V-UkP.js">
-  <link rel="modulepreload" crossorigin href="/assets/helpers-BtAdplBI.js">
-  <link rel="modulepreload" crossorigin href="/assets/pwa-install-DRvPUdrf.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-CkOETNUT.css">
+  <link rel="modulepreload" crossorigin href="/assets/helpers-CctKbQzn.js">
+  <link rel="modulepreload" crossorigin href="/assets/pwa-install-C30oWIdf.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-DPJUt7cM.css">
 </head>
 <body>
 <a class="skip-link" href="#app">Skip to main content</a>
@@ -298,7 +298,7 @@
   <p>Exam Is Near is a free AI-powered study companion built by ArkSetu for students preparing for JEE Mains, JEE Advanced, NEET UG, UPSC, CBSE Class 10, and CBSE Class 12 exams. Study smarter with our all-in-one Progressive Web App — no download required, works offline.</p>
   <h2>Features</h2>
   <ul>
-    <li>Pomodoro study timer with session tracking and custom alarms</li>
+    <li>Pomodoro study timer with session tracking </li>
     <li>AI Tutor for instant doubt solving</li>
     <li>Flashcards with spaced repetition (SRS) for long-term retention</li>
     <li>Practice mode for self-testing with instant feedback</li>
@@ -338,25 +338,24 @@
     <div class="nav-bar">
       <button class="nav-pill active" onclick="switchView('dashboard')">📊 Overview</button>
       <button class="nav-pill" onclick="switchView('subjects')">📚 Study</button>
-      <button class="nav-pill" onclick="switchView('alarms')">⏰ Alarms</button>
       <button class="nav-pill" onclick="switchView('files')">📁 Study Material</button>
-      <button class="nav-pill" onclick="switchView('pomodoro')">🍅 Pomodoro</button>
-      <button class="nav-pill" onclick="switchView('flashcards')">🃏 Flashcards</button>
       <button class="nav-pill" onclick="switchView('quiz')">🧠 Practice</button>
-      <button class="nav-pill" onclick="showCourseSelector()" style="font-size:10px;padding:6px 10px" title="Switch Course">🎯 Course</button>
+      <button class="nav-pill" onclick="switchView('flashcards')">🃏 Flashcards</button>
+      <button class="nav-pill" onclick="switchView('pomodoro')">🍅 Pomodoro</button>
       <button class="nav-pill" onclick="switchView('analytics')">📈 Analytics</button>
-      <button class="nav-pill" onclick="switchView('ai')">🤖 AI Assistant</button>
-      <button class="nav-pill" onclick="switchView('sync')">🔄 Sync</button>
       <button class="nav-pill" onclick="switchView('log')">📝 Log</button>
-      <button class="nav-pill" onclick="switchView('about')">ℹ️ About</button>
+      <button class="nav-pill" onclick="switchView('ai')">🤖 AI Assistant</button>
       <button class="nav-pill" onclick="switchView('profile')">👤 Profile</button>
+      <button class="nav-pill" onclick="switchView('sync')">🔄 Sync</button>
       <button class="nav-pill" onclick="openAccountCenter()">💬 Feedback &amp; Data</button>
-      <button class="nav-pill" onclick="window.__toggleTheme()">🌓 Theme</button>
+      <button class="nav-pill" onclick="switchView('about')">ℹ️ About</button>
       <button class="nav-pill nfsu-only" onclick="switchView('attendance')">✅ Attendance</button>
       <button class="nav-pill nfsu-only" onclick="switchView('assignments')">📝 Assignments</button>
       <button class="nav-pill nfsu-only" onclick="switchView('sgpa')">📈 SGPA &amp; CPI</button>
       <button class="nav-pill nfsu-only" onclick="switchView('timetable')">🗓️ Timetable</button>
       <button class="nav-pill nfsu-only" onclick="switchView('goals')">🎯 Goals</button>
+      <button class="nav-pill" onclick="showCourseSelector()" style="font-size:10px;padding:6px 10px" title="Switch Course">🎯 Course</button>
+      <button class="nav-pill" onclick="window.__toggleTheme()">🌓 Theme</button>
     </div>
     <button class="nav-hamburger" onclick="openNavDrawer()" title="Menu" aria-label="Open menu">☰</button>
   </div>
@@ -571,6 +570,13 @@
   </div>
 </div>
 
+<nav id="tabbar" aria-label="Main">
+  <button type="button" data-view="dashboard" onclick="switchView('dashboard')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg><span>Home</span></button>
+  <button type="button" data-view="subjects" onclick="switchView('subjects')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg><span>Study</span></button>
+  <button type="button" data-view="quiz" onclick="switchView('quiz')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>Practice</span></button>
+  <button type="button" data-view="pomodoro" onclick="switchView('pomodoro')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5l3 2M12 21a8 8 0 100-16 8 8 0 000 16zM9 2h6"/></svg><span>Timer</span></button>
+  <button type="button" data-view="more" onclick="openNavDrawer()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More</span></button>
+</nav>
 <!-- Mobile Nav Drawer -->
 <div id="mobile-nav-drawer" class="nav-drawer">
   <div class="nav-drawer-header">
@@ -580,29 +586,32 @@
     </div>
     <button aria-label="Close menu" onclick="closeNavDrawer()" style="background:none;border:none;color:#666;font-size:20px;cursor:pointer">✕</button>
   </div>
+  <div class="nav-group">Learn</div>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('dashboard')">📊 Overview</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('subjects')">📚 Study Subjects</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('alarms')">⏰ Alarms &amp; Timer</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('files')">📁 Study Material</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('pomodoro')">🍅 Pomodoro</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('flashcards')">🃏 Flashcards</button>
+  <div class="nav-group">Practise</div>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('quiz')">🧠 Practice Mode</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('flashcards')">🃏 Flashcards</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('pomodoro')">🍅 Pomodoro</button>
+  <div class="nav-group">Track</div>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('analytics')">📈 Analytics</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('ai')">🤖 AI Assistant</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('sync')">🔄 Sync &amp; Account</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('log')">📝 Study Log</button>
-  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('about')">ℹ️ About</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('ai')">🤖 AI Assistant</button>
+  <div class="nav-group">Account</div>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('profile')">👤 Profile</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('sync')">🔄 Sync &amp; Account</button>
   <button class="nav-drawer-pill" onclick="closeNavDrawer();openAccountCenter()">💬 Feedback &amp; Data</button>
-  <button class="nav-drawer-pill" onclick="window.__toggleTheme()">🌓 Light / dark mode</button>
-  <div style="margin-top:8px;border-top:1px solid #1e1e2e;padding-top:10px">
-    <button class="nav-drawer-pill" onclick="closeNavDrawer();showCourseSelector()">🎯 Switch Course</button>
+  <button class="nav-drawer-pill" onclick="closeNavDrawer();switchView('about')">ℹ️ About</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('attendance')">✅ Attendance</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('assignments')">📝 Assignments</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('sgpa')">📈 SGPA &amp; CPI</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('timetable')">🗓️ Timetable</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('goals')">🎯 Goals</button>
     <button class="nav-drawer-pill nfsu-only" onclick="closeNavDrawer();switchView('more')">☰ All sections</button>
+  <button class="nav-drawer-pill" onclick="window.__toggleTheme()">🌓 Light / dark mode</button>
+  <div style="margin-top:8px;border-top:1px solid #1e1e2e;padding-top:10px">
+    <button class="nav-drawer-pill" onclick="closeNavDrawer();showCourseSelector()">🎯 Switch Course</button>
   </div>
 </div>
 
