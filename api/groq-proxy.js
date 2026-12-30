@@ -7,6 +7,7 @@
 const { handleCORS } = require("./_lib/cors");
 const { verifyToken } = require("./_lib/auth");
 const { isProUid, takeDaily } = require("./_lib/quota");
+const { parseInput, readTimetable } = require("./_lib/readTimetable");
 const { limitsFor, buildMessages } = require("./_lib/quotaRules");
 
 // The model is chosen by the SERVER from the user's plan. (The app used to send model ids such as
@@ -48,6 +49,21 @@ module.exports = async (req, res) => {
   }
 
   const body = req.body || {};
+  if (body.timetable) {
+    const input = parseInput(body.timetable);
+    if (input.error) return void res.status(400).json({ error: input.error });
+    if (!process.env.GEMINI_API_KEY) return void res.status(500).json({ error: "AI service not configured" });
+    try {
+      // Reading a file costs more than a chat message, so it counts for Pro users too.
+      const q = await takeDaily(decoded.uid, limitsFor(await isProUid(decoded.uid)).dailyRequests);
+      if (!q.ok) return void res.status(429).json({ error: "You have used today's AI limit. Try again tomorrow." });
+      const out = await readTimetable(input, process.env.GEMINI_API_KEY);
+      return void res.status(out.status).json(out.body);
+    } catch (e) {
+      console.error("[groqProxy] timetable:", e.message);
+      return void res.status(500).json({ error: "Could not read the timetable. Try again." });
+    }
+  }
   if (!Array.isArray(body.messages) || !body.messages.length) {
     res.status(400).json({ error: "Invalid request: messages array required" });
     return;

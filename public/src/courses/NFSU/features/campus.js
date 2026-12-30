@@ -1,6 +1,7 @@
 // Campus tools for the NFSU site: attendance, assignments, SGPA, timetable. Stored on this device only.
 import { getSubjects } from "../../../core/course-selector.js";
 import "./ocr.js";
+import { API_BASE } from "../../../config/app-config.js";
 import { AppStateShared } from "../../../core/app-state.js";
 const KEY = "nfsu_campus_v1";
 const GP = { "O": 10, "A+": 9, "A": 8, "B+": 7, "B": 6, "C": 5, "P": 4, "F": 0 };
@@ -275,13 +276,40 @@ function plan() {
   return { attSubs: S.filter((x) => (d.att || {})[x.id] && d.att[x.id].t > 0).length, subsTotal: S.length, crit: CP, cpi: M.cpi === null ? null : M.cpi.toFixed(2), goalCpi: M.goal, needAvg: M.need, futSem: M.fut, bestCpi: M.best, total, done, left, pctDone: total ? Math.round((done / total) * 100) : 0, weeks, perWeek: weeks && left ? Math.ceil(left / weeks) : null, end: d.semEnd,
     pct, need, spare, cpw, weeksNeeded: need && cpw ? Math.ceil(need / cpw) : null, sg, tg, sgpa: cr ? (pts / cr).toFixed(2) : null };
 }
+// Timetables are grids with codes and several classes side by side, which on-device OCR can't follow,
+// so photos and PDFs are read by AI on the server.
+async function aiTimetable(file) {
+  const user = AppStateShared.currentUser;
+  if (!user) throw new Error("Sign in first to read your timetable with AI. You can still add classes by hand.");
+  let blob = file;
+  if (/^image\//.test(file.type)) {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
+    cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+    blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.85));
+  }
+  if (blob.size > 3 * 1024 * 1024) throw new Error("That file is too large. Use one under 3 MB.");
+  const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1]); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
+  const res = await fetch(`${API_BASE}/groq-proxy`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
+    body: JSON.stringify({ timetable: { mime: blob.type || "application/pdf", data, subjects: subs().map((s) => s.name) } }) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out.groups) throw new Error(typeof out.error === "string" ? out.error : "Could not read the timetable. Try again.");
+  if (!out.groups.length) throw new Error("No classes were found in that file.");
+  return out.groups;
+}
+// Rows of the chosen class: those in this semester's subjects can be added, the rest are named.
+function pickGroup(g) {
+  const rows = [], other = new Set();
+  g.rows.forEach((r) => { const s = subs().find((x) => x.name === r.app); if (s) rows.push({ day: r.day, time: r.time, subId: s.id, room: r.room, ok: true }); else other.add(r.subject); });
+  return { kind: "timetable", rows, other: [...other], group: g.name };
+}
 const scanBox = (kind) => `<div style="${card};background:linear-gradient(135deg,var(--n-ind-bg),#fff)"><b>${kind === "timetable" ? "📥 Add your timetable" : "📥 Import attendance"}</b>
-  <div style="font-size:12px;opacity:.78;margin:4px 0 10px">Upload a ${kind === "timetable" ? "photo, PDF or Excel sheet of your timetable" : "photo, PDF or Excel sheet of your attendance"}. It is read on this phone and not uploaded.${kind === "timetable" ? " A photo is also kept here for reference." : ""} Check the result before adding it.</div>
+  <div style="font-size:12px;opacity:.78;margin:4px 0 10px">Upload a ${kind === "timetable" ? "photo, PDF or Excel sheet of your timetable" : "photo, PDF or Excel sheet of your attendance"}. ${kind === "timetable" ? "Photos and PDFs are sent to Google's Gemini AI to be read, so you need to be signed in. A photo is also kept here for reference." : "It is read on this phone and not uploaded."} Check the result before adding it.</div>
   <label class="btn-gold" style="display:inline-block;padding:10px 18px;cursor:pointer">Choose photo, PDF or Excel<input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv" style="display:none" onchange="campusScan('${kind}',this)"></label></div>`;
 function scanPanel() {
   if (!scan) return "";
-  if (scan.busy) return `<div style="${card}"><b>Reading image…</b><div id="cp-scan-status" style="font-size:13px;margin-top:6px">${E(scan.msg)}</div></div>`;
-  if (scan.err) return `<div style="${card};border-color:var(--n-red-bg2)"><b style="color:var(--n-red-fg)">Could not read the image</b><div style="font-size:13px;margin-top:6px">${E(scan.err)}</div><button class="btn-ghost" style="margin-top:8px;padding:6px 12px" onclick="campusScanDiscard()">Close</button></div>`;
+  if (scan.busy) return `<div style="${card}"><b>Reading your file…</b><div id="cp-scan-status" style="font-size:13px;margin-top:6px">${E(scan.msg)}</div></div>`;
+  if (scan.err) return `<div style="${card};border-color:var(--n-red-bg2)"><b style="color:var(--n-red-fg)">Could not read the file</b><div style="font-size:13px;margin-top:6px">${E(scan.err)}</div><button class="btn-ghost" style="margin-top:8px;padding:6px 12px" onclick="campusScanDiscard()">Close</button></div>`;
+  if (scan.groups) return `<div style="${card}"><b>Which class is yours?</b><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${scan.groups.map((g, i) => `<button class="btn-ghost" style="padding:10px 12px;text-align:left" onclick="campusScanPick(${i})">${E(g.name)}</button>`).join("")}<button class="btn-ghost" style="padding:8px 12px" onclick="campusScanDiscard()">Cancel</button></div></div>`;
   const opts = (sel) => subs().map((s) => `<option value="${s.id}" ${s.id === sel ? "selected" : ""}>${E(s.name)}</option>`).join("");
   const rows = scan.rows.map((r, i) => scan.kind === "timetable"
     ? `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin-top:8px;align-items:center"><input type="checkbox" id="cp-sk-${i}" ${r.ok ? "checked" : ""}>
@@ -291,6 +319,7 @@ function scanPanel() {
         <select id="cp-ss-${i}" style="${inp};margin:0;grid-column:2 / 4">${opts(r.subId)}</select><span></span>
         <input id="cp-sp-${i}" type="number" min="0" value="${r.p}" style="${inp};margin:0" aria-label="Attended"><input id="cp-sq-${i}" type="number" min="0" value="${r.t}" style="${inp};margin:0" aria-label="Total"></div>`).join("");
   return `<div style="${card};border-color:#93c5fd"><b>${scan.rows.length ? `Found ${scan.rows.length} ${scan.kind === "timetable" ? (scan.rows.length > 1 ? "classes" : "class") : (scan.rows.length > 1 ? "subjects" : "subject")}. Check and fix before adding.` : "Nothing recognisable found."}</b>
+    ${scan.other && scan.other.length ? `<div style="font-size:12px;margin-top:6px">From ${E(scan.group)}, not in your current semester's subjects: ${E(scan.other.join(", "))}. If this is your class, switch semester and upload again.</div>` : ""}
     ${scan.kind === "attendance" && scan.rows.length ? `<div style="font-size:12px;opacity:.78">Left box: classes attended. Right box: classes held.</div>` : ""}${rows}
     <div style="margin-top:10px;display:flex;gap:8px">${scan.rows.length ? `<button class="btn-gold" style="padding:8px 16px" onclick="campusScanApply()">Add selected</button>` : ""}<button class="btn-ghost" style="padding:8px 14px" onclick="campusScanDiscard()">Discard</button></div>
     <details style="margin-top:10px"><summary style="font-size:12px;opacity:.78">What the scanner read</summary><pre style="white-space:pre-wrap;font-size:11px">${E(scan.raw)}</pre></details></div>`;
@@ -329,7 +358,13 @@ Object.assign(window, {
   renderCampus, campusPlan: plan, campusPlanLines: (line) => plan_lines(plan(), line),
   campusSaveGoals: () => set((d) => { d.semEnd = document.getElementById("cp-end").value; d.semStart = document.getElementById("cp-ss").value; d.targetSgpa = document.getElementById("cp-tg").value; }),
   campusScanDiscard: () => { scan = null; redraw(); },
-  campusScan: async (kind, inp) => { const file = inp.files && inp.files[0]; if (!file) return; if (kind === "timetable" && /^image\//.test(file.type)) window.campusPhoto(inp); scan = { kind, busy: true, msg: "Loading the scanner (first time takes a few seconds)…" }; redraw();
+  campusScanPick: (i) => { if (scan && scan.groups) scan = pickGroup(scan.groups[i]); redraw(); },
+  campusScan: async (kind, inp) => { const file = inp.files && inp.files[0]; if (!file) return; if (kind === "timetable" && /^image\//.test(file.type)) window.campusPhoto(inp); scan = { kind, busy: true, msg: "Please wait…" }; redraw();
+    if (kind === "timetable" && !/\.(xlsx|xls|csv)$/i.test(file.name || "")) {
+      try { const groups = await aiTimetable(file); scan = groups.length > 1 ? { kind, groups } : pickGroup(groups[0]); }
+      catch (e) { scan = { kind, err: String(e && e.message || e) }; }
+      return redraw();
+    }
     try { const O = window.nfsuOcr, got = await O.readFile(file, (p) => { const el = document.getElementById("cp-scan-status"); if (el) el.textContent = `Reading text… ${p}%`; }), text = got.text;
       let rows = [];
       if (kind === "timetable") { rows = (got.grids || []).flatMap((g) => O.parseGrid(g, subs())); if (!rows.length) rows = O.parseTimetable(text, subs()); } else rows = O.parseAttendance(text, subs());
@@ -337,7 +372,7 @@ Object.assign(window, {
     catch (e) { scan = { kind, err: String(e && e.message || e) }; } redraw(); },
   campusScanApply: () => { const sc = scan; if (!sc) return; set((d) => { sc.rows.forEach((r, i) => { if (!document.getElementById("cp-sk-" + i) || !document.getElementById("cp-sk-" + i).checked) return;
       const s = subs().find((x) => x.id === document.getElementById("cp-ss-" + i).value); if (!s) return;
-      if (sc.kind === "timetable") { const day = document.getElementById("cp-sd-" + i).value, time = document.getElementById("cp-st-" + i).value; if (!day || !time) return; ((d.tt = d.tt || {})[day] = d.tt[day] || []).push({ time, sub: s.name, room: "" }); }
+      if (sc.kind === "timetable") { const day = document.getElementById("cp-sd-" + i).value, time = document.getElementById("cp-st-" + i).value; if (!day || !time) return; ((d.tt = d.tt || {})[day] = d.tt[day] || []).push({ time, sub: s.name, room: (sc.rows[i] && sc.rows[i].room) || "" }); }
       else { const p = Math.max(0, parseInt(document.getElementById("cp-sp-" + i).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-sq-" + i).value, 10) || 0); (d.att = d.att || {})[s.id] = { p, t }; } }); }); scan = null; },
   campusTab: (k) => { if (window.switchView) window.switchView(NAVV[k] || "attendance"); },
   renderCampusPage: (k) => { tab = k; return renderCampus(); },
