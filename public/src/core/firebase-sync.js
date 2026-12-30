@@ -1,5 +1,18 @@
 import { ownPath, setUserId, stripUser } from "./user-path.js";
 import { switchOwner } from "./user-vault.js";
+import { recheck, startBackup, stopBackup } from "./cloud-backup.js";
+
+function startCampusBackup(uid) {
+  const cloud = async () => { const fs = await import("firebase/firestore"); return { fs, ref: fs.doc(AppStateShared.db, "campus_backup", uid) }; };
+  startBackup({
+    uid,
+    read: async () => { const { fs, ref } = await cloud(); const s = await fs.getDoc(ref); return s.exists() ? s.data() : null; },
+    write: async (data) => { const { fs, ref } = await cloud(); await fs.setDoc(ref, data); },
+    ask: (at) => window.confirm(`Your cloud backup (saved ${new Date(at).toLocaleString("en-IN")}) is different from the attendance and timetable on this device.\n\nOK: use the cloud backup.\nCancel: keep this device's copy and back it up.`),
+    restored: () => location.reload(),
+  });
+}
+document.addEventListener("visibilitychange", () => { recheck(); });
 import { mergeLogs } from "../shared/merge-log.mjs";
 import { addPerCourseKeys, mergeFieldsFor } from "./sync-payload.js";
 import { CourseRuntime } from "./course-runtime.js";
@@ -168,6 +181,7 @@ async function initFirebase(){
     }
 
     onAuthStateChanged(AppStateShared.auth, async user=>{
+      stopBackup(); // must not run while the on-device data is being swapped
       // Swap on-device data before anything reads or syncs it.
       try{ if(await switchOwner(user?.uid)) return; }
       catch(e){
@@ -175,6 +189,7 @@ async function initFirebase(){
         if(user){ showToast("⚠️ Couldn't separate this account's data on this device, so you were not signed in.","alarm"); await signOut(AppStateShared.auth); return; }
       }
       setUserId(user?.uid);
+      if(user) startCampusBackup(user.uid);
       history.replaceState(history.state, "", ownPath(location.pathname) + location.search);
       if(user){
         AppStateShared.currentUser=user;

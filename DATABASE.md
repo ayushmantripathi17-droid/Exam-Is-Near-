@@ -56,3 +56,7 @@ free-user AI counter (capped per user per day), mock attempts. Pro users do not 
 1. `firebase deploy --only firestore:rules`
 2. `FIREBASE_SERVICE_ACCOUNT=... node scripts/seed.js`
 3. Set the Vercel env vars listed in `.env.example`.
+
+## campus_backup/{uid}
+
+`data` (JSON string of attendance, timetable and grades, without the photo) and `updatedAt`. Read and written by the owner only.

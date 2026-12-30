@@ -1,6 +1,7 @@
 // Campus tools for the NFSU site: attendance, assignments, SGPA, timetable. Stored on this device only.
 import { getSubjects } from "../../../core/course-selector.js";
 import "./ocr.js";
+import { backupStatus } from "../../../core/cloud-backup.js";
 import { classesOn, countClasses, holidayRanges, isHoliday, recordChange } from "./tt-history.js";
 import { API_BASE } from "../../../config/app-config.js";
 import { AppStateShared } from "../../../core/app-state.js";
@@ -65,22 +66,27 @@ function holidayCard(d) {
     <button class="btn-gold" style="padding:10px 16px;margin-top:10px" onclick="campusAddHolidays()">Add holidays</button>
     ${ranges.map(([x, y]) => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:10px"><span>${fmtD(x)}${y !== x ? " to " + fmtD(y) : ""}</span><a href="#" onclick="campusDelHolidays('${x}','${y}');return false" style="color:var(--n-red-fg)">remove</a></div>`).join("")}</details>`;
 }
-function estimateCard(d, C) {
-  if (!Object.values(d.tt || {}).some((l) => l.length)) return "";
-  const dates = `<label style="font-size:12px">Semester starts<input id="cp-es" type="date" value="${E(d.semStart || "")}" style="${inp}"></label><label style="font-size:12px">Semester ends<input id="cp-ee" type="date" value="${E(d.semEnd || "")}" style="${inp}"></label><button class="btn-gold" style="padding:10px 16px;margin-top:10px" onclick="campusSaveSem()">Save dates</button>`;
-  if (!d.semStart || !d.semEnd || d.semEnd < d.semStart) return `<div style="${card}"><b>Semester class estimate</b><div style="font-size:12px;color:var(--n-sub);margin:6px 0">Add both semester dates to count all classes from your timetable.</div>${dates}</div>`;
-  const today = isoOf(new Date()), log = d.log || [];
+// Per subject: classes in the whole semester, held so far, and absences still allowed. null until both dates are set.
+function semesterStats(d, C) {
+  if (!d.semStart || !d.semEnd || d.semEnd < d.semStart || !Object.values(d.tt || {}).some((l) => l.length)) return null;
+  const today = isoOf(new Date()), log = d.log || [], out = {};
   const held = countClasses(d, d.semStart, today < d.semEnd ? today : d.semEnd), left = countClasses(d, today >= d.semStart ? shift(today, 1) : d.semStart, d.semEnd);
-  let all = 0, done = 0;
-  const rows = subs().map((s) => {
+  subs().forEach((s) => {
     const extra = log.filter((e) => e.s === s.id && !/^\d/.test(e.t) && e.d >= d.semStart && e.d <= d.semEnd).length;
-    const h = (held[s.name] || 0) + extra, total = h + (left[s.name] || 0); if (!total) return "";
-    all += total; done += h;
-    const absent = log.filter((e) => e.s === s.id && !e.p && e.d >= d.semStart).length, spare = Math.floor(total * (1 - C)) - absent;
-    return `<div style="padding:9px 0;border-top:1px solid var(--n-line)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${E(s.name)}</b><b>${total}</b></div><div style="font-size:12px;color:var(--n-sub)">${h} held · ${total - h} to come · <span style="color:${spare < 0 ? "var(--n-red-fg)" : "var(--n-grn-fg)"}">${spare < 0 ? `${-spare} more absences than allowed` : `can miss ${spare} more`}</span></div></div>`;
-  }).join("");
-  return `<div style="${card}"><b>Semester class estimate</b><div style="font-size:28px;font-weight:800;margin-top:6px">${all} classes</div><div style="font-size:12px;color:var(--n-sub);margin-bottom:6px">${done} held up to today · ${all - done} to come. Based on your timetable for each date, without holidays.</div>${rows}
-    <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Change semester dates</summary><div style="margin-top:8px">${dates}</div></details></div>`;
+    const done = (held[s.name] || 0) + extra, total = done + (left[s.name] || 0);
+    if (total) out[s.id] = { total, done, spare: Math.floor(total * (1 - C)) - Math.max(0, (((d.att || {})[s.id] || {}).t || 0) - (((d.att || {})[s.id] || {}).p || 0)) };
+  });
+  return out;
+}
+function estimateCard(d, C, CP) {
+  const chips = [65, 70, 75, 80, 85].map((v) => `<button onclick="campusCrit(${v})" style="flex:1;border:0;border-radius:10px;padding:8px 0;font:inherit;font-size:13px;font-weight:700;cursor:pointer;${v === CP ? "background:var(--n-card);color:var(--n-ind-fg);box-shadow:var(--n-shadow)" : "background:transparent;color:var(--n-sub)"}">${v}%</button>`).join("");
+  const criteria = `<div style="font-size:12px;color:var(--n-sub);margin:10px 0 6px">Minimum attendance your college requires</div><div style="display:flex;gap:4px;background:var(--n-soft);padding:4px;border-radius:14px">${chips}</div>`;
+  const dates = `<label style="font-size:12px">Semester starts<input id="cp-es" type="date" value="${E(d.semStart || "")}" style="${inp}"></label><label style="font-size:12px">Semester ends<input id="cp-ee" type="date" value="${E(d.semEnd || "")}" style="${inp}"></label><button class="btn-gold" style="padding:10px 16px;margin-top:10px" onclick="campusSaveSem()">Save dates</button>`;
+  const stats = semesterStats(d, CP / 100);
+  if (!stats) return `<div style="${card}"><b>Your semester</b><div style="font-size:12px;color:var(--n-sub);margin:6px 0">Add your timetable and both semester dates to count all classes.</div>${dates}${criteria}</div>`;
+  const all = Object.values(stats).reduce((n, x) => n + x.total, 0), done = Object.values(stats).reduce((n, x) => n + x.done, 0);
+  return `<div style="${card}"><b>Your semester</b><div style="font-size:28px;font-weight:800;margin-top:6px">${all} classes</div><div style="font-size:12px;color:var(--n-sub)">${done} held up to today · ${all - done} to come, without holidays. Each subject is shown below.</div>${criteria}
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Change semester dates</summary><div style="margin-top:8px">${dates}</div></details></div>`;
 }
 // The date a timetable edit starts to apply ("" = today), and whether it only corrects a mistake.
 let ttFrom = "", ttFix = false, ttReplace = true;
@@ -93,18 +99,6 @@ function ttChangeCard(d) {
     <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:10px"><input type="checkbox" ${ttFix ? "checked" : ""} onchange="campusTtFix(this.checked)"> I am only fixing a mistake</label>
     ${hist.slice(0, -1).map((v, i) => `<div style="font-size:12px;margin-top:8px">Earlier timetable: ${v.from ? "from " + fmtD(v.from) + " " : ""}until ${fmtD(shift(hist[i + 1].from, -1))} · ${Object.values(v.tt || {}).reduce((n, l) => n + l.length, 0)} classes a week</div>`).join("")}
     ${hist.length ? `<div style="font-size:12px;margin-top:8px"><b>Current timetable from ${fmtD(hist[hist.length - 1].from)}</b></div>` : ""}</details>`;
-}
-function needCard(d, C, CP) {
-  const S = subs().filter((s) => (d.att || {})[s.id] && d.att[s.id].t), rem = remaining(d);
-  const chips = [65, 70, 75, 80, 85].map((v) => `<button onclick="campusCrit(${v})" style="flex:1;border:0;border-radius:10px;padding:8px 0;font:inherit;font-size:13px;font-weight:700;cursor:pointer;${v === CP ? "background:var(--n-card);color:var(--n-ind-fg);box-shadow:var(--n-shadow)" : "background:transparent;color:var(--n-sub)"}">${v}%</button>`).join("");
-  const rows = S.map((s) => { const r = d.att[s.id], pct = r.p / r.t, now = pct < C ? Math.ceil((C * r.t - r.p) / (1 - C)) : 0, spare = pct >= C ? Math.floor(r.p / C - r.t) : 0; let plan = "";
-    if (rem && rem[s.name]) { const R = rem[s.name], A = Math.ceil(C * (r.t + R)) - r.p, M = R - Math.max(A, 0);
-      plan = A > R ? `Even attending all ${R} remaining classes gives ${Math.round(((r.p + R) / (r.t + R)) * 100)}%.` : A <= 0 ? `Safe for the semester, even if you miss the ${R} classes left.` : `Of the ${R} classes left, attend at least <b>${A}</b> and miss at most ${M}.`; }
-    return `<div style="padding:10px 0;border-top:1px solid var(--n-line)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${E(s.name)}</b><span style="font-weight:800;color:${now ? "var(--n-red-fg)" : "var(--n-grn-fg)"};white-space:nowrap">${now ? "Attend " + now + " in a row" : "Can miss " + spare}</span></div>
-      <div style="font-size:12px;opacity:.78;margin-top:3px">${Math.round(pct * 100)}% now (${r.p}/${r.t})${plan ? " · " + plan : ""}</div></div>`; }).join("");
-  if (!S.length) return "";
-  return `<div style="${card}"><b>To meet your attendance criteria</b><div style="font-size:12px;color:var(--n-sub);margin:8px 0 6px">Minimum attendance your college requires</div><div style="display:flex;gap:4px;background:var(--n-soft);padding:4px;border-radius:14px;margin-bottom:6px">${chips}</div>${rows}
-    ${rem ? "" : `<div style="font-size:12px;opacity:.78;margin-top:8px">Set your semester end date in Goals to also see how many of the remaining classes you must attend.</div>`}</div>`;
 }
 function absentCard(log, byDay) {
   const days = Object.keys(byDay).filter((k) => byDay[k].some((e) => !e.p)).sort();
@@ -161,7 +155,7 @@ function attendance(d) {
   const CP = crit(d), C = CP / 100, a = d.att || {}, S = subs(), log = d.log || [];
   const has = S.filter((s) => a[s.id] && a[s.id].t > 0), low = has.filter((s) => a[s.id].p / a[s.id].t < C), held = has.reduce((n, s) => n + a[s.id].t, 0), got = has.reduce((n, s) => n + a[s.id].p, 0), pct = held ? Math.round((got / held) * 100) : null;
   const toggle = `<div style="display:flex;gap:6px;margin-bottom:12px;background:var(--n-soft);padding:4px;border-radius:14px">${[["overview", "Overview"], ["monthly", "Calendar"]].map(([k, v]) => `<button onclick="campusAttView('${k}')" style="flex:1;border:0;border-radius:11px;padding:9px;font:inherit;font-weight:700;cursor:pointer;${attView === k ? "background:var(--n-card);color:var(--n-ind-fg);box-shadow:var(--n-shadow)" : "background:transparent;color:var(--n-sub)"}">${v}</button>`).join("")}</div>`;
-  if (attView === "monthly") return toggle + monthly(d) + holidayCard(d);
+  if (attView === "monthly") return toggle + monthly(d) + holidayCard(d) + backupLine();
   const R = 34, circ = 2 * Math.PI * R, col = pct === null ? "#94a3b8" : pct >= CP ? "#34d399" : "#fb7185";
   const hero = `<div style="border-radius:22px;padding:18px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#312e81,#4f46e5 60%,#7c3aed);box-shadow:0 10px 26px rgba(79,70,229,.28)">
     <div style="display:flex;align-items:center;gap:16px"><svg width="92" height="92" viewBox="0 0 92 92" style="flex:none"><circle cx="46" cy="46" r="${R}" stroke="rgba(255,255,255,.25)" stroke-width="9" fill="none"/><circle cx="46" cy="46" r="${R}" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${((circ * (pct || 0)) / 100).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 46 46)"/>
@@ -184,22 +178,24 @@ function attendance(d) {
     ${shown.map(recRow).join("") || `<div style="font-size:13px;color:var(--n-sub);padding:10px 0">${recAbsent ? "No absences recorded." : "No dated records yet. Mark today's classes above to start your record."}</div>`}
     ${dated.length > 8 ? `<button onclick="campusRec('${recAll ? "less" : "more"}')" style="width:100%;border:0;background:none;color:var(--n-ind-fg);font:inherit;font-weight:700;padding:10px 0 0;cursor:pointer">${recAll ? "Show fewer" : `Show all ${dated.length}`}</button>` : ""}
     ${undated ? `<div style="font-size:11px;color:var(--n-sub);margin-top:8px">${undated} class${undated > 1 ? "es" : ""} came from totals typed in by hand, so their dates are unknown.</div>` : ""}</div>`;
-  const est = d.estimated ? `<div style="${card};background:var(--n-amb-bg);border-color:var(--n-amb-bg2);font-size:13px">Some totals were <b>estimated from your timetable</b> and assume you attended every class. Switch any day in the record above.</div>` : "";
+  const est = log.some((e) => e.est) ? `<div style="${card};background:var(--n-amb-bg);border-color:var(--n-amb-bg2);font-size:13px">Some totals were <b>estimated from your timetable</b> and assume you attended every class. Switch any day in the record above.</div>` : "";
   const estBtn = !d.estimated && Object.values(d.tt || {}).some((l) => l.length) ? `<details style="${card}"><summary style="cursor:pointer;font-weight:700">Estimate classes held so far</summary><div style="font-size:12px;color:var(--n-sub);margin:8px 0">Enter the date your semester began and the app counts classes from your timetable.</div>
     <input id="cp-start" type="date" value="${E(d.semStart || "")}" style="${inp}"><button class="btn-gold" style="margin-top:10px;padding:9px 16px" onclick="campusEstimate()">Estimate classes held</button></details>` : "";
+  const sem = semesterStats(d, C);
   const cards = S.map((s) => { const r = a[s.id] || { p: 0, t: 0 }, pc = r.t ? Math.round((r.p / r.t) * 100) : null, need = r.t && pc < CP ? Math.ceil((C * r.t - r.p) / (1 - C)) : 0, spare = r.t && pc >= CP ? Math.floor(r.p / C - r.t) : 0;
     const sl = sortLog(log.filter((e) => e.s === s.id)), dots = sl.slice(0, 12).reverse().map((e) => `<span title="${fmtD(e.d)}" style="width:10px;height:10px;border-radius:50%;background:${e.p ? "#10b981" : "#f43f5e"};display:inline-block"></span>`).join("");
-    const note = !r.t ? "No classes marked yet" : need ? `Attend the next ${need} classes to reach ${CP}%` : `You can miss ${spare} more and stay at ${CP}%`;
+    const x = sem && sem[s.id];
+    const note = need ? `Attend the next ${need} classes to reach ${CP}%` : x ? "" : !r.t ? "No classes marked yet" : `You can miss ${spare} more and stay at ${CP}%`;
+    const plan = x ? `<div style="font-size:12px;color:var(--n-sub);margin-top:4px">Semester: ${x.total} classes, ${x.done} held · <b style="color:${x.spare < 0 ? "var(--n-red-fg)" : "var(--n-grn-fg)"}">${x.spare < 0 ? `${-x.spare} more absences than allowed` : `can miss ${x.spare} more`}</b></div>` : "";
     return `<div style="${card}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${s.icon || "📘"} ${E(s.name)}</b><b style="font-size:17px;color:${pc === null ? "var(--n-sub)" : pc >= CP ? "var(--n-grn-fg)" : "var(--n-red-fg)"}">${pc === null ? "–" : pc + "%"}</b></div>
       <div style="position:relative;height:8px;background:var(--n-line);border-radius:9px;margin:10px 0 6px"><div style="height:8px;width:${pc || 0}%;background:${pc === null || pc >= CP ? "#10b981" : "#f43f5e"};border-radius:9px"></div><div style="position:absolute;top:-3px;left:${CP}%;width:2px;height:14px;background:var(--n-text)"></div></div>
-      <div style="font-size:12px;color:var(--n-sub)">${r.p}/${r.t} classes · ${note}</div>
+      <div style="font-size:12px;color:var(--n-sub)">${r.p}/${r.t} classes marked${note ? " · " + note : ""}</div>${plan}
       ${dots ? `<div style="display:flex;gap:4px;align-items:center;margin-top:8px"><span style="font-size:11px;color:var(--n-sub);margin-right:4px">Last ${Math.min(12, sl.length)}</span>${dots}</div>` : ""}
-      <div style="display:flex;gap:6px;margin-top:10px"><button class="btn-gold" style="padding:8px 14px;font-size:13px" onclick="campusMark('${s.id}',1)">Present</button><button class="btn-ghost" style="padding:8px 14px;font-size:13px" onclick="campusMark('${s.id}',0)">Absent</button><button class="btn-ghost" style="padding:8px 12px;font-size:13px" onclick="campusMark('${s.id}',-1)">Undo</button></div>
       <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--n-ind-fg)">Class records (${sl.length}) and edit totals</summary>
         ${sl.slice(0, 20).map(recRow).join("") || `<div style="font-size:12px;color:var(--n-sub);padding:8px 0">No dated records yet.</div>`}
         <button onclick="campusResetSub('${s.id}')" style="margin-top:10px;border:0;background:var(--n-red-bg);color:var(--n-red-fg);border-radius:10px;padding:8px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">Delete this subject's attendance</button>
         <div style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px"><span>Attended</span><input id="cp-ap-${s.id}" type="number" min="0" value="${r.p}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--n-line);background:transparent;color:inherit"><span>of</span><input id="cp-at-${s.id}" type="number" min="0" value="${r.t}" style="width:64px;padding:6px;border-radius:8px;border:1px solid var(--n-line);background:transparent;color:inherit"><button class="btn-ghost" style="padding:6px 10px" onclick="campusSetAtt('${s.id}')">Save</button></div></details></div>`; }).join("");
-  return toggle + hero + todayCard + estimateCard(d, C) + needCard(d, C, CP) + holidayCard(d) + records + est + estBtn + `<div style="font-weight:700;margin:6px 2px 8px">By subject</div>` + (cards || "<p>No subjects found.</p>") + `<div style="${card};border-color:var(--n-red-bg2)"><b style="color:var(--n-red-fg)">Delete attendance data</b><div style="font-size:12px;color:var(--n-sub);margin:4px 0 10px">Removes every total, dated record and calendar entry saved on this device. You can also delete a single day with the bin icon, or one subject inside its card.</div>
+  return toggle + backupLine() + hero + todayCard + estimateCard(d, C, CP) + holidayCard(d) + records + est + estBtn + `<div style="font-weight:700;margin:6px 2px 8px">By subject</div>` + (cards || "<p>No subjects found.</p>") + `<div style="${card};border-color:var(--n-red-bg2)"><b style="color:var(--n-red-fg)">Delete attendance data</b><div style="font-size:12px;color:var(--n-sub);margin:4px 0 10px">Removes every total, dated record and calendar entry saved on this device. You can also delete a single day with the bin icon, or one subject inside its card.</div>
     <button onclick="campusResetAtt()" style="border:0;background:#be123c;color:#fff;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer">Delete all attendance data</button></div>`;
 }
 
@@ -412,6 +408,7 @@ function renderCampusInner() {
   const pg = PAGE[tab] || PAGE.attendance;
   return `<div class="fade-in"><div style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:var(--n-ind-bg2)">${pg[0]}</span><div style="min-width:0"><div style="font-size:23px;font-weight:800;line-height:1.1">${pg[1]}</div><div style="font-size:12px;color:var(--n-sub);margin-top:3px">${CURN ? "Semester " + CURN + " · " : ""}${pg[2]}</div></div></div></div>${body}</div>`;
 }
+const backupLine = () => `<div style="font-size:12px;color:var(--n-sub);margin:0 4px 10px">☁️ ${E(backupStatus())}</div>`;
 const set = (fn) => {
   const d = load(), before = JSON.parse(JSON.stringify(d.tt || {}));
   fn(d); recordChange(d, before, { today: isoOf(new Date()), from: ttFrom, fix: ttFix }); save(d); redraw();
@@ -432,7 +429,9 @@ Object.assign(window, {
       if (kind === "timetable") { rows = (got.grids || []).flatMap((g) => O.parseGrid(g, subs())); if (!rows.length) rows = O.parseTimetable(text, subs()); } else rows = O.parseAttendance(text, subs());
       scan = { kind, raw: text, rows }; }
     catch (e) { scan = { kind, err: String(e && e.message || e) }; } redraw(); },
-  campusScanApply: () => { const sc = scan; if (!sc) return; set((d) => { if (sc.kind === "timetable" && ttReplace && sc.rows.some((r, i) => (document.getElementById("cp-sk-" + i) || {}).checked)) d.tt = {}; sc.rows.forEach((r, i) => { if (!document.getElementById("cp-sk-" + i) || !document.getElementById("cp-sk-" + i).checked) return;
+  campusScanApply: () => { const sc = scan; if (!sc) return; set((d) => { const val = (id) => (document.getElementById(id) || {}).value;
+      const usable = sc.rows.some((r, i) => (document.getElementById("cp-sk-" + i) || {}).checked && val("cp-sd-" + i) && val("cp-st-" + i) && subs().some((x) => x.id === val("cp-ss-" + i)));
+      if (sc.kind === "timetable" && ttReplace && usable) d.tt = {}; sc.rows.forEach((r, i) => { if (!document.getElementById("cp-sk-" + i) || !document.getElementById("cp-sk-" + i).checked) return;
       const s = subs().find((x) => x.id === document.getElementById("cp-ss-" + i).value); if (!s) return;
       if (sc.kind === "timetable") { const day = document.getElementById("cp-sd-" + i).value, time = document.getElementById("cp-st-" + i).value; if (!day || !time) return; ((d.tt = d.tt || {})[day] = d.tt[day] || []).push({ time, sub: s.name, room: (sc.rows[i] && sc.rows[i].room) || "" }); }
       else { const p = Math.max(0, parseInt(document.getElementById("cp-sp-" + i).value, 10) || 0), t = Math.max(p, parseInt(document.getElementById("cp-sq-" + i).value, 10) || 0); (d.att = d.att || {})[s.id] = { p, t }; } }); }); scan = null; },
@@ -440,13 +439,9 @@ Object.assign(window, {
   renderCampusPage: (k) => { tab = k; return renderCampus(); },
   campusSetAttView: (v) => { attView = v; },
   campusAttViewNow: () => attView,
-  campusMark: (id, v) => set((d) => { const today = isoOf(new Date());
-    if (v === -1) { const k = (d.log || []).map((e) => e.s).lastIndexOf(id); d.att = d.att || {}; const r = d.att[id] || { p: 0, t: 0 };
-      if (k >= 0) { const e = d.log.splice(k, 1)[0]; if (d.marks) delete d.marks[`${e.d}|${e.t}|${subName(id)}`]; r.t = Math.max(0, r.t - 1); if (e.p) r.p = Math.max(0, r.p - 1); } else if (r.t) { r.t--; if (r.p > r.t) r.p = r.t; } d.att[id] = r; }
-    else logMark(d, today, "m" + Date.now(), id, v); }),
   campusAddTask: () => { const title = document.getElementById("cp-title").value.trim(); if (!title) return;
     set((d) => { (d.tasks = d.tasks || []).push({ id: "t" + Date.now(), title, sub: pick.ts, due: document.getElementById("cp-due").value, done: false }); }); },
-  campusEstimate: () => { const v = document.getElementById("cp-start").value; if (!v) return; set((d) => { d.semStart = v; d.att = d.att || {}; const cnt = {}, ents = {}; const end = new Date(); end.setHours(0, 0, 0, 0);
+  campusEstimate: () => { const v = document.getElementById("cp-start").value; if (!v) return; set((d) => { d.semStart = v; d.att = d.att || {}; const cnt = {}, ents = {}; const end = new Date(); end.setHours(0, 0, 0, 0); end.setDate(end.getDate() - 1);
     for (let t = new Date(v + "T00:00:00"); t <= end; t.setDate(t.getDate() + 1)) { classesOn(d, isoOf(t)).forEach((c) => { cnt[c.sub] = (cnt[c.sub] || 0) + 1; (ents[c.sub] = ents[c.sub] || []).push({ d: isoOf(t), t: c.time, p: 1, est: 1 }); }); }
     subs().forEach((s) => { if (cnt[s.name] && !(d.att[s.id] && d.att[s.id].t)) { d.att[s.id] = { p: cnt[s.name], t: cnt[s.name] }; d.log = d.log || []; ents[s.name].forEach((e) => d.log.push({ ...e, s: s.id })); } }); d.estimated = true; }); },
   campusSaveGoalCpi: () => set((d) => { d.goalCpi = document.getElementById("cp-gcpi").value; }),
@@ -454,7 +449,7 @@ Object.assign(window, {
       if (v > 0 && v <= 10) d.hist[n] = { sgpa: v, credits: c > 0 ? c : 24 }; else delete d.hist[n]; } }),
   campusWhatIf: (v) => { whatIf = parseFloat(v); const d = load(), M = cpiModel(d), o = document.getElementById("cp-wi-out"), c = document.getElementById("cp-chart"); if (!o || !c) return;
     const fin = M.rows.length && M.fut > 0 ? ((M.pts + whatIf * M.Cf) / (M.C + M.Cf)).toFixed(2) : "—"; o.innerHTML = `Every semester <b>${whatIf.toFixed(1)}</b> → final CPI <b style="color:var(--n-ind-fg);font-size:20px">${fin}</b>`; c.innerHTML = chart(M, whatIf); },
-  campusReset: () => { if (window.confirm("Clear attendance, assignments, grades and timetable saved on this device?")) { localStorage.removeItem(KEY); redraw(); } },
+  campusReset: () => { if (window.confirm("Clear attendance, assignments, grades and timetable from this device and your cloud backup?")) { localStorage.removeItem(KEY); redraw(); } },
   campusPick: (key, v, el) => { pick[key] = v; const row = el.parentNode; row.querySelectorAll(".cp-chip").forEach((c) => c.classList.toggle("on", c === el)); },
   campusDelLog: (date, time, subId) => { if (!window.confirm("Delete this attendance record?")) return; set((d) => { const k = (d.log || []).findIndex((x) => x.d === date && x.t === time && x.s === subId); if (k < 0) return; const e = d.log.splice(k, 1)[0], r = (d.att || {})[subId];
       if (r) { r.t = Math.max(0, r.t - 1); if (e.p) r.p = Math.max(0, r.p - 1); } if (d.marks) delete d.marks[`${date}|${time}|${subName(subId)}`]; }); },

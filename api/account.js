@@ -24,7 +24,7 @@ async function exportData(uid, email) {
     const s = await db.collection(col).doc(uid).get();
     return s.exists ? s.data() : null;
   };
-  const [profile, tracker, pro] = await Promise.all([one("users"), one("study_tracker"), one("proUsers")]);
+  const [profile, tracker, pro, campusBackup] = await Promise.all([one("users"), one("study_tracker"), one("proUsers"), one("campus_backup")]);
   const filesSnap = await db.collection("user-files").doc(uid).collection("files").get();
   const paySnap = await db.collection("payments").where("uid", "==", uid).get();
   const usageSnap = await db.collection("usage").where("uid", "==", uid).get();
@@ -37,6 +37,7 @@ async function exportData(uid, email) {
     account: { uid, email },
     profile,
     studyTracker: tracker,
+    campusBackup,
     pushToken: (await db.collection("fcm_tokens").doc(uid).get()).exists ? "registered" : null,
     subscription: pro,
     files: filesSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
@@ -61,6 +62,7 @@ async function deleteAccount(decoded, confirmEmail) {
     db.recursiveDelete(db.collection("users").doc(uid)),
     db.recursiveDelete(db.collection("user-files").doc(uid)),
     db.collection("study_tracker").doc(uid).delete(),
+    db.collection("campus_backup").doc(uid).delete(),
     db.collection("proUsers").doc(uid).delete(),
     db.collection("fcm_tokens").doc(uid).delete(),
   ]);

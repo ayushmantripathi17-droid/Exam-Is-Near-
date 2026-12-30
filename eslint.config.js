@@ -16,6 +16,12 @@ module.exports = [
     },
   },
   {
+    // The public website's small classic scripts
+    files: ["website/**/*.js"],
+    languageOptions: { sourceType: "script", ecmaVersion: 2023, globals: { ...globals.browser } },
+    rules: { "no-unused-vars": ["warn", { caughtErrors: "none" }], "no-empty": ["error", { allowEmptyCatch: true }] },
+  },
+  {
     // Vite config is ESM, and Vite provides __dirname when it loads it
     files: ["vite.config.js"],
     languageOptions: { sourceType: "module", ecmaVersion: 2023, globals: { ...globals.node, __dirname: "readonly" } },
