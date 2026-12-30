@@ -1,7 +1,6 @@
 <!doctype html><meta charset="utf-8"><script>(function(){var q=new URLSearchParams(location.search);if(q.has("home"))return;
-var other=[...q.keys()].some(function(k){return !/^(utm_|gclid|fbclid)/.test(k)}),seen=false;
-try{seen=!!(localStorage.getItem("activeCourse")||localStorage.getItem("courseChosen"))}catch(e){}
-if(other||seen||/^#(dashboard|ai)/.test(location.hash)||matchMedia("(display-mode: standalone)").matches||document.referrer.indexOf("android-app://")===0)
+var other=[...q.keys()].some(function(k){return !/^(utm_|gclid|fbclid)/.test(k)});
+if(other||/^#(dashboard|ai)/.test(location.hash)||matchMedia("(display-mode: standalone)").matches||document.referrer.indexOf("android-app://")===0)
 location.replace("/app"+location.search+location.hash)})()</script>
 <title>ArkSetu | Exam Is Near — Free AI Study App for JEE, NEET, CBSE, UPSC</title>
 <meta name="description" content="Free AI study app for JEE, NEET, CBSE &amp; UPSC. AI tutor, Pomodoro timer, flashcards, mock tests, rank predictor &amp; analytics — all in one PWA by ArkSetu."/>

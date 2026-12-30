@@ -9,11 +9,11 @@ const seo = [/<title>[\s\S]*?<\/title>/, /<meta\s+(?:name|property)=["'](?:descr
   /<link\s+rel=["']canonical["'][^>]*>/, /<script\s+type=["']application\/ld\+json["']>[\s\S]*?<\/script>/g]
   .flatMap((re) => head.match(re) || []).join("\n");
 
-// Installed app, returning students and notification or payment links go straight to the app.
+// The website shows to every browser visitor. Only the installed app and links carrying
+// app instructions (notifications, payments, coupons) skip straight to the app.
 const redirect = `<script>(function(){var q=new URLSearchParams(location.search);if(q.has("home"))return;
-var other=[...q.keys()].some(function(k){return !/^(utm_|gclid|fbclid)/.test(k)}),seen=false;
-try{seen=!!(localStorage.getItem("activeCourse")||localStorage.getItem("courseChosen"))}catch(e){}
-if(other||seen||/^#(dashboard|ai)/.test(location.hash)||matchMedia("(display-mode: standalone)").matches||document.referrer.indexOf("android-app://")===0)
+var other=[...q.keys()].some(function(k){return !/^(utm_|gclid|fbclid)/.test(k)});
+if(other||/^#(dashboard|ai)/.test(location.hash)||matchMedia("(display-mode: standalone)").matches||document.referrer.indexOf("android-app://")===0)
 location.replace("/app"+location.search+location.hash)})()</script>`;
 
 const APP = "https://exam-is-near.web.app";
