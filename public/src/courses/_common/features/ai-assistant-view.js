@@ -1,3 +1,4 @@
+import { splitMath } from "../../../utils/ai-math.mjs";
 import { CourseRuntime } from "../../../core/course-runtime.js";
 import { CourseSelectorShared, getSubjects } from "../../../core/course-selector.js";
 import { AiAssistantSetupShared, FREE_AI_MSG_LIMIT, freeAiMsgCount } from "./ai-assistant-setup.js";
@@ -287,8 +288,22 @@ function aiCopyMsg(i){
 }
 
 // Safe mini-markdown → HTML (input is escaped first)
+// KaTeX is only downloaded the first time a reply contains maths.
+let _katex=null, _katexLoading=null;
+function _loadKatex(){
+  _katexLoading = _katexLoading || Promise.all([import('katex'), import('katex/dist/katex.min.css')])
+    .then(([m])=>{ _katex=m.default; render(); })
+    .catch(()=>{ _katexLoading=null; });
+}
+function _texHtml({tex,block}){
+  if(!_katex) return '<code>'+esc(tex)+'</code>';
+  const html=_katex.renderToString(tex,{displayMode:block,throwOnError:false,trust:false});
+  return '<span class="ai-tex'+(block?' block':'')+'">'+html+'</span>';
+}
 function _aiMd(raw){
-  let t = esc(String(raw==null?'':raw));
+  const {text,math} = splitMath(raw);
+  if(math.length && !_katex) _loadKatex();
+  let t = esc(text);
   const blocks=[], codes=[];
   t = t.replace(/```[a-zA-Z0-9+#-]*\n?([\s\S]*?)```/g,(m,code)=>{ blocks.push('<pre><code>'+code.replace(/\n$/,'')+'</code></pre>'); return '\u0000B'+(blocks.length-1)+'\u0000'; });
   t = t.replace(/`([^`\n]+)`/g,(m,c)=>{ codes.push('<code>'+c+'</code>'); return '\u0000C'+(codes.length-1)+'\u0000'; });
@@ -309,7 +324,8 @@ function _aiMd(raw){
   close();
   let html = out.join('').replace(/\u0000C(\d+)\u0000/g,(m,i)=>codes[+i]).replace(/\u0000B(\d+)\u0000/g,(m,i)=>blocks[+i]);
   html = sanitizeAiHtml(html);
-  return html;
+  // added after sanitising: KaTeX output is generated here, never taken from the reply
+  return html.replace(/⟦M(\d+)⟧/g,(m,i)=>_texHtml(math[+i]));
 }
 
 function _aiPruneEmpty(){

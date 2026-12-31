@@ -971,3 +971,9 @@ button[style*="linear-gradient"],#go-pro-header-btn{background:var(--accent)!imp
 .ai-page .ai-sess-del{opacity:1!important;min-width:32px;min-height:32px}
 .ai-page .ai-signin{display:block;width:100%;max-width:860px;margin:10px auto 0;min-height:46px;border-radius:12px;border:0;background:var(--accent);color:var(--on-accent);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
 @media (max-width:700px){html:not(.site-nfsu) .ai-page .ai-sidebar{height:calc(100dvh - 62px - env(safe-area-inset-bottom,0px))}}
+
+/* Tutor: formulas scroll instead of breaking the page; calmer headings */
+.ai-page .ai-tex{display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;padding:2px 0}
+.ai-page .ai-tex.block{display:block}
+.ai-page .ai-bubble .ai-h{color:var(--text)!important}
+.ai-page .ai-chips .ai-chip{display:none}
