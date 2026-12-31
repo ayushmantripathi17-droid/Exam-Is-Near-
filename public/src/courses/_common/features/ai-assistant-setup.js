@@ -33,6 +33,11 @@ function _initDailyCounter(key){
   }catch(e){}
   return 0;
 }
+function _refundDailyCounter(key){
+  const count=Math.max(0,_initDailyCounter(key)-1);
+  try{ localStorage.setItem(key, JSON.stringify({day:_freeCounterDay(), count})); }catch(e){}
+  return count;
+}
 function _incDailyCounter(key){
   const day = _freeCounterDay();
   try{
@@ -95,7 +100,7 @@ async function saveAIChatHistory(){
   }catch(e){}
 }
 
-async function askAI(prompt, isJson = false, systemOverride = null) {
+async function askAI(prompt, isJson = false, systemOverride = null, history=[]) {
   try {
     const pro = await isProUser();
     CourseRuntime._proStatusCache = pro;
@@ -135,6 +140,7 @@ async function askAI(prompt, isJson = false, systemOverride = null) {
         max_tokens: maxTokens,
         messages: [
           { role: "system", content: sysContent },
+          ...history,
           { role: "user", content: prompt }
         ],
         temperature: isJson ? 0.1 : (pro ? 0.65 : 0.7)
@@ -170,7 +176,14 @@ function setWelcomePrompt(index){
   sendAIMessage();
 }
 
+let _sending=false;
 async function sendAIMessage(){
+  if(_sending) return;
+  _sending=true;
+  try{ await _sendAIMessage(); } finally{ _sending=false; }
+}
+
+async function _sendAIMessage(){
   const input=document.getElementById("ai-input");
   if(!input) return;
   const msg=input.value.trim();
@@ -192,6 +205,8 @@ async function sendAIMessage(){
   // Auto-create session if none active
   if(!AiAssistantViewShared._aiActiveSession){ const id='sess_'+Date.now(); AiAssistantViewShared._aiActiveSession=id; _aiLoadSessions(); _aiSessions.unshift({id,title:'New chat',ts:Date.now(),messages:[]}); _aiSaveSessions(); }
   CourseRuntime.aiTyping=true;
+  const history=AiAssistantSetupShared.aiHistory.filter(m=>!String(m.text).startsWith("⚠️")).slice(-6)
+    .map(m=>({role:m.role==="user"?"user":"assistant",content:String(m.text).slice(0,2000)}));
   AiAssistantSetupShared.aiHistory.push({role:"user",text:msg,ts:Date.now()});
   AiAssistantSetupShared.aiHistory.push({role:"ai",text:"⏳ Thinking…",ts:Date.now()});
   renderAIChat();
@@ -208,8 +223,9 @@ async function sendAIMessage(){
   const courseExtra = CourseSelectorShared.activeCourse==='neet'?' Focus on Biology, Physics, Chemistry NCERT concepts.':CourseSelectorShared.activeCourse==='jee'?' Focus on Maths, Physics, Chemistry problem solving and formulas.':CourseSelectorShared.activeCourse==='nfsu'?' Focus on law, technology, and forensic science subjects.':CourseSelectorShared.activeCourse==='nfsu1'?' Focus on NFSU Sem I subjects: Legal Methods, Law of Tort and Consumer Protection Laws, Law and Literature, Fundamentals of Computer Organization & Embedded Systems, Basic Programming Concepts Using C, and Discrete Mathematics.':CourseSelectorShared.activeCourse==='nfsu3'?' Focus on NFSU Sem III subjects: Law of Crimes I (IPC), Constitutional Law I, Law of Contract I, Family Law I, Web Programming (HTML, JS, PHP, MySQL), and Operating System Concepts (Linux, memory, processes).':CourseSelectorShared.activeCourse==='cbse10'?' Focus on CBSE Class 10 curriculum — Maths, Science, English, Social Science.':CourseSelectorShared.activeCourse==='cbse11'?(' Focus on CBSE Class 11 curriculum for '+(CBSE11_STREAMS[CourseSelectorShared.cbse11Stream]?.desc||'the selected stream')+'. Give NCERT-focused answers.'):CourseSelectorShared.activeCourse==='cbse12'?(' Focus on CBSE Class 12 board exam for '+(CBSE12_STREAMS[CourseSelectorShared.cbse12Stream]?.desc||'the selected stream')+'. Give NCERT-focused answers.'):'';
   const sysPrompt=`You are an expert AI study tutor for a ${courseLabel}. Subjects: ${subjects}. Exams start in ${getDaysLeft(getExamDate(getSubjects()[0]?.id)||'')||'a few'} days. Student progress: ${subProgress}. Hours studied: ${getTotalHours()}h. Current focus: ${ctxSubName}.${courseExtra}\nRules: Be concise yet thorough. Use **bold** for key terms. Use bullet points for lists. Use \`code\` for code snippets. Use numbered steps for procedures. Always end with a 1-line encouragement.`;
 
-  const reply = await askAI(msg, false, sysPrompt);
+  const reply = await askAI(msg, false, sysPrompt, history);
   CourseRuntime.aiTyping=false;
+  if(!_proForAI && reply.startsWith("⚠️")) freeAiMsgCount=_refundDailyCounter('ein_free_ai_day'); // a failed reply costs nothing
   AiAssistantSetupShared.aiHistory[AiAssistantSetupShared.aiHistory.length-1]={role:"ai",text:reply};
   AiAssistantSetupShared.aiHistory[AiAssistantSetupShared.aiHistory.length-1].ts = Date.now();
   renderAIChat();

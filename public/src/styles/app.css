@@ -941,3 +941,19 @@ button[style*="linear-gradient"],#go-pro-header-btn{background:var(--accent)!imp
 .nav-drawer-pill.active,.nav-pill.active{background:var(--surface-3)!important;color:var(--text)!important;border-color:var(--border-2)!important}
 .nav-group{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-5);padding:14px 16px 4px}
 #tabbar button[aria-current],[data-theme="light"] #tabbar button[aria-current]{color:var(--text)!important}
+
+/* ── AI tutor: compact welcome, readable answers ── */
+.ai-page .ai-welcome{gap:20px;padding:24px 16px}
+.ai-page .ai-welcome-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:560px}
+.ai-page .ai-welcome-card{padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--surface)}
+.ai-page .ai-wc-icon{font-size:18px;margin-bottom:6px}
+.ai-page .ai-chat-wrap:has(.ai-welcome)~.ai-input-area .ai-chips{display:none}
+.ai-page .ai-input-area{border-top:1px solid var(--border)}
+.ai-page .ai-input-box{align-items:center;border-radius:16px}
+.ai-page .ai-textarea{padding-top:11px!important;padding-bottom:11px!important;line-height:22px;min-height:44px;margin:0}
+.ai-page .ai-hint-up{color:var(--gold)!important}
+@media (hover:none){.ai-page .ai-hint-key{display:none}}
+@media (max-width:520px){.ai-page .ai-wc-desc{display:none}}
+.ai-page .ai-input-box .ai-textarea{box-sizing:border-box;min-height:44px!important;padding:11px 0!important;line-height:22px}
+.ai-page .ai-avatar.bot,.ai-page .ai-avatar.user{background:var(--surface-3)!important;color:var(--text)!important;border:1px solid var(--border)!important}
+.ai-page .ai-bubble.user{background:var(--surface-3)!important;border-color:var(--border)!important}

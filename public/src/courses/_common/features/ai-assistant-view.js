@@ -254,16 +254,14 @@ function _aiSessionsHtml(){
 }
 
 function _aiWelcomeHtml(){
-  const userName = AppStateShared.currentUser?.displayName?.split(' ')[0] || 'there';
   const cards = getAIWelcomeCards().map((c,i)=>
     '<div class="ai-welcome-card" onclick="setWelcomePrompt('+i+')">'+
     '<div class="ai-wc-icon">'+c.icon+'</div>'+
     '<div class="ai-wc-title">'+esc(c.title)+'</div>'+
     '<div class="ai-wc-desc">'+esc(c.desc)+'</div></div>').join('');
   return '<div class="ai-welcome">'+
-    '<div class="ai-welcome-logo">'+_AI_SPARK.replace('width="16" height="16"','width="30" height="30"')+'</div>'+
-    '<div><div class="ai-welcome-h">Hello, '+esc(userName)+'</div>'+
-    '<div class="ai-welcome-s">What would you like to study today?</div></div>'+
+    '<div><div class="ai-welcome-h">What shall we study?</div>'+
+    '<div class="ai-welcome-s">Choose a topic or type your question.</div></div>'+
     '<div class="ai-welcome-grid">'+cards+'</div></div>';
 }
 
@@ -451,8 +449,8 @@ function renderAI(){
     '</button>';
 
   const hint = proFromCache
-    ? 'Enter to send \u00B7 Shift+Enter for new line'
-    : 'Enter to send \u00B7 <span class="ai-hint-free">'+Math.max(0,FREE_AI_MSG_LIMIT-freeAiMsgCount)+' free messages left</span> \u00B7 <span class="ai-hint-up" onclick="openProModal()">Upgrade</span>';
+    ? '<span class="ai-hint-key">Enter to send \u00B7 Shift+Enter for new line</span>'
+    : '<span class="ai-hint-key">Enter to send \u00B7 </span><span class="ai-hint-free">'+Math.max(0,FREE_AI_MSG_LIMIT-freeAiMsgCount)+' free messages left today</span> \u00B7 <span class="ai-hint-up" onclick="openProModal()">Upgrade</span>';
 
   return '<div class="fade-in ai-page">'+
     '<div class="ai-sidebar-overlay" id="ai-sidebar-overlay" onclick="aiToggleSidebar()"></div>'+
@@ -465,7 +463,7 @@ function renderAI(){
       '<div class="ai-sidebar-bottom">'+
         '<div class="ai-model-badge">'+
           '<div class="ai-model-dot'+(CourseRuntime.aiTyping?' thinking':'')+'"></div>'+
-          '<span>'+(proFromCache?'Claude \u00B7 Pro priority':'Claude AI \u00B7 Free tier')+'</span>'+
+          '<span>'+(proFromCache?'AI tutor \u00B7 Pro':'AI tutor \u00B7 Free')+'</span>'+
         '</div></div>'+
     '</div>'+
     '<div class="ai-main">'+
@@ -476,7 +474,7 @@ function renderAI(){
         '<button class="ai-toggle-btn" id="ai-toggle-btn" onclick="aiToggleSidebar()" title="Toggle history">'+
           (_aiSidebarOpen ? _aiToggleIconOpen() : _aiToggleIconClosed())+
         '</button>'+
-        '<div class="ai-topbar-title">'+(hasHistory ? esc(_aiSessionTitle(AiAssistantSetupShared.aiHistory)) : 'AI Study Assistant')+'</div>'+
+        '<div class="ai-topbar-title">'+(hasHistory ? esc(_aiSessionTitle(AiAssistantSetupShared.aiHistory)) : 'AI Tutor')+'</div>'+
         '<div class="ai-topbar-actions">'+
           (proFromCache?'<span class="ai-pro-badge">PRO</span>':'')+
           subSel+
