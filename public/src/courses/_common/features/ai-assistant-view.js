@@ -219,6 +219,7 @@ function _aiSessionTitle(msgs){
   return _aiEmptyTitle();
 }
 function _aiDisplayTitle(s){
+  if(s.custom) return s.custom;
   const hasUser = (s.messages||[]).some(m=>m.role==='user');
   return hasUser ? _aiSessionTitle(s.messages) : _aiEmptyTitle();
 }
@@ -244,10 +245,11 @@ function _aiSessionsHtml(){
   return Object.entries(grouped).map(([label,items])=>{
     if(!items.length) return '';
     return '<div class="ai-sidebar-label">'+label+'</div>'+
-      items.map(s=>'<div class="ai-session-item'+(AiAssistantViewShared._aiActiveSession===s.id?' active':'')+'" onclick="aiLoadSession(\''+s.id+'\')">'+
+      items.map(s=>'<div data-id="'+s.id+'" class="ai-session-item'+(AiAssistantViewShared._aiActiveSession===s.id?' active':'')+'" onclick="aiLoadSession(\''+s.id+'\')">'+
         '<span class="ai-sess-icon">'+_AI_CHAT+'</span>'+
         '<span class="ai-sess-title" title="'+esc(_aiDisplayTitle(s))+'">'+esc(_aiDisplayTitle(s))+'</span>'+
         '<span class="ai-sess-time">'+_aiRelTime(s.ts)+'</span>'+
+        '<button class="ai-sess-del" onclick="aiRenameSession(\''+s.id+'\',event)" title="Rename">\u270E</button>'+
         '<button class="ai-sess-del" onclick="aiDeleteSession(\''+s.id+'\',event)" title="Delete">\u2715</button>'+
         '</div>').join('');
   }).join('');
@@ -364,6 +366,7 @@ function aiLoadSession(id){
 }
 function aiDeleteSession(id, e){
   if(e){e.stopPropagation();e.preventDefault();}
+  if(!confirm('Delete this chat?')) return;
   _aiLoadSessions();
   _aiSessions = _aiSessions.filter(s=>s.id!==id);
   _aiSaveSessions();
@@ -384,9 +387,10 @@ function _aiPersistCurrentSession(){
   _aiSaveSessions();
 }
 function aiToggleSidebar(){
-  _aiSidebarOpen=!_aiSidebarOpen;
   const sb=document.getElementById('ai-sidebar');
   const isMobile=window.innerWidth<=700;
+  // On phones, go by what is on screen so one tap always works
+  _aiSidebarOpen = isMobile && sb ? !sb.classList.contains('mobile-open') : !_aiSidebarOpen;
   if(sb){
     if(isMobile){
       sb.classList.toggle('mobile-open',_aiSidebarOpen);
@@ -459,6 +463,7 @@ function renderAI(){
         '<button class="ai-new-chat-btn" onclick="aiNewChat()">'+
           '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'+
           'New chat</button></div>'+
+      '<input type="search" class="ai-search" placeholder="Search chats" aria-label="Search chats" oninput="aiSearch(this.value)">'+
       '<div class="ai-sessions-list">'+_aiSessionsHtml()+'</div>'+
       '<div class="ai-sidebar-bottom">'+
         '<div class="ai-model-badge">'+
@@ -471,30 +476,52 @@ function renderAI(){
         '<button class="ai-back-btn" onclick="switchView(\'dashboard\')" title="Back to Dashboard">'+
           '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
         '</button>'+
-        '<button class="ai-toggle-btn" id="ai-toggle-btn" onclick="aiToggleSidebar()" title="Toggle history">'+
-          (_aiSidebarOpen ? _aiToggleIconOpen() : _aiToggleIconClosed())+
-        '</button>'+
         '<div class="ai-topbar-title">'+(hasHistory ? esc(_aiSessionTitle(AiAssistantSetupShared.aiHistory)) : 'AI Tutor')+'</div>'+
         '<div class="ai-topbar-actions">'+
           (proFromCache?'<span class="ai-pro-badge">PRO</span>':'')+
-          subSel+
-          (hasHistory?'<button class="ai-clear-btn" onclick="aiClearChat()">Clear</button>':'')+
+          '<button type="button" class="ai-top" onclick="aiToggleSidebar()">History</button>'+
+          '<button type="button" class="ai-top" onclick="aiNewChat()">+ New</button>'+
         '</div>'+
       '</div>'+
       '<div class="ai-chat-wrap" id="ai-chat-box">'+msgs+'</div>'+
       '<div class="ai-input-area">'+
-        '<div class="ai-chips">'+quickChips+'</div>'+
+        '<div class="ai-chips">'+subSel+quickChips+'</div>'+
         '<div class="ai-input-box">'+
           '<textarea id="ai-input" class="ai-textarea" placeholder="Ask your AI tutor anything\u2026" rows="1"'+
             ' onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendAIMessage()}"'+
             ' oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,150)+\'px\'"></textarea>'+
           sendBtn+
         '</div>'+
-        '<div class="ai-hint">'+hint+'</div>'+
+        (AppStateShared.currentUser ? '<div class="ai-hint">'+hint+'</div>' : '<button type="button" class="ai-signin" onclick="googleSignIn()">Sign in with Google to ask</button>')+
       '</div>'+
     '</div>'+
   '</div>';
 }
+
+const _FOLLOW = [['Explain simpler','Explain that more simply.'],['Example','Give me a worked example of that.'],['Quiz me','Ask me three short questions on that, one at a time.'],['Try again',null]];
+function aiFollowUp(n){
+  const input=document.getElementById('ai-input'); if(!input) return;
+  const last=[...AiAssistantSetupShared.aiHistory].reverse().find(m=>m.role==='user');
+  const text=_FOLLOW[n][1] || (last && last.text); if(!text) return;
+  input.value=text; window.sendAIMessage();
+}
+function aiSearch(q){
+  const want=q.trim().toLowerCase();
+  document.querySelectorAll('.ai-session-item').forEach(el=>{
+    const c=_aiSessions.find(x=>x.id===el.dataset.id);
+    const hay=c ? (_aiDisplayTitle(c)+' '+c.messages.map(m=>m.text).join(' ')).toLowerCase() : '';
+    el.style.display=hay.includes(want)?'':'none';
+  });
+}
+function aiRenameSession(id,e){
+  e.stopPropagation();
+  _aiLoadSessions();
+  const c=_aiSessions.find(x=>x.id===id); if(!c) return;
+  const name=prompt('Rename chat', _aiDisplayTitle(c)); if(!name || !name.trim()) return;
+  c.custom=name.trim().slice(0,60); _aiSaveSessions();
+  const l=document.querySelector('.ai-sessions-list'); if(l) l.innerHTML=_aiSessionsHtml();
+}
+Object.assign(window,{aiFollowUp,aiSearch,aiRenameSession});
 
 function renderAIMsgBubble(m, i){
   const isUser = m.role === 'user';
@@ -520,6 +547,7 @@ function renderAIMsgBubble(m, i){
       '<div class="ai-sender-name">'+esc(name)+'</div>'+
       '<div class="ai-bubble '+(isUser?'user':'bot')+'">'+html+'</div>'+
       '<div class="ai-meta">'+timeStr+(isUser?'':'<button class="ai-copy" onclick="aiCopyMsg('+i+')" title="Copy">'+_AI_COPY+' Copy</button>')+'</div>'+
+    (!isUser && i===AiAssistantSetupShared.aiHistory.length-1 ? '<div class="ai-follow">'+_FOLLOW.map((f,n)=>'<button type="button" onclick="aiFollowUp('+n+')">'+f[0]+'</button>').join('')+'</div>' : '')+
     '</div></div>';
 }
 

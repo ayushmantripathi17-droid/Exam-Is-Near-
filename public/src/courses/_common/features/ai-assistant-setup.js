@@ -188,6 +188,7 @@ async function _sendAIMessage(){
   if(!input) return;
   const msg=input.value.trim();
   if(!msg||CourseRuntime.aiTyping) return;
+  if(!AppStateShared.currentUser){ showToast("Sign in first. Your question is kept.","info"); return; }
 
   // ── PRO GATE: Free users limited to FREE_AI_MSG_LIMIT messages per session ──
   const _proForAI = await isProUser();
