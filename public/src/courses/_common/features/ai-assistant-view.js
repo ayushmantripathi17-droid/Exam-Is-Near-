@@ -455,7 +455,6 @@ function renderAI(){
   const subSel = '<select id="ai-subject-ctx" class="ai-subject-select" onchange="aiSetCtx(this.value)"><option value="all">All subjects</option>'+
     getSubjects().map(s=>'<option value="'+s.id+'"'+(ctx===s.id?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select>';
 
-  const quickChips = getAIQuickPrompts().map((p,i)=>'<button class="ai-chip" onclick="setQuickPrompt('+i+')">'+p.icon+' '+esc(p.label)+'</button>').join('');
 
   const msgs = hasHistory
     ? AiAssistantSetupShared.aiHistory.map((m,i)=>renderAIMsgBubble(m,i)).join('')
@@ -492,7 +491,7 @@ function renderAI(){
         '<button class="ai-back-btn" onclick="switchView(\'dashboard\')" title="Back to Dashboard">'+
           '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
         '</button>'+
-        '<div class="ai-topbar-title">'+(hasHistory ? esc(_aiSessionTitle(AiAssistantSetupShared.aiHistory)) : 'AI Tutor')+'</div>'+
+        subSel+
         '<div class="ai-topbar-actions">'+
           (proFromCache?'<span class="ai-pro-badge">PRO</span>':'')+
           '<button type="button" class="ai-top" onclick="aiToggleSidebar()">History</button>'+
@@ -501,8 +500,7 @@ function renderAI(){
       '</div>'+
       '<div class="ai-chat-wrap" id="ai-chat-box">'+msgs+'</div>'+
       '<div class="ai-input-area">'+
-        '<div class="ai-chips">'+subSel+quickChips+'</div>'+
-        '<div class="ai-input-box">'+
+          '<div class="ai-input-box">'+
           '<textarea id="ai-input" class="ai-textarea" placeholder="Ask your AI tutor anything\u2026" rows="1"'+
             ' onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendAIMessage()}"'+
             ' oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,150)+\'px\'"></textarea>'+
