@@ -2,6 +2,7 @@
 const admin = require("./firebaseAdmin");
 const db = admin.firestore();
 const radar = require("./radar");
+const { cleanOffer } = require("./offer");
 const { questionId } = require("./questionId");
 const { userCode } = require("./userCode");
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -317,6 +318,15 @@ module.exports = (audit) => ({
       (await admin.auth().getUsers(uids.slice(i, i + 100).map((uid) => ({ uid })))).users.forEach((u) => names.set(u.uid, u.displayName || u.email));
     await audit(by, "question_search", null, term);
     return { hits: hits.slice(0, 500).map((h) => ({ ...h, name: names.get(h.uid) || h.uid })), users: uids.length };
+  },
+  async getOffer() {
+    return { offer: (await db.collection("public").doc("offer").get()).data() || {} };
+  },
+  async saveOffer(p, by) {
+    const offer = cleanOffer(p.offer || {});
+    await db.collection("public").doc("offer").set(offer);
+    await audit(by, "save_offer", null, `${offer.on ? "on" : "off"}: ${offer.title}`);
+    return { offer };
   },
   async getCourses() {
     return { config: (await db.collection("app_config").doc("courses").get()).data()?.config || {} };

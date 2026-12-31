@@ -209,6 +209,12 @@ service cloud.firestore {
 
     // ── App config — admin-managed; signed-in users can read ──
     // Used by: loadTheme(), checkMaintenance(), loadAnnouncement()
+    // Seasonal offer on the public website; written only by the console server.
+    match /public/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /app_config/{docId} {
       allow read:  if isSignedIn();
       allow write: if isAdmin();

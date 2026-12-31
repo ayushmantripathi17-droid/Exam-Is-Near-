@@ -244,11 +244,49 @@ export function studio({ api, toast, esc, $ }) {
         <p class="mu">${new Set(list.map((h) => h.uid)).size} users got this question</p>${list.map((h) => `<div class="item"><span class="name">${esc(h.name)}<div class="mu">Set ${esc(h.setId)} · ${esc(String(h.date).slice(0, 10))}</div></span><span class="tag ${h.selected === h.answer ? "ok" : "bd"}">Chose ${pick(h.selected)}</span></div>`).join("")}</div>`;
     }).join("");
   }
+  const F = ["title", "text", "cta", "code", "link", "start", "end", "anim"];
+  let image = "";
+  const read = () => ({ ...Object.fromEntries(F.map((k) => [k, $("of-" + k).value])), on: $("of-on").checked, image });
+  function show() {
+    if (window.renderOffer) window.renderOffer({ ...read(), title: $("of-title").value || "Your offer title" }, $("of-preview"));
+  }
+  const pick = (file) => new Promise((done, bad) => {
+    // GIFs are kept as they are so that they stay animated.
+    if (file.type === "image/gif") { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = bad; return r.readAsDataURL(file); }
+    const img = new Image();
+    img.onload = () => { const k = Math.min(1, 700 / img.width), c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); done(c.toDataURL("image/webp", 0.75)); };
+    img.onerror = bad; img.src = URL.createObjectURL(file);
+  });
+  async function offer() {
+    if (!window.renderOffer) {
+      document.documentElement.dataset.nofetch = "1";
+      const tag = document.createElement("script"); tag.src = "/offer.js"; tag.onload = show; document.head.append(tag);
+    }
+    const o = (await api("getOffer")).offer;
+    F.forEach((k) => { $("of-" + k).value = o[k] || (k === "anim" ? "confetti" : ""); });
+    $("of-on").checked = !!o.on; image = o.image || ""; show();
+  }
+  $("t-offer").oninput = (e) => e.target.type !== "file" && show();
+  $("t-offer").onchange = async (e) => {
+    if (e.target.id !== "of-file" || !e.target.files[0]) return;
+    try {
+      const data = await pick(e.target.files[0]);
+      if (data.length > 320000) return toast("That file is too big. Use an image or GIF under about 200 KB.");
+      image = data; show();
+    } catch (_) { toast("Could not read that image."); }
+  };
+  $("t-offer").onclick = async (e) => {
+    try {
+      if (e.target.id === "of-noimg") { image = ""; $("of-file").value = ""; show(); }
+      if (e.target.id === "of-save") { await api("saveOffer", { offer: read() }); toast($("of-on").checked ? "Offer is live on the website." : "Saved. The offer is switched off."); }
+    } catch (err) { toast(err.message); }
+  };
   async function download(uid) {
     const { data } = await api("userData", { uid });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     a.download = `user-${uid}.json`; a.click(); URL.revokeObjectURL(a.href);
   }
-  return { courses, database: () => open(""), download, search, weak, questions, segment, rescue, health, leaders, board, report, exportUsers, backup, notify };
+  return { courses, database: () => open(""), download, offer, search, weak, questions, segment, rescue, health, leaders, board, report, exportUsers, backup, notify };
 }
