@@ -258,12 +258,23 @@ export function studio({ api, toast, esc, $ }) {
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); done(c.toDataURL("image/webp", 0.75)); };
     img.onerror = bad; img.src = URL.createObjectURL(file);
   });
+  // Same as the built-in offer in website/public/offer.js, which shows until one is saved.
+  const BUILT_IN = { on: true, title: "New Year price: ₹149", text: "One course at ₹149. Start 2027 with a clear plan.", cta: "Get the offer", link: "/signin.html", start: "2026-12-31", end: "2027-01-29", anim: "confetti" };
+  function offerState(o) {
+    const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const text = !o.on ? "OFF: visitors see no offer." : o.start && day < o.start ? "ON, starts " + o.start + "."
+      : o.end && day > o.end ? "ENDED on " + o.end + ": visitors see no offer." : "LIVE now: " + o.title;
+    $("of-state").textContent = text;
+    $("of-off").disabled = !o.on;
+  }
   async function offer() {
     if (!window.renderOffer) {
       document.documentElement.dataset.nofetch = "1";
       const tag = document.createElement("script"); tag.src = "/offer.js"; tag.onload = show; document.head.append(tag);
     }
-    const o = (await api("getOffer")).offer;
+    const saved = (await api("getOffer")).offer;
+    const o = Object.keys(saved).length ? saved : BUILT_IN;
+    offerState(o);
     F.forEach((k) => { $("of-" + k).value = o[k] || (k === "anim" ? "confetti" : ""); });
     $("of-on").checked = !!o.on; image = o.image || ""; show();
   }
@@ -279,7 +290,12 @@ export function studio({ api, toast, esc, $ }) {
   $("t-offer").onclick = async (e) => {
     try {
       if (e.target.id === "of-noimg") { image = ""; $("of-file").value = ""; show(); }
-      if (e.target.id === "of-save") { await api("saveOffer", { offer: read() }); toast($("of-on").checked ? "Offer is live on the website." : "Saved. The offer is switched off."); }
+      if (e.target.id === "of-save") { await api("saveOffer", { offer: read() }); toast($("of-on").checked ? "Offer saved." : "Saved. The offer is switched off."); offerState(read()); }
+      if (e.target.id === "of-off") {
+        $("of-on").checked = false;
+        await api("saveOffer", { offer: read() }); offerState(read()); show();
+        toast("Offer switched off. Reload the website to check.");
+      }
     } catch (err) { toast(err.message); }
   };
   async function download(uid) {
