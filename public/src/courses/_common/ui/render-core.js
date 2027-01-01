@@ -1,3 +1,4 @@
+import { planSection } from "../features/planner.js";
 import { renderFiles } from "../features/files-materials.js";
 import { renderAbout } from "./render-about.js";
 import { renderPomodoro } from "../features/pomodoro-full.js";
@@ -589,6 +590,7 @@ function renderSubjects(){
       ${sub.books&&sub.books.length?`<div class="section-label" style="margin-top:8px">Prescribed books</div>${sub.books.map(b=>`<div style="font-size:13px;margin:4px 0">• ${esc(b)}</div>`).join("")}`:""}
       ${sub.cases&&sub.cases.length?`<div class="section-label" style="margin-top:8px">Cases and references</div>${sub.cases.map(c=>`<div style="font-size:13px;margin:4px 0">• ${esc(c)}</div>`).join("")}`:""}</details>`:""}
     ${(sub.lawRef&&_lawRef())?_lawRef().renderTopicRefModeSwitch():""}
+    ${planSection('topic')}
     ${unitCards}
     ${(sub.lawRef&&_lawRef())?_lawRef().renderSubjectPyqAccordion(sub):""}
     ${ncertPanel}

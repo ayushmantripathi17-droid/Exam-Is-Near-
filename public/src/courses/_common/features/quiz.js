@@ -1,3 +1,4 @@
+import { planSection } from "./planner.js";
 import { questionId } from "../../../shared/question-id.mjs";
 import { matchTopic } from "../../../shared/topic-match.mjs";
 import { AppStateShared } from "../../../core/app-state.js";
@@ -450,6 +451,7 @@ function renderQuiz(){
       <button class="qz-btn p" onclick="startQuiz(quizState.unitSel||null, quizState.countSel||15)" ${quizState.generating||!quizState.subSel?"disabled":""}>${quizState.generating?"⏳ Generating…":"✨ Start Practice"}</button>
     </div>
     ${body}
+    ${quizState.questions?.length ? '' : planSection('test')}
     ${focusHtml}
     ${logsHtml}
   </div>`;

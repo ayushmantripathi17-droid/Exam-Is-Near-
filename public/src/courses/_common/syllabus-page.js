@@ -42,6 +42,7 @@ function unitPage(u) {
   const body = u.parts.map((c) => `${u.parts.length > 1 ? `<h3 class="sy-sub">${esc(c.name)}</h3>` : ""}
     <div class="st-topics">${c.topics}</div>`).join("");
   return `<button type="button" class="sy-back" onclick="history.back()">‹ All units</button>
+    <button type="button" class="pl-add" onclick="planAdd('topic','${u.key.split("/")[0]}','${u.parts[0].id}')">+ Schedule this unit</button>
     <div class="st-unit"><div class="sy-h">${head(u)}</div>${bar(u)}${body}</div>`;
 }
 
