@@ -339,11 +339,12 @@ STYLE RULES:
 - For JEE: include formula derivation, dimensional analysis, and multi-step reasoning
 - Each explanation must be ≤ 2 sentences, sharp, pointing out WHY the wrong options fail
 ${topicNames.length ? `- Set each question's "topic" to exactly one of these syllabus topics, copied as written: ${topicNames.join("; ")}` : `- Tag every question with a specific sub-topic of the chapter in "topic" (2-5 words, e.g. "Rolling on an incline", "Moment of inertia"). Reuse the exact same wording when questions share a sub-topic.`}
+- For each option add in "why" the mistake that would lead a student to pick it: "concept", "calculation", "formula" or "misread". Use "" for the correct option.
 - Work out each answer carefully BEFORE writing it so the "answer" index is correct. The explanation must be final and clean: no self-corrections, no "let's", no notes to yourself.
 - Write ALL maths in plain text with Unicode symbols. NEVER use LaTeX, backslashes or $ signs. Examples: (1/3) tan θ, μ ≥ (2/7) tan θ, √(2gh), v², 3×10⁸ m/s, x₁
 
 OUTPUT FORMAT — ONLY a raw JSON array, nothing else:
-[{"q":"question text","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"Why correct + why distractors fail","difficulty":"easy|medium|hard","topic":"specific sub-topic, 2-5 words"}]
+[{"q":"question text","options":["A. ...","B. ...","C. ...","D. ..."],"answer":0,"explanation":"Why correct + why distractors fail","difficulty":"easy|medium|hard","topic":"specific sub-topic, 2-5 words","why":["","calculation","concept","formula"]}]
 where "answer" is 0-based index of correct option.
 Output all ${n} questions. Do not truncate.`;
   const resp = await askAI(prompt, true);

@@ -10,7 +10,7 @@ import { isProUser, openProModal } from "./payments-pro.js";
 import { AiAssistantSetupShared, FREE_QUIZ_LIMIT, _incDailyCounter, generateQuizFromAI } from "./ai-assistant-setup.js";
 import { CourseSelectorShared, getSubjects } from "../../../core/course-selector.js";
 import { spawnStars } from "./clock-alarms-timer.js";
-import { renderFocusAnalysis } from "../../../shared/weak-topics.js";
+import { MISTAKES, renderFocus } from "./focus.js";
 import { _plainMath } from "./ai-assistant-setup.js";
 
 // ══════════════════════════════════════════════════════════════
@@ -97,6 +97,7 @@ async function startQuiz(unitName, qCount){
   questions.forEach(q=>{ q.topic=matchTopic(q.topic||q.q, topicNames)||q.topic; });
   if(!questions.length){quizState.generating=false;render();return;}
   quizState.questions=questions;
+  quizState.reasons={};
   quizState.current=0;
   quizState.selected=null;
   quizState.score=0;
@@ -151,7 +152,8 @@ function nextQuestion(){
           correct: (quizState.userAnswers||[])[i]===q.answer,
           difficulty: q.difficulty||null,
           explanation: q.explanation||"",
-          topic: q.topic||null
+          topic: q.topic||null,
+          mistake: (quizState.userAnswers||[])[i]===q.answer ? null : _reason(q,(quizState.userAnswers||[])[i])
         }))
       });
       saveQuizLog();
@@ -160,7 +162,7 @@ function nextQuestion(){
   }
 }
 
-const _quizReset = (questions) => Object.assign(quizState, { questions, current: 0, selected: null, score: 0, done: false, userAnswers: [], doneFilter: 'All' });
+const _quizReset = (questions) => Object.assign(quizState, { questions, current: 0, selected: null, score: 0, done: false, userAnswers: [], reasons: {}, doneFilter: 'All' });
 window.quizQuit = () => {
   if (!quizState.done && quizState.selected !== null && !confirm('Leave this test? Your answers will not be saved.')) return;
   _quizReset([]); render();
@@ -172,6 +174,16 @@ window.quizRetryWrong = () => {
 };
 window.quizPick = (key, value) => { quizState[key] = value; if (key === 'subSel') quizState.unitSel = ''; render(); };
 
+// The student's own answer wins over the AI's suggestion.
+function _reason(q, picked) {
+  const r = quizState.reasons?.[q.q] || q.why?.[picked];
+  return MISTAKES[r] ? r : null;
+}
+window.quizReason = (key) => { const q = quizState.questions[quizState.current]; quizState.reasons = { ...quizState.reasons, [q.q]: key }; render(); };
+window.quizPractise = (sid, chapter, topic) => {
+  Object.assign(quizState, { tab: '', subSel: sid, unitSel: chapter && chapter !== 'All Chapters' ? chapter : '', focusTopic: topic });
+  startQuiz(quizState.unitSel || null, 10);
+};
 const _letter = (i) => String.fromCharCode(65 + i);
 const _tone = (p) => (p >= 70 ? '#12a150' : p >= 50 ? 'var(--gold)' : '#e5484d');
 const _tabs = (key) => `<div class="pq-seg">${['All', 'Wrong'].map((f) => `<button class="${(quizState[key] || 'All') === f ? 'on' : ''}" onclick="quizPick('${key}','${f}')">${f}</button>`).join('')}</div>`;
@@ -195,6 +207,7 @@ function _question() {
     <p class="pq-q">${esc(_fx(q.q))}</p>
     ${q.options.map((o, i) => `<button class="pq-opt ${answered ? (i === q.answer ? 'ok' : i === quizState.selected ? 'bad' : '') : ''}" onclick="selectAnswer(${i})" ${answered ? 'disabled' : ''}><b>${_letter(i)}</b><span>${esc(_fxOpt(o))}</span></button>`).join('')}
     ${answered ? `<div class="pq-why"><b>${quizState.selected === q.answer ? 'Correct' : 'Correct answer: ' + _letter(q.answer)}</b>${q.explanation ? '<br>' + esc(_fx(q.explanation)) : ''}</div>
+      ${quizState.selected !== q.answer ? `<small>What went wrong?${q.why?.[quizState.selected] && !quizState.reasons?.[q.q] ? ' (suggested; tap to change)' : ''}</small><div class="pq-chips">${Object.entries(MISTAKES).map(([k, v]) => `<button class="${_reason(q, quizState.selected) === k ? 'on' : ''}" onclick="quizReason('${k}')">${v[0]}</button>`).join('')}</div>` : ''}
       <button class="pq-main" onclick="nextQuestion()">${n < total - 1 ? 'Next question' : 'See result'}</button>` : ''}
     <button class="pq-link" onclick="reportQuizQuestion()">Report a mistake in this question</button>`;
 }
@@ -224,7 +237,11 @@ function _setup() {
   const left = Math.max(0, FREE_QUIZ_LIMIT - AiAssistantSetupShared.freeQuizCount);
   const pro = CourseRuntime._proStatusCache;
   const log = (CourseRuntime.quizLog || []).filter((e) => subs.some((s) => s.id === e.subject)).slice(0, 10);
-  return `<h1>Practice</h1>
+  const tabs = `<h1>Practice</h1><div class="pq-seg pq-tabs">${[['', 'Practice'], ['focus', 'Focus areas']].map(([v, n]) => `<button class="${(quizState.tab || '') === v ? 'on' : ''}" onclick="quizPick('tab','${v}')">${n}</button>`).join('')}</div>`;
+  if (quizState.tab === 'focus') return tabs + (pro
+    ? renderFocus((CourseRuntime.quizLog || []).filter((e) => subs.some((s) => s.id === e.subject)))
+    : `<button class="pq-card pq-row" onclick="openProModal()"><span><b>Find your weak topics</b><small>See which topics need work and what kind of mistakes you make</small></span><span>Pro ›</span></button>`);
+  return `${tabs}
     <section class="pq-card">
       <label>Subject</label><div class="pq-chips">${subs.map((s) => `<button class="${quizState.subSel === s.id ? 'on' : ''}" onclick="quizPick('subSel','${s.id}')">${esc(s.name)}</button>`).join('')}</div>
       <label for="pq-unit">Unit</label><select id="pq-unit" onchange="quizState.unitSel=this.value" ${quizState.subSel ? '' : 'disabled'}><option value="">All units</option>${units.map((u) => `<option value="${esc(u.name)}" ${quizState.unitSel === u.name || quizState.unitSel === esc(u.name) ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>
@@ -233,8 +250,6 @@ function _setup() {
       ${pro ? '' : `<div class="pq-center"><small>${left} free ${left === 1 ? 'attempt' : 'attempts'} left today · </small><button class="pq-link" onclick="openProModal()">Go Pro</button></div>`}
     </section>
     ${planSection('test')}
-    ${pro ? renderFocusAnalysis((CourseRuntime.quizLog || []).filter((e) => subs.some((s) => s.id === e.subject)))
-      : `<button class="pq-card pq-row" onclick="openProModal()"><span><b>Focus areas</b><small>See which topics need more work</small></span><span>Pro ›</span></button>`}
     ${pro && log.length ? `<div class="pq-head"><h2>Recent tests</h2><button class="pq-link" onclick="clearQuizLog()">Clear</button></div>
       ${log.map((e) => `<button class="pq-card pq-row" ${e.questions?.length ? `onclick="quizPick('reviewId',${e.id})"` : ''}><span><b>${esc(e.subjectName)} · ${esc(e.chapter)}</b><small>${new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${e.score}/${e.total}</small></span><b style="color:${_tone(e.pct)}">${e.pct}%</b></button>`).join('')}` : ''}`;
 }
@@ -262,7 +277,7 @@ body:has(.pq-top) .sof{display:none!important}
 .pq-opt{display:flex;gap:12px;align-items:center;width:100%;box-sizing:border-box;min-height:52px;text-align:left;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid var(--border-2);background:var(--surface);color:var(--text);font-size:14.5px;cursor:pointer}.pq-opt:disabled{cursor:default;opacity:1}
 .pq-opt.ok{border-color:#12a150;background:#12a1501a}.pq-opt.bad{border-color:#e5484d;background:#e5484d1a}
 .pq-why{padding:12px 14px;border-radius:12px;background:var(--surface-3);font-size:13.5px;line-height:1.6;margin-top:8px}
-.pq-center{text-align:center}.pq-center small{display:inline}.pq-big{font-size:52px;font-weight:800;letter-spacing:-2px}.pq-rv{border-left:4px solid var(--c)}
+.pq-tabs{margin-bottom:14px}.pq-mix{margin-top:12px;font-size:13.5px}.pq-mix .pq-bar{margin:6px 0 0}.pq-tag{font-size:11px;font-weight:700;color:var(--c)}.pq-center{text-align:center}.pq-center small{display:inline}.pq-big{font-size:52px;font-weight:800;letter-spacing:-2px}.pq-rv{border-left:4px solid var(--c)}
 </style><div class="pq fade-in">${body}</div>`;
 }
 

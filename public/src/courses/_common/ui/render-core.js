@@ -1,3 +1,5 @@
+import { focusList } from "../features/focus.js";
+import { CourseRuntime } from "../../../core/course-runtime.js";
 import { planSection } from "../features/planner.js";
 import { renderFiles } from "../features/files-materials.js";
 import { renderAbout } from "./render-about.js";
@@ -471,6 +473,7 @@ function renderSubjects(){
     }
     return `<div class="empty-state"><div style="font-size:36px;margin-bottom:10px">📚</div><div>No subjects found. Please select a course.</div><button class="btn-gold" onclick="showCourseSelector()" style="margin-top:16px;padding:10px 24px">🎯 Select Course</button></div>`;
   }
+  const weak=new Set(CourseRuntime._proStatusCache?focusList(CourseRuntime.quizLog||[]).map(a=>a.key):[]);
   applyOfficialUnits(sub);
   const pct=getSubjectPct(sub.id);
 
@@ -488,7 +491,7 @@ function renderSubjects(){
       const _lr = sub.lawRef ? _lawRef() : null;
       const refKey = _lr ? _lr.topicRefKey(sub.id,unit.id,idx) : null;
       const refOpen = !!_lr && _lr.isOpen(refKey);
-      return `<div class="st-topic ${isDone?"done":""}" onclick="toggleTopic('${sub.id}','${unit.id}',${idx})">
+      return `<div class="st-topic ${isDone?"done":""} ${weak.has(`${sub.id}|${String(topic).toLowerCase()}`)?"weak":""}" onclick="toggleTopic('${sub.id}','${unit.id}',${idx})">
         <span class="st-cb">${isDone?"✓":""}</span>
         <span class="st-tn"${_lrOn?' style="flex:1"':""}>${esc(topic)}</span>
         ${_lr?`<div style="font-size:12px;padding:4px 8px;border-radius:6px;transition:transform .2s;transform:rotate(${refOpen?90:0}deg);color:${refOpen?"#FFE66D":"var(--text-5,#777)"}" onclick="event.stopPropagation();toggleTopicRefExpand('${sub.id}','${unit.id}',${idx})">▸</div>`:""}

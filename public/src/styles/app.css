@@ -987,3 +987,7 @@ button[style*="linear-gradient"],#go-pro-header-btn{background:var(--accent)!imp
 .ai-page .ai-input-box .ai-send-btn{align-self:flex-end;width:40px;height:40px;border-radius:50%}
 .ai-page .ai-hint{margin-top:6px}
 @media (hover:none){.ai-page .ai-hint:not(:has(.ai-hint-free)){display:none}}
+
+/* Topics flagged by Focus areas */
+.st-topic.weak{background:#e5484d14;border-radius:10px}
+.st-topic.weak .st-tn::after{content:"Focus";margin-left:8px;font-size:10px;font-weight:700;color:#e5484d;border:1px solid currentColor;border-radius:8px;padding:1px 6px;display:inline-block}
