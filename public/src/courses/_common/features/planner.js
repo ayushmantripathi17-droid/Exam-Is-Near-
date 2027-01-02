@@ -187,7 +187,7 @@ Object.assign(window, {
     if (!x) return;
     if (x.type === "test" && window.quizState) {
       const name = unitOf(x)?.name;
-      Object.assign(window.quizState, { subSel: x.sid, unitSel: name ? esc(name) : "", countSel: String(x.count), questions: [], done: false });
+      Object.assign(window.quizState, { subSel: x.sid, unitSel: name || "", countSel: String(x.count), questions: [], done: false });
       window.switchView("quiz");
     } else window.switchView("pomodoro");
   },
