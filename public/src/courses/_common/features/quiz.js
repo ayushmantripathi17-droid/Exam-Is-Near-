@@ -10,7 +10,7 @@ import { isProUser, openProModal } from "./payments-pro.js";
 import { AiAssistantSetupShared, FREE_QUIZ_LIMIT, _incDailyCounter, generateQuizFromAI } from "./ai-assistant-setup.js";
 import { CourseSelectorShared, getSubjects } from "../../../core/course-selector.js";
 import { spawnStars } from "./clock-alarms-timer.js";
-import { MISTAKES, renderFocus } from "./focus.js";
+import { MISTAKES, renderFocus, tutorPrompt } from "./focus.js";
 import { _plainMath } from "./ai-assistant-setup.js";
 
 // ══════════════════════════════════════════════════════════════
@@ -172,7 +172,7 @@ window.quizRetryWrong = () => {
   const wrong = quizState.questions.filter((q, i) => quizState.userAnswers[i] !== q.answer);
   if (wrong.length) { _quizReset(wrong); render(); }
 };
-window.quizPick = (key, value) => { quizState[key] = value; if (key === 'subSel') quizState.unitSel = ''; render(); };
+window.quizPick = (key, value) => { quizState[key] = value; if (key === 'subSel') quizState.unitSel = ''; if (key === 'tab') quizState.focusKey = ''; render(); if (key === 'focusKey') window.scrollTo(0, 0); };
 
 // The student's own answer wins over the AI's suggestion.
 function _reason(q, picked) {
@@ -183,6 +183,17 @@ window.quizReason = (key) => { const q = quizState.questions[quizState.current];
 window.quizPractise = (sid, chapter, topic) => {
   Object.assign(quizState, { tab: '', subSel: sid, unitSel: chapter && chapter !== 'All Chapters' ? chapter : '', focusTopic: topic });
   startQuiz(quizState.unitSel || null, 10);
+};
+// Missed questions from earlier tests can be labelled too.
+window.focusTag = (testId, index, key) => {
+  const q = CourseRuntime.quizLog.find((e) => e.id === testId)?.questions?.[index];
+  if (q) { q.mistake = key; saveQuizLog(); render(); }
+};
+window.focusAsk = (key) => {
+  const text = tutorPrompt(CourseRuntime.quizLog || [], key);
+  if (!text) return;
+  window.switchView('ai');
+  setTimeout(() => { const box = document.getElementById('ai-input'); if (box) { box.value = text; window.sendAIMessage(); } }, 400);
 };
 const _letter = (i) => String.fromCharCode(65 + i);
 const _tone = (p) => (p >= 70 ? '#12a150' : p >= 50 ? 'var(--gold)' : '#e5484d');
@@ -239,7 +250,7 @@ function _setup() {
   const log = (CourseRuntime.quizLog || []).filter((e) => subs.some((s) => s.id === e.subject)).slice(0, 10);
   const tabs = `<h1>Practice</h1><div class="pq-seg pq-tabs">${[['', 'Practice'], ['focus', 'Focus areas']].map(([v, n]) => `<button class="${(quizState.tab || '') === v ? 'on' : ''}" onclick="quizPick('tab','${v}')">${n}</button>`).join('')}</div>`;
   if (quizState.tab === 'focus') return tabs + (pro
-    ? renderFocus((CourseRuntime.quizLog || []).filter((e) => subs.some((s) => s.id === e.subject)))
+    ? renderFocus((CourseRuntime.quizLog || []).filter((e) => subs.some((s) => s.id === e.subject)), quizState.focusKey, _fx)
     : `<button class="pq-card pq-row" onclick="openProModal()"><span><b>Find your weak topics</b><small>See which topics need work and what kind of mistakes you make</small></span><span>Pro ›</span></button>`);
   return `${tabs}
     <section class="pq-card">
@@ -277,7 +288,7 @@ body:has(.pq-top) .sof{display:none!important}
 .pq-opt{display:flex;gap:12px;align-items:center;width:100%;box-sizing:border-box;min-height:52px;text-align:left;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid var(--border-2);background:var(--surface);color:var(--text);font-size:14.5px;cursor:pointer}.pq-opt:disabled{cursor:default;opacity:1}
 .pq-opt.ok{border-color:#12a150;background:#12a1501a}.pq-opt.bad{border-color:#e5484d;background:#e5484d1a}
 .pq-why{padding:12px 14px;border-radius:12px;background:var(--surface-3);font-size:13.5px;line-height:1.6;margin-top:8px}
-.pq-tabs{margin-bottom:14px}.pq-mix{margin-top:12px;font-size:13.5px}.pq-mix .pq-bar{margin:6px 0 0}.pq-tag{font-size:11px;font-weight:700;color:var(--c)}.pq-center{text-align:center}.pq-center small{display:inline}.pq-big{font-size:52px;font-weight:800;letter-spacing:-2px}.pq-rv{border-left:4px solid var(--c)}
+.pq-tabs{margin-bottom:14px}.pq-mix{margin-top:12px;font-size:13.5px}.pq-mix .pq-bar{margin:6px 0 0}.pq-tag{font-size:11px;font-weight:700;color:var(--c)}.pq-title{font-size:17px!important;margin:16px 0 4px!important}.pq-list{margin:10px 0 0;padding-left:18px;font-size:14px;line-height:1.65}.pq summary{font-weight:600;font-size:14px;line-height:1.5;cursor:pointer}.pq details .pq-opt{display:block;cursor:default;margin:10px 0 0}.pq details .pq-chips{margin-top:6px}.pq details small{margin-top:8px}.pq-center{text-align:center}.pq-center small{display:inline}.pq-big{font-size:52px;font-weight:800;letter-spacing:-2px}.pq-rv{border-left:4px solid var(--c)}
 </style><div class="pq fade-in">${body}</div>`;
 }
 
